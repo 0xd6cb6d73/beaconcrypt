@@ -16,7 +16,7 @@
     "beaconcrypt-core/src/constants.rs": "60cfbabca698e1aeb53166425f589989b17f4b936aa271b102750deaf1d54418",
     "beaconcrypt-core/src/lib.rs": "2b43ceb71b1b71fa69a69d9f41c2e62de7a54c54198803633412927234c627d6",
     "beaconcrypt-core/Cargo.toml": "79b591e5a72e79c63115aed6722e22639817a03173907fedfd526f87fb378ee8",
-    "Cargo.lock": "dec24f3913190b73cf695e206253596874fbae8a2fd167ff56513aefd2422a04",
+    "Cargo.lock": "06bcecc75387b00230a4a5c10701cd53debf2a867d9127ff5f85a6a0eac8d734",
     "hax.toml": "5010245f379886dba312f63d3d56f0fa9d3378c927d488106dd096d1bc7206f1"
   },
   "generated_sha256": {

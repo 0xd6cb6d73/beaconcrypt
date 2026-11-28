@@ -174,7 +174,7 @@ jobs:
     - name: Verify the publishable crates package and build from their tarballs
       run: cargo publish --workspace --locked --dry-run
     # TEMPORARY: beaconcrypt-crypto has no trusted publisher yet because crates.io cannot configure
-    # one before the first release. Once 0.7.0 is published and its trusted publisher is added,
+    # one before the first release. Once beaconcrypt-crypto is published and its trusted publisher is added,
     # delete this step, remove the CARGO_REGISTRY_TOKEN secret, and publish with
     # `cargo publish --workspace --locked` below.
     - name: Publish beaconcrypt-crypto with a registry token
