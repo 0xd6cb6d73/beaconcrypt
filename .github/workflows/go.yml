@@ -175,23 +175,25 @@ jobs:
           cd go
           module_path="$(go list -m)"
           go_version="${GITHUB_REF_NAME}"
+          # The module lives in the go/ subdirectory, so Go resolves it through a go/-prefixed tag.
+          go_tag="go/${go_version}"
 
-          git fetch origin "refs/tags/${go_version}:refs/tags/${go_version}" || true
-          if ! git rev-parse --verify --quiet "refs/tags/${go_version}" >/dev/null; then
-            git tag "${go_version}" "${GITHUB_SHA}"
-            git push origin "refs/tags/${go_version}"
+          git fetch origin "refs/tags/${go_tag}:refs/tags/${go_tag}" || true
+          if ! git rev-parse --verify --quiet "refs/tags/${go_tag}" >/dev/null; then
+            git tag "${go_tag}" "${GITHUB_SHA}"
+            git push origin "refs/tags/${go_tag}"
           fi
 
           tag_visible=false
           for attempt in {1..30}; do
-            if git ls-remote --exit-code --tags origin "refs/tags/${go_version}" >/dev/null; then
+            if git ls-remote --exit-code --tags origin "refs/tags/${go_tag}" >/dev/null; then
               tag_visible=true
               break
             fi
             sleep 10
           done
           if [ "${tag_visible}" != "true" ]; then
-            echo "Timed out waiting for ${go_version} to become visible on origin" >&2
+            echo "Timed out waiting for ${go_tag} to become visible on origin" >&2
             exit 1
           fi
 
