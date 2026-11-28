@@ -4,7 +4,12 @@
 //! by an interpreter; every continuation retains the exact selected fields.
 
 // Fixed-width owned phases avoid allocation; explicit matches avoid unsupported Try extraction.
-#![allow(clippy::large_enum_variant, clippy::question_mark)]
+#![allow(
+	clippy::large_enum_variant,
+	clippy::question_mark,
+	// The core has no allocator, so continuation states are returned by value.
+	clippy::result_large_err
+)]
 
 use crate::agreement::ResponsePublic;
 use crate::authentication::{
@@ -310,6 +315,29 @@ impl BeaconPending {
 	}
 }
 
+/// A candidate response rejected before the pinned Server signature
+/// authenticated it.
+///
+/// Nothing secret-dependent has run, so the pending registration is returned
+/// intact: an unauthenticated message cannot end a registration, and the
+/// Beacon may process the next candidate response.
+pub struct RejectedResponse {
+	pending: BeaconPending,
+}
+
+impl RejectedResponse {
+	pub fn into_pending(self) -> BeaconPending {
+		self.pending
+	}
+	pub fn abort(self) -> crate::pqxdh::BeaconAborted {
+		self.pending.abort()
+	}
+}
+
+const fn reject_response(pending: BeaconPending) -> RejectedResponse {
+	RejectedResponse { pending }
+}
+
 pub struct ResponseHash<'a> {
 	pending: BeaconPending,
 	packet: ResponsePacket<'a>,
@@ -320,14 +348,14 @@ pub struct ResponseHash<'a> {
 pub fn begin_response_authentication<'a>(
 	pending: BeaconPending,
 	packet: Option<ResponsePacket<'a>>,
-) -> Result<ResponseHash<'a>, crate::pqxdh::BeaconAborted> {
+) -> Result<ResponseHash<'a>, RejectedResponse> {
 	let packet = match packet {
 		Some(packet) => packet,
-		None => return Err(pending.abort()),
+		None => return Err(reject_response(pending)),
 	};
 	let application_len = match u64::try_from(packet.application.len()) {
 		Ok(length) => length,
-		Err(_) => return Err(pending.abort()),
+		Err(_) => return Err(reject_response(pending)),
 	};
 	let prefix = build_response_prefix(
 		pending.binding.init_hash(),
@@ -353,10 +381,10 @@ impl<'a> ResponseHash<'a> {
 	pub fn resume(
 		self,
 		digest: Option<[u8; TRANSCRIPT_HASH_LEN]>,
-	) -> Result<ResponseMldsaVerification<'a>, crate::pqxdh::BeaconAborted> {
+	) -> Result<ResponseMldsaVerification<'a>, RejectedResponse> {
 		let digest = match digest {
 			Some(digest) => digest,
-			None => return Err(self.pending.abort()),
+			None => return Err(reject_response(self.pending)),
 		};
 		Ok(ResponseMldsaVerification {
 			input: build_signature_input(AuthRole::Server, &digest),
@@ -382,9 +410,9 @@ impl<'a> ResponseMldsaVerification<'a> {
 		}
 	}
 
-	pub fn resume(self, verified: bool) -> Result<BeaconAdHash<'a>, crate::pqxdh::BeaconAborted> {
+	pub fn resume(self, verified: bool) -> Result<BeaconAdHash<'a>, RejectedResponse> {
 		if !verified {
-			return Err(self.pending.abort());
+			return Err(reject_response(self.pending));
 		}
 		let input = self.pending.binding.ad_transcript(AdResponseFields {
 			identity_key: &self.packet.public.identity_key,

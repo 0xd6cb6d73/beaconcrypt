@@ -72,7 +72,8 @@ class BeaconCryptBeacon:
     def process_initial_message(self, /, data: Sequence[int]) -> bytes | None:
         """
         Process the registration response and optional initial data. The raw buffer sent by the server must be passed as-is as `data`.
-        The response contains the contents of the initial message, or `0xFF` if there was none. Once this function returns, the beacon is registered
+        The response contains the contents of the initial message, or `0xFF` if there was none. Once this function returns a value, the beacon is registered.
+        `None` for a response rejected before the Server signature verifies leaves the registration pending, so the genuine response can still be processed; a failure after the signature verifies aborts the beacon.
         """
 
 @final

@@ -499,14 +499,15 @@ fn beacon_agreement(ciphertext: &[u8]) -> agreement::BeaconAgreement<'_> {
 	let (pending, _) = start(None).unwrap();
 	let pending =
 		registration::begin_response_authentication(pending, Some(response_packet(ciphertext)))
+			.ok()
 			.unwrap();
-	let pending = pending.resume(Some([53; 64])).unwrap();
+	let pending = pending.resume(Some([53; 64])).ok().unwrap();
 	assert_eq!(pending.request().public_key, &[17; 1952]);
 	assert_eq!(
 		pending.request().input,
 		&build_signature_input(AuthRole::Server, &[53; 64])
 	);
-	let pending = pending.resume(true).unwrap();
+	let pending = pending.resume(true).ok().unwrap();
 	let input = hash_parts(pending.request()).concat();
 	assert_eq!(input, expected_preimage(43));
 	let authenticated = pending.resume(Some(digest(&input))).unwrap();
@@ -602,28 +603,66 @@ fn authenticated_payload(plaintext: &[u8], sequence: u64, sender: u64) -> Vec<u8
 }
 
 #[test]
-fn every_response_authentication_failure_returns_the_retained_terminal_binding() {
+fn pre_authentication_failures_return_the_pending_registration_for_retry() {
 	let ciphertext = [53; 99];
 	let (pending, _) = start(None).unwrap();
-	let Err(aborted) = registration::begin_response_authentication(pending, None) else {
-		panic!("missing packet must abort")
+	let Err(rejected) = registration::begin_response_authentication(pending, None) else {
+		panic!("missing packet must be rejected")
 	};
-	assert_eq!(aborted.server_key_id(), 42);
-	let (pending, _) = start(None).unwrap();
-	let pending =
+	let pending = rejected.into_pending();
+	assert_eq!(pending.server_key_id(), 42);
+
+	// Each rejection before the Server signature verifies returns the same pending
+	// registration, which still authenticates the next candidate response.
+	let hash =
 		registration::begin_response_authentication(pending, Some(response_packet(&ciphertext)))
+			.ok()
 			.unwrap();
-	let Err(aborted) = pending.resume(None) else {
-		panic!("hash failure must abort")
+	let Err(rejected) = hash.resume(None) else {
+		panic!("hash failure must be rejected")
 	};
-	assert_eq!(aborted.server_key_id(), 42);
+	let hash = registration::begin_response_authentication(
+		rejected.into_pending(),
+		Some(response_packet(&ciphertext)),
+	)
+	.ok()
+	.unwrap();
+	let verify = hash.resume(Some([53; 64])).ok().unwrap();
+	let Err(rejected) = verify.resume(false) else {
+		panic!("verification failure must be rejected")
+	};
+	let hash = registration::begin_response_authentication(
+		rejected.into_pending(),
+		Some(response_packet(&ciphertext)),
+	)
+	.ok()
+	.unwrap();
+	let verify = hash.resume(Some([53; 64])).ok().unwrap();
+	let ad_hash = verify.resume(true).ok().unwrap();
+	let input = hash_parts(ad_hash.request()).concat();
+	assert_eq!(input, expected_preimage(43));
+	assert!(ad_hash.resume(Some(digest(&input))).is_ok());
+
+	// A rejected candidate can also end the attempt explicitly.
 	let (pending, _) = start(None).unwrap();
-	let pending =
+	let Err(rejected) = registration::begin_response_authentication(pending, None) else {
+		panic!("missing packet must be rejected")
+	};
+	assert_eq!(rejected.abort().server_key_id(), 42);
+}
+
+#[test]
+fn post_authentication_failures_return_the_retained_terminal_binding() {
+	let ciphertext = [53; 99];
+	let (pending, _) = start(None).unwrap();
+	let hash =
 		registration::begin_response_authentication(pending, Some(response_packet(&ciphertext)))
+			.ok()
 			.unwrap();
-	let pending = pending.resume(Some([53; 64])).unwrap();
-	let Err(aborted) = pending.resume(false) else {
-		panic!("verification failure must abort")
+	let verify = hash.resume(Some([53; 64])).ok().unwrap();
+	let ad_hash = verify.resume(true).ok().unwrap();
+	let Err(aborted) = ad_hash.resume(None) else {
+		panic!("AD hash failure after verification must abort")
 	};
 	assert_eq!(aborted.server_key_id(), 42);
 	let Err(aborted) =
@@ -645,9 +684,10 @@ fn transcript_hash_failures_cannot_supply_placeholder_ad_or_establish_either_rol
 	let (pending, _) = start(None).unwrap();
 	let hash =
 		registration::begin_response_authentication(pending, Some(response_packet(&ciphertext)))
+			.ok()
 			.unwrap();
-	let verification = hash.resume(Some([53; 64])).unwrap();
-	let ad_hash = verification.resume(true).unwrap();
+	let verification = hash.resume(Some([53; 64])).ok().unwrap();
+	let ad_hash = verification.resume(true).ok().unwrap();
 	assert_eq!(
 		hash_parts(ad_hash.request()).concat(),
 		expected_preimage(43)

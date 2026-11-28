@@ -190,7 +190,7 @@ This message starts the beacon registration process by initiating the `PQXDH` pr
 
 The three Init public-key signatures use the attached Ed25519 encoding `signature || buffer`. Init has no Beacon ML-DSA key or signature field. The response has a separate, mandatory 3,309-byte Server ML-DSA-65 signature field. Both roles retain the exact four decoded Init buffers until the response public fields are available; their combined width is 1,478 bytes, and the complete Init CBOR encoding is 1,490 bytes.
 
-The signed X25519 payloads are now 34 bytes and are intentionally incompatible with the former 33-byte encodings that did not distinguish prekeys from one-time keys. A live Beacon emits its registration bundle at most once, and any failure while completing registration permanently aborts that Beacon object. This includes a single unauthenticated message injected ahead of the genuine response: the Beacon must then be replaced, because the server has already consumed the registration identifier. No Init field depends on the Beacon's Server pin, so the Server cannot detect a Beacon pinned to a different Server ML-DSA-65 key: it accepts that request, permanently consumes its registration identifier and returns a response, and only the Beacon aborts, because the response signature does not verify under its pin and the Init digest bound to that pin.
+The signed X25519 payloads are now 34 bytes and are intentionally incompatible with the former 33-byte encodings that did not distinguish prekeys from one-time keys. A live Beacon emits its registration bundle at most once. A candidate response that is rejected before its ML-DSA-65 signature verifies leaves the Beacon waiting with its keys, so an unauthenticated message injected ahead of the genuine response cannot end the registration; any failure after the signature verifies permanently aborts that Beacon object. No Init field depends on the Beacon's Server pin, so the Server cannot detect a Beacon pinned to a different Server ML-DSA-65 key: it accepts that request, permanently consumes its registration identifier and returns a response, and that Beacon never completes, because the response signature does not verify under its pin and the Init digest bound to that pin.
 
 The server must use this message as follows:
 - Verify that all keys except `identityKey` are signed under `identityKey`
@@ -231,7 +231,8 @@ This message enables the beacon to obtain the elements it needs to derive the sh
 - Return the serialized registration response and key ID to the caller
 
 Upon reception, the beacon must process this message as follows:
-- Verify the mandatory response ML-DSA-65 signature using the pinned Server key and the same versioned response transcript; abort before AD hashing or agreement if verification fails
+- Verify the mandatory response ML-DSA-65 signature using the pinned Server key and the same versioned response transcript; if decoding, the field widths, or verification fail, reject this candidate before AD hashing or agreement and keep waiting for the response with the pending keys unchanged
+- Every later failure aborts registration
 - Hash the exact 2,638-byte session transcript described below and form AD151 as the fixed 87-byte context followed by that 64-byte digest
 - Check that `identityKey` contains the pinned Server Ed25519 key; abort before agreement in case of mismatch
 - Decapsulate the shared PQ secret using `kemCipherText` adn the beacon's KEM secret key

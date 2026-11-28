@@ -77,7 +77,7 @@ def test_invalid_cbor_request_signed_pq_key_does_not_consume_registration():
     assert beacon.process_initial_message(response.serialized()) == b"initial"
 
 
-def test_invalid_cbor_response_signature_aborts_registration():
+def test_unauthenticated_responses_leave_the_registration_pending():
     server = BeaconCryptServer(0, None, None)
     beacon = BeaconCryptBeacon(0, server.id_pk(), server.mldsa_public_key())
     request = beacon.generate_registration()
@@ -85,11 +85,15 @@ def test_invalid_cbor_response_signature_aborts_registration():
     response = server.register_beacon(request, b"initial")
     assert response is not None
     encoded_response = response.serialized()
+    # The signature is the final response field, so this keeps the encoding valid.
     damaged = encoded_response[:-1] + bytes([encoded_response[-1] ^ 1])
 
-    assert beacon.process_initial_message(damaged) is None
+    for candidate in (b"not a response", damaged):
+        assert beacon.process_initial_message(candidate) is None
+        assert beacon.encrypt_message_to_server(b"pending") is None
+
+    assert beacon.process_initial_message(encoded_response) == b"initial"
     assert beacon.process_initial_message(encoded_response) is None
-    assert beacon.encrypt_message_to_server(b"after rejection") is None
 
 
 def test_server_from_seed_uses_stable_identity():
@@ -131,11 +135,8 @@ def test_beacon_rejects_wrong_mldsa_response_with_the_same_ed25519_identity():
     wrong_response = wrong_server.register_beacon(phase_1, b"wrong server")
     assert wrong_response is not None
     assert beacon.process_initial_message(wrong_response.serialized()) is None
-    assert beacon.process_initial_message(correct_response.serialized()) is None
-
-    fresh = BeaconCryptBeacon(
-        0, expected_server.id_pk(), expected_server.mldsa_public_key()
+    # The wrong ML-DSA signature fails before authentication, so the registration stays pending.
+    assert (
+        beacon.process_initial_message(correct_response.serialized())
+        == b"expected server"
     )
-    request = fresh.generate_registration()
-    response = expected_server.register_beacon(request, b"expected server")
-    assert fresh.process_initial_message(response.serialized()) == b"expected server"

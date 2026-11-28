@@ -244,21 +244,33 @@ pub(crate) fn authenticate_init(
 	}
 }
 
+/// Why a candidate registration response did not authenticate.
+// The pending registration moves straight back into the Beacon state, which keeps it inline.
 #[cfg(feature = "beacon")]
+#[allow(clippy::large_enum_variant)]
+pub(crate) enum ResponseFailure {
+	/// Rejected before the Server signature verified; the registration is intact.
+	Rejected(beaconcrypt_core::registration::RejectedResponse),
+	/// Failed after the Server signature verified; the registration is over.
+	Aborted(beaconcrypt_core::pqxdh::BeaconAborted),
+}
+
+#[cfg(feature = "beacon")]
+#[allow(clippy::result_large_err)]
 pub(crate) fn authenticate_response<'a>(
 	pending: beaconcrypt_core::registration::BeaconPending,
 	packet: Option<beaconcrypt_core::registration::ResponsePacket<'a>>,
-) -> Result<
-	beaconcrypt_core::registration::AuthenticatedResponse<'a>,
-	beaconcrypt_core::pqxdh::BeaconAborted,
-> {
-	let pending = beaconcrypt_core::registration::begin_response_authentication(pending, packet)?;
+) -> Result<beaconcrypt_core::registration::AuthenticatedResponse<'a>, ResponseFailure> {
+	let pending = beaconcrypt_core::registration::begin_response_authentication(pending, packet)
+		.map_err(ResponseFailure::Rejected)?;
 	let digest = execute_hash(&pending.request());
-	let pending = pending.resume(digest)?;
+	let pending = pending.resume(digest).map_err(ResponseFailure::Rejected)?;
 	let verified = verify_requested(&pending.request());
-	let pending = pending.resume(verified)?;
+	let pending = pending
+		.resume(verified)
+		.map_err(ResponseFailure::Rejected)?;
 	let digest = execute_hash(&pending.request());
-	pending.resume(digest)
+	pending.resume(digest).map_err(ResponseFailure::Aborted)
 }
 
 /// Deterministic bytes and injected failures for entropy-routing tests only.
