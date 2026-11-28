@@ -94,13 +94,16 @@ jobs:
                       "generated/README.md",
                       "schema/transport.cddl",
                       "scripts/regenerate.py",
+                      "src/frame.rs",
+                      "src/frame_tests.rs",
                       "src/lib.rs",
                       "src/preflight_tests.rs",
-                      "src/sizing.rs",
                       "src/generated/cbordetver.rs",
                       "src/generated/cbordetveraux.rs",
                       "src/generated/transport.rs",
                       "tests/codec.rs",
+                      "tests/frame_parts.rs",
+                      "tests/properties.rs",
                   )
                   for parser_file in parser_files:
                       member = f"{root}/beaconcrypt-parse/{parser_file}"
