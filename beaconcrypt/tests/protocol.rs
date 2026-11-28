@@ -282,24 +282,18 @@ fn assert_invalid_future_frames_cannot_grow_receive_cache(
 
 	let distance_two = &frames[RECEIVE_GAP_LIMIT as usize + 2];
 	assert_eq!(crypto_frame_seq(&distance_two.1), boundary_seq + 2);
-	assert!(receiver.decrypt_for_test(&distance_two.1).is_none());
+
+	// Eviction is staged behind authentication: a forged frame that would evict
+	// against the full cache is rejected without changing any state.
+	let forged_eviction = rewrite_crypto_frame_seq(&corrupted, boundary_seq + 2);
+	assert!(receiver.decrypt_for_test(&forged_eviction).is_none());
 	assert_eq!(
 		receive_state(receiver, receiver_remote_kid),
 		boundary_state,
-		"capacity rejection changed the receive state"
+		"forged evicting frame changed the receive state"
 	);
 
-	let first = &frames[0];
-	assert_eq!(
-		receiver.decrypt_for_test(&first.1).unwrap().plaintext,
-		first.0
-	);
-	let after_cached_consumption = receive_state(receiver, receiver_remote_kid);
-	assert_eq!(
-		after_cached_consumption.receive_cache_len(),
-		RECEIVE_GAP_LIMIT as u8 - 1
-	);
-
+	// The authentic frame is accepted and evicts exactly the oldest cached key.
 	assert_eq!(
 		receiver
 			.decrypt_for_test(&distance_two.1)
@@ -311,10 +305,23 @@ fn assert_invalid_future_frames_cannot_grow_receive_cache(
 	assert_eq!(recovered_state.receive_sequence(), boundary_seq + 2);
 	assert_eq!(recovered_state.receive_cache_len(), RECEIVE_GAP_LIMIT as u8);
 
-	let skipped = &frames[RECEIVE_GAP_LIMIT as usize + 1];
+	let evicted = &frames[0];
+	assert!(receiver.decrypt_for_test(&evicted.1).is_none());
 	assert_eq!(
-		receiver.decrypt_for_test(&skipped.1).unwrap().plaintext,
-		skipped.0
+		receive_state(receiver, receiver_remote_kid),
+		recovered_state,
+		"evicted frame changed the receive state"
+	);
+
+	for retained in [&frames[1], &frames[RECEIVE_GAP_LIMIT as usize + 1]] {
+		assert_eq!(
+			receiver.decrypt_for_test(&retained.1).unwrap().plaintext,
+			retained.0
+		);
+	}
+	assert_eq!(
+		receive_state(receiver, receiver_remote_kid).receive_cache_len(),
+		RECEIVE_GAP_LIMIT as u8 - 2
 	);
 }
 
@@ -1255,7 +1262,7 @@ fn crypto_frame_sequence_is_bound_in_both_directions() {
 }
 
 #[test]
-fn invalid_future_frames_cannot_grow_receive_cache_beyond_gap() {
+fn invalid_future_frames_cannot_grow_receive_cache_and_lost_frames_are_evicted() {
 	let (mut server, mut beacon) = new_pair();
 	let response = register_beacon(&mut server, &mut beacon, None);
 	assert_invalid_future_frames_cannot_grow_receive_cache(

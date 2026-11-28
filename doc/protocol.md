@@ -157,14 +157,13 @@ To read a `CryptoFrame`, the reader must:
 - Reject an empty, oversized, unparsable, or too-short frame before changing ratchet state
 - Use `keyId` to select the sender's identity, associated data, and receive ratchet
 - Reject sequence zero and any old sequence whose cached key has already been consumed
-- Check that a future `seq` is admissible under both receive limits
+- Check that a future `seq` is admissible under the receive gap
   - Let `skipped = seq - current_receive_sequence - 1`; the target itself is consumed separately
   - The reference implementation permits at most 50 skipped keys, allowing up to 51 derivations including the target
-  - The number of already cached receive keys plus `skipped` must also be at most 50
-  - Abort processing without changing state if either limit is exceeded
-  - Cached keys are never evicted; a slot is freed only when its frame arrives, so the 50-key budget covers every frame that is never delivered over the session's lifetime
+  - Abort processing without changing state if the gap is exceeded
+  - The receive cache holds at most 50 keys. If the cached keys plus `skipped` would exceed 50, plan to evict exactly the excess, lowest sequences first
 - Privately prepare the candidate receive transition without changing the live receive chain, counter, or cache
-  - For a future `seq`, derive the bounded candidate chain and material while staging only the skipped keys; keep the target material separate
+  - For a future `seq`, derive the bounded candidate chain and material while staging only the skipped keys and the planned eviction; keep the target material separate
   - For an old `seq`, select the exact sequence-tagged cached key without removing or moving it
 - Extract `CT`, `T` and `T*` from the `cipherText` field
 - Compute the commitment `T*'` using `Hash(Key, Nonce, Associated Data, T, seq, keyId)`
@@ -174,7 +173,8 @@ To read a `CryptoFrame`, the reader must:
   - Reject the frame with the complete entry state unchanged if there is a mismatch
 - Use the privately selected key associated with `seq` to decrypt
   - Reject the frame with the complete entry state unchanged if AEAD authentication fails
-- Publish the prepared receive chain, counter, and skipped keys only after successful authentication, and consume rather than cache the target key
+- Publish the prepared receive chain, counter, eviction, and skipped keys only after successful authentication, and consume rather than cache the target key
+  - Evicted keys are erased; their frames are afterwards rejected like replays. Only an authenticated frame can trigger eviction, so unauthenticated traffic cannot discard cached keys
 
 State-neutral rejection prevents unauthenticated traffic from consuming receive-cache capacity, but it trades that protection for bounded recomputation: retrying the same invalid future frame can repeat up to 51 private ratchet-KDF steps—50 skipped-key derivations plus the separately consumed target. Deployments should apply per-peer rate limits, admission quotas, or transport replay filtering as external availability controls; those controls must not encode rejection by mutating the cryptographic ratchet.
 

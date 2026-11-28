@@ -92,6 +92,7 @@ struct Channel {
 	high_water: u64,
 	cached: BTreeSet<u64>,
 	consumed: BTreeSet<u64>,
+	evicted: BTreeSet<u64>,
 	frames: BTreeMap<u64, Frame>,
 }
 
@@ -107,6 +108,7 @@ impl Channel {
 			} else {
 				BTreeSet::new()
 			},
+			evicted: BTreeSet::new(),
 			frames: BTreeMap::new(),
 		}
 	}
@@ -118,9 +120,10 @@ impl Channel {
 		if sequence <= self.high_water {
 			return self.cached.contains(&sequence);
 		}
-		// The future target itself is opened directly; only the skipped records need cache slots.
+		// The future target itself is opened directly; only the skipped records need cache slots,
+		// and a full cache makes room by evicting its oldest keys.
 		let skipped = (sequence - self.high_water - 1) as usize;
-		skipped <= SKIPPED_KEY_LIMIT && self.cached.len() + skipped <= SKIPPED_KEY_LIMIT
+		skipped <= SKIPPED_KEY_LIMIT
 	}
 
 	fn consume(&mut self, sequence: u64) {
@@ -128,6 +131,10 @@ impl Channel {
 		if sequence > self.high_water {
 			self.cached.extend(self.high_water + 1..sequence);
 			self.high_water = sequence;
+			while self.cached.len() > SKIPPED_KEY_LIMIT {
+				let oldest = self.cached.pop_first().unwrap();
+				assert!(self.evicted.insert(oldest));
+			}
 		} else {
 			assert!(self.cached.remove(&sequence));
 		}
@@ -422,6 +429,7 @@ impl Network {
 	fn finish(mut self) {
 		// In sequence order every outstanding authentic frame must remain recoverable, including
 		// keys whose bytes could have been damaged without changing the public status counters.
+		// Only frames whose keys a full cache evicted are permanently lost.
 		for peer in 0..PEERS {
 			for direction in [Direction::ToServer, Direction::ToBeacon] {
 				self.drain(peer, direction, false, "final authentic retries");
@@ -431,7 +439,7 @@ impl Network {
 					channel
 						.frames
 						.keys()
-						.all(|seq| channel.consumed.contains(seq))
+						.all(|seq| channel.consumed.contains(seq) != channel.evicted.contains(seq))
 				);
 				self.drain(peer, direction, true, "final replay checks");
 			}
@@ -583,12 +591,19 @@ proptest! {
 		network.deliver(peer, direction, &next, "next target with populated cache");
 		network.send(peer, direction, 1, &payload, "one further target");
 		let further = network.channels[peer][direction.index()].frames[&(target.sequence + 3)].clone();
+		let cached_before = network.channels[peer][direction.index()].cached.clone();
 		network.deliver(peer, direction, &further, "one additional skipped key");
-		if skipped >= SKIPPED_KEY_LIMIT {
-			let cached = *network.channels[peer][direction.index()].cached.first().unwrap();
-			let cached = network.channels[peer][direction.index()].frames[&cached].clone();
-			network.deliver(peer, direction, &cached, "free a skipped-key slot");
-			network.deliver(peer, direction, &further, "retry after freeing capacity");
+		if cached_before.len() == SKIPPED_KEY_LIMIT {
+			// A full cache admits the gap by evicting its oldest key, which is then rejected
+			// like a replay while the most recent cached key still opens.
+			let channel = &network.channels[peer][direction.index()];
+			let oldest = *cached_before.first().unwrap();
+			prop_assert!(!channel.cached.contains(&oldest));
+			prop_assert_eq!(channel.cached.len(), SKIPPED_KEY_LIMIT);
+			let evicted = channel.frames[&oldest].clone();
+			let newest = channel.frames[channel.cached.last().unwrap()].clone();
+			network.deliver(peer, direction, &evicted, "evicted oldest key");
+			network.deliver(peer, direction, &newest, "newest cached key survives eviction");
 		}
 		network.finish();
 	}
