@@ -50,9 +50,9 @@ class ClassificationTests(unittest.TestCase):
                 b"pub use unreviewed_backend as crypto;",
             ),
             (
-                "beaconcrypt/Cargo.toml",
-                b'path = "../beaconcrypt-crypto"',
-                b'path = "../unreviewed-backend"',
+                "Cargo.toml",
+                b'path = "beaconcrypt-crypto"',
+                b'path = "unreviewed-backend"',
             ),
         ):
             path = root / relative

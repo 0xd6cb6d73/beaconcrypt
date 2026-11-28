@@ -1,6 +1,6 @@
 [package]
 name = "beaconcrypt-parse"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 rust-version = "1.99.1"
 license = "Apache-2.0 AND 0BSD"
@@ -9,7 +9,7 @@ description = "Generated deterministic CBOR transport codecs for beaconcrypt"
 repository = "https://github.com/0xd6cb6d73/beaconcrypt"
 
 [dependencies]
-beaconcrypt-core = { version = "=0.1.1", path = "../beaconcrypt-core" }
+beaconcrypt-core.workspace = true
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
