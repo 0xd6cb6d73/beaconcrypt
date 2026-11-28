@@ -1,6 +1,6 @@
 [package]
 name = "beaconcrypt"
-version = "0.6.1"
+version.workspace = true
 edition = "2024"
 license-file = "../LICENSE"
 readme = "../README.md"
@@ -78,9 +78,9 @@ serde_json = "1"
 tempfile = "3"
 
 [dependencies]
-beaconcrypt-core = { version = "0.1.1", path = "../beaconcrypt-core" }
-beaconcrypt-parse = { version = "0.1.0", path = "../beaconcrypt-parse" }
-beaconcrypt-crypto = { version = "0.1.0", path = "../beaconcrypt-crypto", default-features = false }
+beaconcrypt-core.workspace = true
+beaconcrypt-parse.workspace = true
+beaconcrypt-crypto.workspace = true
 hashbrown = { version = "0.17.1", default-features = false, features = ["inline-more"], optional = true }
 siphasher = { version = "1", default-features = false, optional = true }
 base64ct = { version = "1.8.3", default-features = false, optional = true }
