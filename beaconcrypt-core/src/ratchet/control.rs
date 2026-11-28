@@ -207,41 +207,141 @@ pub(crate) fn finish_send(key: SendKey) -> SendFinish {
 /// `sequence == None` is a state-neutral rejection. A zero derivation count
 /// deliberately preserves the current low-level behavior for old, consumed,
 /// and zero sequences: a later key lookup decides whether the key exists.
+/// `evictions` counts the oldest cached keys that a successful future receive
+/// discards to make room for its skipped keys.
 #[derive(Clone, Copy)]
 #[cfg_attr(not(hax_compilation), derive(Debug, Eq, PartialEq))]
 pub struct ReceivePlan {
 	pub sequence: Option<u64>,
 	pub derivations: u64,
+	pub evictions: u64,
 }
 
-/// Decide whether `target` can be reached without exceeding the receive gap or
-/// the total outstanding-key capacity.
+/// Decide whether `target` can be reached without exceeding the receive gap,
+/// and how many cached keys must be evicted to retain its skipped keys.
 ///
 /// A future target is derived but never inserted into the receive cache. Thus
 /// `derivations` counts the target step in addition to the skipped keys, while
-/// admission charges only the preceding skipped keys against the gap and cache.
+/// admission charges only the preceding skipped keys against the gap. When the
+/// cache cannot hold every skipped key, the plan evicts exactly the excess,
+/// oldest keys first, so a long-lost frame cannot block later delivery.
 pub(crate) fn plan_receive_until(state: RatchetState, target: u64) -> ReceivePlan {
 	if target <= state.receive_sequence {
 		return ReceivePlan {
 			sequence: Some(target),
 			derivations: 0,
+			evictions: 0,
 		};
 	}
 
 	let derivations = target - state.receive_sequence;
 	let skipped = derivations - 1;
-	let cached = state.receive_cache.len as u64;
-	if skipped > RATCHET_MAX_GAP || cached > RATCHET_MAX_GAP - skipped {
-		ReceivePlan {
+	if skipped > RATCHET_MAX_GAP {
+		return ReceivePlan {
 			sequence: None,
 			derivations: 0,
-		}
-	} else {
-		ReceivePlan {
-			sequence: Some(target),
-			derivations,
-		}
+			evictions: 0,
+		};
 	}
+
+	let cached = state.receive_cache.len as u64;
+	let room = RECEIVE_CACHE_CAPACITY as u64 - skipped;
+	// Explicit arithmetic keeps the extracted model free of library saturation.
+	#[allow(clippy::implicit_saturating_sub, clippy::manual_saturating_arithmetic)]
+	let evictions = if cached > room { cached - room } else { 0 };
+	ReceivePlan {
+		sequence: Some(target),
+		derivations,
+		evictions,
+	}
+}
+
+/// Logical receive cache after evicting its oldest keys.
+///
+/// The surviving keys keep their relative physical order and are compacted
+/// into the leading slots. `sources[slot]` names the entry slot whose key moves
+/// to `slot`, for every `slot < kept`.
+#[derive(Clone, Copy)]
+#[cfg_attr(not(hax_compilation), derive(Debug, Eq, PartialEq))]
+pub struct ReceiveEviction {
+	pub state: RatchetState,
+	pub sources: [u8; RECEIVE_CACHE_CAPACITY],
+	pub kept: u8,
+}
+
+/// Count the cached receive keys whose sequence precedes `sequence`.
+fn count_older_receive_keys(state: RatchetState, sequence: u64) -> u8 {
+	let mut slot = 0u8;
+	let mut remaining = state.receive_cache.len;
+	let mut older = 0u8;
+
+	while remaining > 0 {
+		#[cfg(feature = "proverif")]
+		hax_lib::loop_decreases!(remaining as usize);
+
+		let slot_index = slot as usize;
+		if slot_index >= RECEIVE_CACHE_CAPACITY {
+			return older;
+		}
+		if state.receive_cache.entries[slot_index] < sequence {
+			older += 1;
+		}
+
+		slot += 1;
+		remaining -= 1;
+	}
+
+	older
+}
+
+/// Remove the `count` lowest cached sequences and compact the survivors.
+///
+/// Sequences are allocated in increasing order, so the lowest sequences are the
+/// oldest outstanding keys. `None` rejects a malformed cache: one that exceeds
+/// its capacity, holds fewer than `count` keys, or repeats a sequence.
+pub(crate) fn evict_oldest_receive_keys(state: RatchetState, count: u8) -> Option<ReceiveEviction> {
+	let len = state.receive_cache.len;
+	if len as usize > RECEIVE_CACHE_CAPACITY || count > len {
+		return None;
+	}
+
+	let mut entries = [0u64; RECEIVE_CACHE_CAPACITY];
+	let mut sources = [0u8; RECEIVE_CACHE_CAPACITY];
+	let mut kept = 0u8;
+	let mut slot = 0u8;
+	let mut remaining = len;
+
+	while remaining > 0 {
+		#[cfg(feature = "proverif")]
+		hax_lib::loop_decreases!(remaining as usize);
+
+		let slot_index = slot as usize;
+		let kept_index = kept as usize;
+		if slot_index >= RECEIVE_CACHE_CAPACITY || kept_index >= RECEIVE_CACHE_CAPACITY {
+			return None;
+		}
+		let sequence = state.receive_cache.entries[slot_index];
+		if count_older_receive_keys(state, sequence) >= count {
+			entries[kept_index] = sequence;
+			sources[kept_index] = slot;
+			kept += 1;
+		}
+
+		slot += 1;
+		remaining -= 1;
+	}
+
+	if !(kept == len - count) {
+		return None;
+	}
+	Some(ReceiveEviction {
+		state: RatchetState {
+			receive_cache: SequenceCache { entries, len: kept },
+			..state
+		},
+		sources,
+		kept,
+	})
 }
 
 /// Result of deriving a future target without inserting it into the cache.

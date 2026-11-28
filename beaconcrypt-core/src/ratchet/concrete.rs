@@ -11,16 +11,17 @@
 
 use super::control::{
 	RATCHET_MAX_GAP, RECEIVE_CACHE_CAPACITY, RatchetState, SendKey, advance_receive,
-	advance_receive_target, advance_send, finish_send, plan_receive_until,
+	advance_receive_target, advance_send, evict_oldest_receive_keys, finish_send,
+	plan_receive_until,
 };
-#[cfg(any(test, feature = "test-utils"))]
-use super::refined::publish_future_receive_slots;
 use super::refined::{
 	CachedReceiveKey, PendingReceive, PreparedReceive, RefinedRatchet, RefinedRatchetRestore,
-	empty_material_slots, finish_refined_restore, pending_receive_is_valid, prepare_cached_receive,
-	publish_cached_receive, publish_future_receive, refined_receive_slots_are_empty,
-	refined_restore_receive_key, start_refined_restore,
+	empty_material_slots, finish_refined_restore, future_receive_destinations_are_vacant,
+	pending_receive_is_valid, prepare_cached_receive, publish_cached_receive,
+	publish_future_receive, refined_restore_receive_key, start_refined_restore,
 };
+#[cfg(any(test, feature = "test-utils"))]
+use super::refined::{publish_future_receive_slots, refined_receive_slots_are_empty};
 use super::{
 	RATCHET_KDF_OUTPUT_SIZE, RatchetChain, RatchetKdfResponse, RatchetMaterial, RatchetStep,
 	SymmetricRatchetKdfRequest, split_ratchet_kdf_output,
@@ -235,6 +236,7 @@ pub struct ReceiveKdf<Context> {
 	staged_slots: [Option<CachedReceiveKey<RatchetMaterial>>; RECEIVE_CACHE_CAPACITY],
 	first_slot: u8,
 	skipped: u8,
+	evicted: u8,
 	remaining: u8,
 	request: SymmetricRatchetKdfRequest,
 }
@@ -280,25 +282,32 @@ pub fn begin_receive<Context>(
 	}
 
 	let skipped = plan.derivations - 1;
-	if skipped > RATCHET_MAX_GAP {
+	if skipped > RATCHET_MAX_GAP || plan.evictions > RECEIVE_CACHE_CAPACITY as u64 {
 		return receive_rejected(kernel, context);
 	}
 	let remaining = plan.derivations as u8;
-	let first_slot = kernel.refined.control.receive_cache_len();
-	if !refined_receive_slots_are_empty(&kernel.refined, first_slot, skipped as u8) {
+	let evicted = plan.evictions as u8;
+	// Derive against the cache as it will be after a successful open: eviction is
+	// staged with the rest of the delta and never touches the entry kernel.
+	let eviction = match evict_oldest_receive_keys(kernel.refined.control, evicted) {
+		Some(eviction) => eviction,
+		None => return receive_rejected(kernel, context),
+	};
+	let first_slot = eviction.kept;
+	if !future_receive_destinations_are_vacant(&kernel.refined, first_slot, skipped as u8) {
 		return receive_rejected(kernel, context);
 	}
 
 	let request = SymmetricRatchetKdfRequest::new(*kernel.refined.receive_chain.as_bytes());
-	let working_control = kernel.refined.control;
 	ReceiveEffect::ReceiveKdfRequested(ReceiveKdf {
 		entry: kernel,
 		context,
 		target: sequence,
-		working_control,
+		working_control: eviction.state,
 		staged_slots: empty_material_slots(),
 		first_slot,
 		skipped: 0,
+		evicted,
 		remaining,
 		request,
 	})
@@ -343,6 +352,7 @@ impl<Context> ReceiveKdf<Context> {
 				target_material: stepped.material,
 				first_slot: self.first_slot,
 				skipped: self.skipped,
+				evicted: self.evicted,
 			};
 			if !pending_receive_is_valid(&self.entry.refined, &pending, self.target) {
 				return receive_rejected(self.entry, self.context);

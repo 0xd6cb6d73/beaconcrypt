@@ -1523,6 +1523,66 @@ mod tests {
 
 	#[cfg(feature = "beacon")]
 	#[test]
+	fn eviction_from_a_full_receive_cache_is_durable() {
+		let mut persistent = deterministic_persistent_server();
+		let mut beacon = Beacon::new(
+			persistent.server_kid(),
+			persistent.identity_pk().as_bytes(),
+			&persistent.mldsa_public_key(),
+		);
+		let phase_1 = beacon.get_registration_bundle().unwrap();
+		let registration = persistent.get_shared_secret(&phase_1).unwrap().unwrap();
+		let response = persistent
+			.build_registration_response(registration, Some(b"registration"))
+			.unwrap()
+			.unwrap();
+		beacon.finish_registration(&response.serialized).unwrap();
+		let frames = (1..=RATCHET_MAX_GAP + 3)
+			.map(|sequence| {
+				let plaintext = format!("lossy message {sequence}").into_bytes();
+				(
+					plaintext.clone(),
+					beacon.encrypt_message(&plaintext).unwrap(),
+				)
+			})
+			.collect::<Vec<_>>();
+		let open = |server: &mut PersistentServer<_>, index: usize| {
+			server
+				.decrypt_message(&frames[index].1.ciphertext)
+				.unwrap()
+				.map(|decrypted| decrypted.plaintext)
+		};
+
+		// Fifty frames are lost, filling the cache; then one more frame is lost.
+		let full = RATCHET_MAX_GAP as usize;
+		assert_eq!(open(&mut persistent, full), Some(frames[full].0.clone()));
+		assert_eq!(
+			open(&mut persistent, full + 2),
+			Some(frames[full + 2].0.clone())
+		);
+		let status = persistent.ratchet_status(response.kid).unwrap();
+		assert_eq!(status.receive_sequence(), RATCHET_MAX_GAP + 3);
+		assert_eq!(status.receive_cache_len(), RATCHET_MAX_GAP as u8);
+
+		let PersistentServer { store, .. } = persistent;
+		let mut restored = PersistentServer::restore(store).unwrap();
+		let head = restored.head();
+		assert_eq!(open(&mut restored, 0), None);
+		assert_eq!(restored.head(), head);
+		for index in [1, full - 1, full + 1] {
+			assert_eq!(open(&mut restored, index), Some(frames[index].0.clone()));
+		}
+		assert_eq!(
+			restored
+				.ratchet_status(response.kid)
+				.unwrap()
+				.receive_cache_len(),
+			RATCHET_MAX_GAP as u8 - 3
+		);
+	}
+
+	#[cfg(feature = "beacon")]
+	#[test]
 	fn post_commit_output_failures_do_not_poison_or_undo_receives() {
 		let mut persistent = deterministic_persistent_server();
 		let mut beacon = Beacon::new(

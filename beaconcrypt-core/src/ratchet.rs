@@ -18,10 +18,10 @@ pub use concrete::{
 pub use concrete::{ReceiveAdvanceEffect, ReceiveAdvanceKdf, begin_receive_advance};
 pub use control::{
 	PeerRatchetState, PeerSendAdvance, RATCHET_MAX_GAP, RECEIVE_CACHE_CAPACITY, RatchetRestore,
-	RatchetState, ReceiveAdvance, ReceiveDisposition, ReceiveFinish, ReceiveFinishWithRemoval,
-	ReceivePlan, ReceiveRemoval, ReceiveRestoreStep, SendAdvance, SendFinish, SendKey,
-	SequenceCache, finish_restore, replace_ratchet_for_peer, restore_receive_key,
-	restore_receive_key_with_slot, start_restore,
+	RatchetState, ReceiveAdvance, ReceiveDisposition, ReceiveEviction, ReceiveFinish,
+	ReceiveFinishWithRemoval, ReceivePlan, ReceiveRemoval, ReceiveRestoreStep, SendAdvance,
+	SendFinish, SendKey, SequenceCache, finish_restore, replace_ratchet_for_peer,
+	restore_receive_key, restore_receive_key_with_slot, start_restore,
 };
 pub use refined::{
 	CachedReceiveKey, RatchetStep, RefinedRatchet, RefinedRatchetRestore, finish_refined_restore,
@@ -30,8 +30,9 @@ pub use refined::{
 
 #[allow(unused_imports)]
 pub(crate) use control::{
-	advance_receive, advance_receive_target, advance_send, advance_send_for_peer, finish_receive,
-	finish_receive_with_removal, finish_send, lookup_receive_key, plan_receive_until,
+	advance_receive, advance_receive_target, advance_send, advance_send_for_peer,
+	evict_oldest_receive_keys, finish_receive, finish_receive_with_removal, finish_send,
+	lookup_receive_key, plan_receive_until,
 };
 #[allow(unused_imports)]
 pub(crate) use refined::refined_receive_key;
@@ -275,6 +276,7 @@ mod tests {
 	use core::cell::Cell;
 	use core::sync::atomic::{AtomicU64, Ordering};
 	use std::thread;
+	use std::vec::Vec;
 
 	use super::{
 		CachedReceiveKey, ConcreteRatchetKernel, PeerRatchetState, PendingReceive, PreparedReceive,
@@ -283,15 +285,15 @@ mod tests {
 		ReceiveDisposition, ReceiveEffect, ReceiveOpen, RefinedRatchet, RefinedSendKey,
 		SYM_RATCHET_INFO, SendKey, SequenceCache, SymmetricRatchetKdfRequest, advance_receive,
 		advance_receive_target, advance_send, advance_send_for_peer, begin_receive, begin_send,
-		empty_material_slots, finish_receive, finish_receive_with_removal, finish_refined_restore,
-		finish_restore, finish_send, lookup_receive_key, pending_receive_is_valid,
-		pending_receive_slots_are_valid, plan_receive_until, prepare_receive,
-		publish_future_receive, publish_future_receive_slots, receive_control_prefix_matches,
-		refined_advance_receive, refined_advance_receive_until, refined_advance_send,
-		refined_finish_receive, refined_finish_send, refined_open_and_finish, refined_receive_key,
-		refined_restore_receive_key, refined_seal_next, replace_ratchet_for_peer,
-		restore_receive_key, restore_receive_key_with_slot, split_ratchet_kdf_output,
-		start_refined_restore, start_restore,
+		empty_material_slots, evict_oldest_receive_keys, finish_receive,
+		finish_receive_with_removal, finish_refined_restore, finish_restore, finish_send,
+		lookup_receive_key, pending_receive_is_valid, pending_receive_slots_are_valid,
+		plan_receive_until, prepare_receive, publish_future_receive, publish_future_receive_slots,
+		receive_control_prefix_matches, refined_advance_receive, refined_advance_receive_until,
+		refined_advance_send, refined_finish_receive, refined_finish_send, refined_open_and_finish,
+		refined_receive_key, refined_restore_receive_key, refined_seal_next,
+		replace_ratchet_for_peer, restore_receive_key, restore_receive_key_with_slot,
+		split_ratchet_kdf_output, start_refined_restore, start_restore,
 	};
 
 	#[test]
@@ -645,6 +647,91 @@ mod tests {
 	}
 
 	#[test]
+	fn concrete_receive_survives_fifty_permanently_lost_frames() {
+		let kernel = ConcreteRatchetKernel::new(
+			RatchetChain::from_bytes([0x31; super::RATCHET_CHAIN_SIZE]),
+			RatchetChain::from_bytes([0x52; super::RATCHET_CHAIN_SIZE]),
+		);
+		let full_target = RATCHET_MAX_GAP + 1;
+		let (kernel, opened) =
+			drive_receive_to_open(begin_receive(kernel, full_target, ())).finish(Some(()));
+		assert_eq!(opened, Some(()));
+		assert_eq!(kernel.receive_cache_len() as usize, RECEIVE_CACHE_CAPACITY);
+		let entry_material: Vec<_> = (0..kernel.receive_cache_len())
+			.map(|slot| {
+				let (sequence, material) = kernel.receive_entry_at(slot).unwrap();
+				(
+					sequence,
+					*material.key().as_bytes(),
+					*material.nonce().as_bytes(),
+				)
+			})
+			.collect();
+
+		// Rejecting and cancelling the evicting receive leave the full cache intact.
+		let open = drive_receive_to_open(begin_receive(kernel, full_target + 2, ()));
+		let (kernel, rejected) = open.finish::<()>(None);
+		assert!(rejected.is_none());
+		let ReceiveEffect::ReceiveKdfRequested(kdf) = begin_receive(kernel, full_target + 2, ())
+		else {
+			panic!("evicting receive must request a KDF");
+		};
+		let (kernel, ()) = kdf.cancel();
+		assert_eq!(kernel.receive_sequence(), full_target);
+		assert_eq!(kernel.receive_cache_len() as usize, RECEIVE_CACHE_CAPACITY);
+
+		// Success evicts sequence 1 and keeps every other key with its material.
+		let open = drive_receive_to_open(begin_receive(kernel, full_target + 2, ()));
+		assert_eq!(open.sequence(), full_target + 2);
+		let (kernel, opened) = open.finish(Some(()));
+		assert_eq!(opened, Some(()));
+		assert_eq!(kernel.receive_sequence(), full_target + 2);
+		assert_eq!(kernel.receive_cache_len() as usize, RECEIVE_CACHE_CAPACITY);
+		for (slot, expected) in entry_material[1..].iter().enumerate() {
+			let (sequence, material) = kernel.receive_entry_at(slot as u8).unwrap();
+			assert_eq!(
+				(
+					sequence,
+					*material.key().as_bytes(),
+					*material.nonce().as_bytes()
+				),
+				*expected
+			);
+		}
+		assert_eq!(
+			kernel
+				.receive_entry_at(RECEIVE_CACHE_CAPACITY as u8 - 1)
+				.map(|entry| entry.0),
+			Some(full_target + 1)
+		);
+
+		// The evicted frame is now rejected like a replay; the next survivor still opens.
+		assert!(matches!(
+			begin_receive(kernel, 1, ()),
+			ReceiveEffect::ReceiveRejected { .. }
+		));
+	}
+
+	#[test]
+	fn concrete_receive_survives_fifty_permanently_lost_frames_then_opens_survivors() {
+		let kernel = ConcreteRatchetKernel::new(
+			RatchetChain::from_bytes([0x31; super::RATCHET_CHAIN_SIZE]),
+			RatchetChain::from_bytes([0x52; super::RATCHET_CHAIN_SIZE]),
+		);
+		let (kernel, _) =
+			drive_receive_to_open(begin_receive(kernel, RATCHET_MAX_GAP + 1, ())).finish(Some(()));
+		let (kernel, _) =
+			drive_receive_to_open(begin_receive(kernel, RATCHET_MAX_GAP + 3, ())).finish(Some(()));
+		let survivor = drive_receive_to_open(begin_receive(kernel, 2, ()));
+		let (kernel, opened) = survivor.finish(Some(()));
+		assert_eq!(opened, Some(()));
+		assert_eq!(
+			kernel.receive_cache_len() as usize,
+			RECEIVE_CACHE_CAPACITY - 1
+		);
+	}
+
+	#[test]
 	fn concrete_receive_accepts_fifty_skipped_keys_at_counter_exhaustion() {
 		let entry_sequence = u64::MAX - (RATCHET_MAX_GAP + 1);
 		let kernel = ConcreteRatchetKernel::from_counters(
@@ -840,23 +927,100 @@ mod tests {
 	}
 
 	#[test]
-	fn receive_plan_enforces_gap_and_capacity_without_mutation() {
+	fn receive_plan_enforces_gap_and_plans_evictions_without_mutation() {
 		let state = RatchetState::default();
 		let boundary = plan_receive_until(state, RATCHET_MAX_GAP + 1);
 		let rejected = plan_receive_until(state, RATCHET_MAX_GAP + 2);
 
 		assert_eq!(boundary.sequence, Some(RATCHET_MAX_GAP + 1));
 		assert_eq!(boundary.derivations, RATCHET_MAX_GAP + 1);
+		assert_eq!(boundary.evictions, 0);
 		assert_eq!(rejected.sequence, None);
 		assert_eq!(rejected.derivations, 0);
+		assert_eq!(rejected.evictions, 0);
 		assert_eq!(state, RatchetState::default());
 
+		// A full cache no longer blocks a gap: the plan evicts exactly the excess.
 		let full = execute_receive_plan(state, RATCHET_MAX_GAP);
+		let next = plan_receive_until(full, RATCHET_MAX_GAP + 1);
+		assert_eq!(next.sequence, Some(RATCHET_MAX_GAP + 1));
+		assert_eq!(next.evictions, 0);
+		let one = plan_receive_until(full, RATCHET_MAX_GAP + 2);
+		assert_eq!(one.sequence, Some(RATCHET_MAX_GAP + 2));
+		assert_eq!(one.derivations, 2);
+		assert_eq!(one.evictions, 1);
+		let widest = plan_receive_until(full, 2 * RATCHET_MAX_GAP + 1);
+		assert_eq!(widest.sequence, Some(2 * RATCHET_MAX_GAP + 1));
+		assert_eq!(widest.evictions, RATCHET_MAX_GAP);
 		assert_eq!(
-			plan_receive_until(full, RATCHET_MAX_GAP + 1).sequence,
-			Some(RATCHET_MAX_GAP + 1)
+			plan_receive_until(full, 2 * RATCHET_MAX_GAP + 2).sequence,
+			None
 		);
-		assert_eq!(plan_receive_until(full, RATCHET_MAX_GAP + 2).sequence, None);
+
+		// Cached lookups never evict.
+		assert_eq!(plan_receive_until(full, 1).evictions, 0);
+	}
+
+	#[test]
+	fn eviction_removes_the_lowest_sequences_and_keeps_survivor_order() {
+		let mut entries = [0; RECEIVE_CACHE_CAPACITY];
+		entries[..5].copy_from_slice(&[4, 9, 2, 7, 5]);
+		let state = RatchetState {
+			send_sequence: 3,
+			receive_sequence: 9,
+			receive_cache: SequenceCache { entries, len: 5 },
+		};
+
+		let identity = evict_oldest_receive_keys(state, 0).unwrap();
+		assert_eq!(identity.state, state);
+		assert_eq!(identity.kept, 5);
+		assert_eq!(&identity.sources[..5], &[0, 1, 2, 3, 4]);
+
+		let evicted = evict_oldest_receive_keys(state, 2).unwrap();
+		assert_eq!(evicted.kept, 3);
+		assert_eq!(&evicted.sources[..3], &[1, 3, 4]);
+		assert_eq!(evicted.state.send_sequence(), 3);
+		assert_eq!(evicted.state.receive_sequence(), 9);
+		assert_eq!(evicted.state.receive_cache_len(), 3);
+		assert_eq!(
+			(0..3)
+				.map(|slot| evicted.state.receive_key_at(slot).unwrap())
+				.collect::<Vec<_>>(),
+			[9, 7, 5]
+		);
+		assert!(
+			evicted.state.receive_cache.entries[3..]
+				.iter()
+				.all(|&entry| entry == 0)
+		);
+
+		let all = evict_oldest_receive_keys(state, 5).unwrap();
+		assert_eq!(all.kept, 0);
+		assert_eq!(all.state, RatchetState::from_counters(3, 9));
+		assert_eq!(evict_oldest_receive_keys(state, 6), None);
+	}
+
+	#[test]
+	fn eviction_rejects_malformed_caches() {
+		let mut entries = [0; RECEIVE_CACHE_CAPACITY];
+		entries[..3].copy_from_slice(&[4, 4, 6]);
+		let duplicated = RatchetState {
+			send_sequence: 0,
+			receive_sequence: 6,
+			receive_cache: SequenceCache { entries, len: 3 },
+		};
+		assert!(evict_oldest_receive_keys(duplicated, 0).is_some());
+		assert_eq!(evict_oldest_receive_keys(duplicated, 1), None);
+
+		let oversized = RatchetState {
+			send_sequence: 0,
+			receive_sequence: 60,
+			receive_cache: SequenceCache {
+				entries: [1; RECEIVE_CACHE_CAPACITY],
+				len: RECEIVE_CACHE_CAPACITY as u8 + 1,
+			},
+		};
+		assert_eq!(evict_oldest_receive_keys(oversized, 0), None);
 	}
 
 	#[test]
@@ -891,10 +1055,9 @@ mod tests {
 		let slot = lookup_receive_key(state, RATCHET_MAX_GAP).unwrap();
 		state = finish_receive(state, RATCHET_MAX_GAP, slot, true).state;
 		assert_eq!(state.receive_cache_len(), RATCHET_MAX_GAP as u8 - 1);
-		assert_eq!(
-			plan_receive_until(state, RATCHET_MAX_GAP * 2).sequence,
-			None
-		);
+		let plan = plan_receive_until(state, RATCHET_MAX_GAP * 2);
+		assert_eq!(plan.sequence, Some(RATCHET_MAX_GAP * 2));
+		assert_eq!(plan.evictions, RATCHET_MAX_GAP - 2);
 	}
 
 	#[test]
@@ -1364,6 +1527,7 @@ mod tests {
 			target_material: TestMaterial { generation: 91 },
 			first_slot: (RECEIVE_CACHE_CAPACITY - 1) as u8,
 			skipped,
+			evicted: 0,
 		}
 	}
 
@@ -1498,11 +1662,12 @@ mod tests {
 			Some(RATCHET_MAX_GAP)
 		);
 		let full_entry = test_snapshot(&full);
-		let context = TestAeadContext::new(RATCHET_MAX_GAP + 2, true);
+		let beyond_gap = 2 * RATCHET_MAX_GAP + 2;
+		let context = TestAeadContext::new(beyond_gap, true);
 		assert_eq!(
 			refined_open_and_finish(
 				&mut full,
-				RATCHET_MAX_GAP + 2,
+				beyond_gap,
 				rejected_test_step,
 				&context,
 				test_aead,
@@ -1512,6 +1677,161 @@ mod tests {
 		assert_eq!(context.calls.get(), 0);
 		assert_eq!(context.seen_sequence.get(), None);
 		assert_eq!(test_snapshot(&full), full_entry);
+	}
+
+	/// A refined ratchet whose cache holds `1..=RATCHET_MAX_GAP` after the frame at
+	/// `RATCHET_MAX_GAP + 1` was accepted, with sequences 2 and 3 already consumed
+	/// so that swap removal leaves the physical slots out of sequence order.
+	fn full_unsorted_refined_ratchet() -> RefinedRatchet<u64, u64, TestMaterial> {
+		let mut state = RefinedRatchet::<u64, u64, TestMaterial>::new(10, 20);
+		let first = TestAeadContext::new(1, true);
+		let target = RATCHET_MAX_GAP + 1;
+		assert!(
+			refined_open_and_finish(&mut state, target, test_step, &first, test_aead).is_some()
+		);
+		for consumed in [2, 3] {
+			let context = TestAeadContext::new(consumed, true);
+			assert!(
+				refined_open_and_finish(
+					&mut state,
+					consumed,
+					rejected_test_step,
+					&context,
+					test_aead
+				)
+				.is_some()
+			);
+		}
+		// Refill to capacity with two more skipped keys.
+		let refill = TestAeadContext::new(target + 3, true);
+		assert!(
+			refined_open_and_finish(&mut state, target + 3, test_step, &refill, test_aead)
+				.is_some()
+		);
+		assert_eq!(state.receive_cache_len() as usize, RECEIVE_CACHE_CAPACITY);
+		assert!(test_is_reachable(10, 20, &state));
+		state
+	}
+
+	fn cached_sequences(state: &RefinedRatchet<u64, u64, TestMaterial>) -> Vec<u64> {
+		(0..state.receive_cache_len())
+			.map(|slot| state.receive_entry_at(slot).unwrap().0)
+			.collect()
+	}
+
+	#[test]
+	fn full_cache_admits_a_gap_by_evicting_the_oldest_keys_on_success() {
+		let mut state = full_unsorted_refined_ratchet();
+		let before = cached_sequences(&state);
+		let entry = test_snapshot(&state);
+		let receive_sequence = state.receive_sequence();
+		let target = receive_sequence + 4;
+
+		// A failed open stages the eviction but publishes nothing.
+		let failed = TestAeadContext::new(target, false);
+		assert_eq!(
+			refined_open_and_finish(&mut state, target, test_step, &failed, test_aead),
+			None
+		);
+		assert_eq!(failed.calls.get(), 1);
+		assert_eq!(test_snapshot(&state), entry);
+
+		let accepted = TestAeadContext::new(target, true);
+		assert!(
+			refined_open_and_finish(&mut state, target, test_step, &accepted, test_aead).is_some()
+		);
+		assert_eq!(state.receive_sequence(), target);
+		assert_eq!(state.receive_cache_len() as usize, RECEIVE_CACHE_CAPACITY);
+		assert!(test_is_reachable(10, 20, &state));
+
+		// Exactly the three lowest sequences were evicted; survivors keep their order.
+		let mut oldest = before.clone();
+		oldest.sort_unstable();
+		let evicted = &oldest[..3];
+		let survivors: Vec<u64> = before
+			.iter()
+			.copied()
+			.filter(|sequence| !evicted.contains(sequence))
+			.collect();
+		let after = cached_sequences(&state);
+		assert_eq!(&after[..survivors.len()], &survivors[..]);
+		assert_eq!(
+			&after[survivors.len()..],
+			&[
+				receive_sequence + 1,
+				receive_sequence + 2,
+				receive_sequence + 3
+			]
+		);
+		for sequence in evicted {
+			assert!(refined_receive_key(&state, *sequence).is_none());
+			let late = TestAeadContext::new(*sequence, true);
+			assert_eq!(
+				refined_open_and_finish(
+					&mut state,
+					*sequence,
+					rejected_test_step,
+					&late,
+					test_aead
+				),
+				None
+			);
+			assert_eq!(late.calls.get(), 0);
+		}
+		assert!(state.receive_slots.iter().all(Option::is_some));
+	}
+
+	#[test]
+	fn widest_gap_from_a_full_cache_replaces_every_cached_key() {
+		let mut state = full_unsorted_refined_ratchet();
+		let receive_sequence = state.receive_sequence();
+		let target = receive_sequence + RATCHET_MAX_GAP + 1;
+		let accepted = TestAeadContext::new(target, true);
+		assert!(
+			refined_open_and_finish(&mut state, target, test_step, &accepted, test_aead).is_some()
+		);
+		assert_eq!(
+			cached_sequences(&state),
+			(receive_sequence + 1..target).collect::<Vec<_>>()
+		);
+		assert!(test_is_reachable(10, 20, &state));
+
+		let entry = test_snapshot(&state);
+		let beyond = TestAeadContext::new(target + RATCHET_MAX_GAP + 2, true);
+		assert_eq!(
+			refined_open_and_finish(
+				&mut state,
+				target + RATCHET_MAX_GAP + 2,
+				rejected_test_step,
+				&beyond,
+				test_aead,
+			),
+			None
+		);
+		assert_eq!(test_snapshot(&state), entry);
+	}
+
+	#[test]
+	fn evicting_delta_must_fill_the_cache_and_match_live_material() {
+		let state = full_unsorted_refined_ratchet();
+		let target = state.receive_sequence() + 2;
+		let Some(PreparedReceive::PreparedReceiveFutureCase(mut pending)) =
+			prepare_receive(&state, target, test_step)
+		else {
+			panic!("evicting future receive must prepare");
+		};
+		assert_eq!(pending.evicted, 1);
+		assert!(pending_receive_is_valid(&state, &pending, target));
+
+		// Over-eviction would leave a vacant slot, so it is rejected.
+		pending.evicted = 2;
+		assert!(!pending_receive_is_valid(&state, &pending, target));
+		pending.evicted = 1;
+
+		// Compaction requires every live slot to carry its control sequence.
+		let mut tampered = full_unsorted_refined_ratchet();
+		tampered.receive_slots[0].as_mut().unwrap().sequence += 1_000;
+		assert!(!pending_receive_is_valid(&tampered, &pending, target));
 	}
 
 	#[test]

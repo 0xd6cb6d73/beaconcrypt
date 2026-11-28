@@ -5,8 +5,8 @@
 
 use super::control::{
 	RECEIVE_CACHE_CAPACITY, RatchetRestore, RatchetState, ReceiveDisposition,
-	finish_receive_with_removal, finish_restore, lookup_receive_key, restore_receive_key_with_slot,
-	start_restore,
+	evict_oldest_receive_keys, finish_receive_with_removal, finish_restore, lookup_receive_key,
+	restore_receive_key_with_slot, start_restore,
 };
 
 #[cfg(test)]
@@ -95,7 +95,9 @@ struct PreparedFutureTarget<ReceiveChain, Material> {
 ///
 /// The target material is deliberately separate from `staged_slots`, so a
 /// successful publication can retain only skipped material while dropping the
-/// authenticated target.
+/// authenticated target. `evicted` counts the oldest live cached keys that the
+/// publication discards; the survivors are compacted into the slots below
+/// `first_slot`.
 pub(super) struct PendingReceive<ReceiveChain, Material> {
 	pub(super) committed_control: RatchetState,
 	pub(super) final_receive_chain: ReceiveChain,
@@ -104,6 +106,7 @@ pub(super) struct PendingReceive<ReceiveChain, Material> {
 	pub(super) target_material: Material,
 	pub(super) first_slot: u8,
 	pub(super) skipped: u8,
+	pub(super) evicted: u8,
 }
 
 impl<SendChain, ReceiveChain, Material> RefinedRatchet<SendChain, ReceiveChain, Material> {
@@ -310,6 +313,67 @@ pub(super) fn refined_receive_slots_are_empty<SendChain, ReceiveChain, Material>
 	}
 
 	true
+}
+
+/// Check that every live slot in a range holds material tagged with the
+/// sequence its logical control slot names.
+#[cfg_attr(
+	feature = "proverif",
+	hax_lib::decreases(hax_lib::int::ToInt::to_int(remaining))
+)]
+pub(super) fn refined_receive_slots_match_control<SendChain, ReceiveChain, Material>(
+	state: &RefinedRatchet<SendChain, ReceiveChain, Material>,
+	first_slot: u8,
+	remaining: u8,
+) -> bool {
+	let mut slot = first_slot;
+	let mut left = remaining;
+
+	while left > 0 {
+		#[cfg(feature = "proverif")]
+		hax_lib::loop_decreases!(left as usize);
+
+		let slot_index = slot as usize;
+		if slot_index >= RECEIVE_CACHE_CAPACITY {
+			return false;
+		}
+		let sequence = match state.control.receive_key_at(slot) {
+			Some(sequence) => sequence,
+			None => return false,
+		};
+		let cached = match state.receive_slots[slot_index].as_ref() {
+			Some(cached) => cached,
+			None => return false,
+		};
+		if !(cached.sequence == sequence) {
+			return false;
+		}
+
+		slot += 1;
+		left -= 1;
+	}
+
+	true
+}
+
+/// Check the live slots a future receive will write.
+///
+/// Destinations below the entry cache length are vacated by eviction during
+/// publication, so only the destinations beyond it must already be vacant.
+pub(super) fn future_receive_destinations_are_vacant<SendChain, ReceiveChain, Material>(
+	state: &RefinedRatchet<SendChain, ReceiveChain, Material>,
+	first_slot: u8,
+	skipped: u8,
+) -> bool {
+	let entry_len = state.control.receive_cache_len() as usize;
+	let end = first_slot as usize + skipped as usize;
+	if end > RECEIVE_CACHE_CAPACITY {
+		return false;
+	}
+	if end <= entry_len {
+		return true;
+	}
+	refined_receive_slots_are_empty(state, entry_len as u8, (end - entry_len) as u8)
 }
 
 /// Preflight an existing cached target and compute its successful logical
@@ -542,7 +606,11 @@ pub(super) fn pending_receive_slots_are_valid<SendChain, ReceiveChain, Material>
 		if slot_index >= RECEIVE_CACHE_CAPACITY {
 			return false;
 		}
-		if state.receive_slots[slot_index].is_some() {
+		// Eviction compacts every live key into the slots below `first_slot`, so a
+		// destination is vacant at publication unless it lies beyond the entry cache.
+		if slot_index >= state.control.receive_cache_len() as usize
+			&& state.receive_slots[slot_index].is_some()
+		{
 			return false;
 		}
 
@@ -589,7 +657,11 @@ pub(super) fn pending_receive_is_valid<SendChain, ReceiveChain, Material>(
 	if requested <= entry_receive_sequence {
 		return false;
 	}
-	if !(pending.first_slot == state.control.receive_cache_len()) {
+	let eviction = match evict_oldest_receive_keys(state.control, pending.evicted) {
+		Some(eviction) => eviction,
+		None => return false,
+	};
+	if !(pending.first_slot == eviction.kept) {
 		return false;
 	}
 	if !(pending.committed_control.send_sequence() == state.control.send_sequence()) {
@@ -609,11 +681,20 @@ pub(super) fn pending_receive_is_valid<SendChain, ReceiveChain, Material>(
 	if committed_len > RECEIVE_CACHE_CAPACITY {
 		return false;
 	}
+	// Evict only the excess: an evicting delta fills the cache exactly.
+	if pending.evicted > 0 && !(committed_len == RECEIVE_CACHE_CAPACITY) {
+		return false;
+	}
+	if pending.evicted > 0
+		&& !refined_receive_slots_match_control(state, 0, state.control.receive_cache_len())
+	{
+		return false;
+	}
 	if !(pending.committed_control.receive_cache_len() as usize == committed_len) {
 		return false;
 	}
 	if !receive_control_prefix_matches(
-		state.control,
+		eviction.state,
 		pending.committed_control,
 		0,
 		pending.first_slot,
@@ -654,13 +735,15 @@ pub(super) fn prepare_receive<SendChain, ReceiveChain, Material>(
 			.map(PreparedReceive::PreparedReceiveCachedCase);
 	}
 	let skipped = plan.derivations - 1;
-	if skipped > RATCHET_MAX_GAP {
+	if skipped > RATCHET_MAX_GAP || plan.evictions > RECEIVE_CACHE_CAPACITY as u64 {
 		return None;
 	}
 
 	let remaining = plan.derivations as u8;
-	let first_slot = state.control.receive_cache_len();
-	if !refined_receive_slots_are_empty(state, first_slot, skipped as u8) {
+	let evicted = plan.evictions as u8;
+	let eviction = evict_oldest_receive_keys(state.control, evicted)?;
+	let first_slot = eviction.kept;
+	if !future_receive_destinations_are_vacant(state, first_slot, skipped as u8) {
 		return None;
 	}
 	let mut staged_slots = empty_material_slots();
@@ -673,7 +756,7 @@ pub(super) fn prepare_receive<SendChain, ReceiveChain, Material>(
 		skipped,
 	} = prepare_future_receive_steps(
 		&state.receive_chain,
-		state.control,
+		eviction.state,
 		sequence,
 		step,
 		remaining,
@@ -689,6 +772,7 @@ pub(super) fn prepare_receive<SendChain, ReceiveChain, Material>(
 		target_material,
 		first_slot,
 		skipped,
+		evicted,
 	};
 	if !pending_receive_is_valid(state, &pending, target) {
 		return None;
@@ -750,6 +834,40 @@ pub(super) fn publish_future_receive_slots<SendChain, ReceiveChain, Material>(
 	}
 }
 
+#[cfg_attr(
+	feature = "proverif",
+	hax_lib::decreases(hax_lib::int::ToInt::to_int(kept))
+)]
+/// Move each surviving live key to its compacted slot and drop the evicted
+/// material, which zeroizes on drop.
+pub(super) fn compact_receive_slots<SendChain, ReceiveChain, Material>(
+	state: &mut RefinedRatchet<SendChain, ReceiveChain, Material>,
+	sources: &[u8; RECEIVE_CACHE_CAPACITY],
+	kept: u8,
+) {
+	let mut compacted = empty_material_slots();
+	let mut slot = 0u8;
+	let mut left = kept;
+
+	while left > 0 {
+		#[cfg(feature = "proverif")]
+		hax_lib::loop_decreases!(left as usize);
+
+		let destination = slot as usize;
+		if destination < RECEIVE_CACHE_CAPACITY {
+			let source = sources[destination] as usize;
+			if source < RECEIVE_CACHE_CAPACITY {
+				compacted[destination] = state.receive_slots[source].take();
+			}
+		}
+
+		slot += 1;
+		left -= 1;
+	}
+
+	state.receive_slots = compacted;
+}
+
 /// Publish a validated future delta. The target material remains in `pending`
 /// and is dropped instead of ever entering the live cache.
 pub(super) fn publish_future_receive<SendChain, ReceiveChain, Material>(
@@ -766,6 +884,16 @@ pub(super) fn publish_future_receive<SendChain, ReceiveChain, Material>(
 	}
 	if skipped > RECEIVE_CACHE_CAPACITY - first_index {
 		return;
+	}
+	if pending.evicted > 0 {
+		let eviction = match evict_oldest_receive_keys(state.control, pending.evicted) {
+			Some(eviction) => eviction,
+			None => return,
+		};
+		if !(eviction.kept == pending.first_slot) {
+			return;
+		}
+		compact_receive_slots(state, &eviction.sources, eviction.kept);
 	}
 	publish_future_receive_slots(
 		state,
