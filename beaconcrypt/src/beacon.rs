@@ -70,6 +70,12 @@ pub struct Beacon {
 pub trait ProviderBeacon {
 	#[cfg(feature = "std")]
 	fn get_registration_bundle(&mut self) -> Option<Vec<u8>>;
+	/// Process a candidate registration response and return its initial plaintext.
+	///
+	/// A response that fails before the pinned Server signature verifies, such as
+	/// a malformed or forged message, returns `None` and leaves the registration
+	/// pending, so the genuine response can still be processed. A failure after
+	/// the signature verifies aborts the Beacon.
 	fn finish_registration(&mut self, bytes: &[u8]) -> Option<Vec<u8>>;
 }
 
@@ -510,7 +516,18 @@ impl ProviderBeacon for Beacon {
 		});
 		let authenticated = match auth::authenticate_response(pending, packet) {
 			Ok(authenticated) => authenticated,
-			Err(control) => {
+			// An unauthenticated response cannot end the registration: keep waiting for
+			// the genuine one with the same keys.
+			Err(auth::ResponseFailure::Rejected(rejected)) => {
+				self.state = BeaconState::InitSent {
+					pending: rejected.into_pending(),
+					prekey,
+					onetime_key,
+					pq_key,
+				};
+				return None;
+			}
+			Err(auth::ResponseFailure::Aborted(control)) => {
 				self.state = BeaconState::Aborted { control };
 				return None;
 			}

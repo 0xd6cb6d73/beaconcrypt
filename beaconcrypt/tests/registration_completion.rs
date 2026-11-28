@@ -44,6 +44,27 @@ fn bound_payload(assigned: u64, plaintext: &[u8]) -> Vec<u8> {
 	payload
 }
 
+/// A rejected candidate leaves the Beacon pending with its keys, unestablished,
+/// and still able to complete with the genuine response.
+fn assert_pending_then_completes(beacon: &mut Beacon, original: &RegResponse) {
+	assert!(beacon.ratchet_status().is_none());
+	assert!(beacon.associated_data().is_none());
+	assert_eq!(beacon.identity_key_kid(), SERVER_KID);
+	assert!(beacon.get_prekey_sk().is_some());
+	assert!(beacon.get_onetime_sk().is_some());
+	assert!(beacon.pq_sk().is_some());
+	assert!(
+		beacon
+			.encrypt_message(b"must remain unestablished")
+			.is_none()
+	);
+	assert!(beacon.get_registration_bundle().is_none());
+	assert_eq!(
+		beacon.finish_registration(&original.serialized).unwrap(),
+		b"original response"
+	);
+}
+
 fn send_until(
 	server: &mut Server,
 	kid: u64,
@@ -63,7 +84,7 @@ fn send_until(
 }
 
 #[test]
-fn registration_rejects_every_otherwise_admissible_later_record_and_aborts() {
+fn registration_rejects_every_otherwise_admissible_later_record_and_stays_pending() {
 	for sequence in 2..=51 {
 		let (mut server, mut beacon, original) = pending();
 		let application: Vec<u8> = (0..=255).map(|byte| byte ^ sequence as u8).collect();
@@ -76,26 +97,14 @@ fn registration_rejects_every_otherwise_admissible_later_record_and_aborts() {
 			beacon.finish_registration(&candidate).is_none(),
 			"sequence {sequence}"
 		);
-		assert!(beacon.ratchet_status().is_none());
-		assert!(beacon.associated_data().is_none());
-		assert_eq!(beacon.identity_key_kid(), SERVER_KID);
-		assert!(beacon.get_prekey_sk().is_none());
-		assert!(beacon.get_onetime_sk().is_none());
-		assert!(beacon.pq_sk().is_none());
 		assert!(beacon.decrypt_message(&target).is_none());
-		assert!(beacon.finish_registration(&original.serialized).is_none());
-		assert!(
-			beacon
-				.encrypt_message(b"must remain unestablished")
-				.is_none()
-		);
-		assert!(beacon.get_registration_bundle().is_none());
 		assert_eq!(server.ratchet_status(original.kid), server_status);
+		assert_pending_then_completes(&mut beacon, &original);
 	}
 }
 
 #[test]
-fn registration_rejects_later_invalid_completions_and_aborts() {
+fn registration_rejects_later_invalid_completions_and_stays_pending() {
 	for invalid in 0..5 {
 		let (mut server, mut beacon, original) = pending();
 		let (sequence, assigned, payload) = match invalid {
@@ -131,14 +140,7 @@ fn registration_rejects_later_invalid_completions_and_aborts() {
 			beacon.finish_registration(&candidate).is_none(),
 			"invalid case {invalid}"
 		);
-		assert!(beacon.ratchet_status().is_none());
-		assert!(beacon.finish_registration(&original.serialized).is_none());
-		assert!(
-			beacon
-				.encrypt_message(b"must remain unestablished")
-				.is_none()
-		);
-		assert!(beacon.get_registration_bundle().is_none());
+		assert_pending_then_completes(&mut beacon, &original);
 	}
 }
 
@@ -161,8 +163,7 @@ fn registration_rejects_a_genuine_later_record_from_another_session() {
 	);
 	let candidate = response_with_frame(&original, &cross_session_frame, original.kid);
 	assert!(beacon.finish_registration(&candidate).is_none());
-	assert!(beacon.ratchet_status().is_none());
-	assert!(beacon.finish_registration(&original.serialized).is_none());
+	assert_pending_then_completes(&mut beacon, &original);
 }
 
 #[test]
@@ -177,9 +178,7 @@ fn registration_rejects_later_record_substitution_even_with_a_matching_relabelle
 	);
 	let candidate = response_with_frame(&original, &target, relabelled);
 	assert!(beacon.finish_registration(&candidate).is_none());
-	assert!(beacon.ratchet_status().is_none());
-	assert_eq!(beacon.identity_key_kid(), SERVER_KID);
-	assert!(beacon.finish_registration(&original.serialized).is_none());
+	assert_pending_then_completes(&mut beacon, &original);
 }
 
 #[test]
@@ -244,13 +243,12 @@ fn registration_rejects_frame_wrappers_malformed_bytes_and_plaintext() {
 			beacon.finish_registration(&candidate).is_none(),
 			"kind {kind}"
 		);
-		assert!(beacon.ratchet_status().is_none());
-		assert!(beacon.finish_registration(&original.serialized).is_none());
+		assert_pending_then_completes(&mut beacon, &original);
 	}
 }
 
 #[test]
-fn registration_rejects_trailing_bytes_in_outer_response_and_ciphertext_and_aborts() {
+fn registration_rejects_trailing_bytes_in_outer_response_and_ciphertext_and_stays_pending() {
 	for in_ciphertext in [false, true] {
 		for suffix_kind in 0..3 {
 			let (server, mut beacon, original) = pending();
@@ -274,20 +272,8 @@ fn registration_rejects_trailing_bytes_in_outer_response_and_ciphertext_and_abor
 			};
 			let server_status = server.ratchet_status(original.kid);
 			assert!(beacon.finish_registration(&candidate).is_none());
-			assert!(beacon.ratchet_status().is_none());
-			assert!(beacon.associated_data().is_none());
-			assert_eq!(beacon.identity_key_kid(), SERVER_KID);
-			assert!(beacon.get_prekey_sk().is_none());
-			assert!(beacon.get_onetime_sk().is_none());
-			assert!(beacon.pq_sk().is_none());
-			assert!(beacon.finish_registration(&original.serialized).is_none());
-			assert!(
-				beacon
-					.encrypt_message(b"must remain unestablished")
-					.is_none()
-			);
-			assert!(beacon.get_registration_bundle().is_none());
 			assert_eq!(server.ratchet_status(original.kid), server_status);
+			assert_pending_then_completes(&mut beacon, &original);
 		}
 	}
 }

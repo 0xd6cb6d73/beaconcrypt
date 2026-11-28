@@ -171,15 +171,19 @@ fn copied_honest_kem_public_key_does_not_give_an_attacker_the_honest_session() {
 	);
 }
 
-// A rejected initial response must release nothing, establish nothing and erase the one-use attempt.
-fn assert_aborted(beacon: &mut Beacon, genuine: &[u8]) {
+// A response signed over another transcript fails authentication: it must release nothing and
+// establish nothing, and the registration stays pending so the genuine response still completes.
+fn assert_rejected_then_completes(beacon: &mut Beacon, genuine: &[u8], payload: &[u8]) {
 	assert!(beacon.ratchet_status().is_none());
 	assert!(beacon.associated_data().is_none());
-	assert!(beacon.pq_sk().is_none());
-	assert!(beacon.get_prekey_sk().is_none());
-	assert!(beacon.get_onetime_sk().is_none());
-	assert!(beacon.finish_registration(genuine).is_none());
-	assert!(beacon.encrypt_message(b"aborted").is_none());
+	assert!(beacon.pq_sk().is_some());
+	assert!(beacon.get_prekey_sk().is_some());
+	assert!(beacon.get_onetime_sk().is_some());
+	assert!(beacon.encrypt_message(b"pending").is_none());
+	assert_eq!(
+		beacon.finish_registration(genuine).as_deref(),
+		Some(payload)
+	);
 }
 
 fn respond(server: &mut Server, request: &[u8], payload: &[u8]) -> (Vec<u8>, u64) {
@@ -212,7 +216,7 @@ fn honest_kem_owner_rejects_the_response_to_a_copied_kem_request() {
 	let honest_status = server.ratchet_status(honest_id).unwrap();
 
 	assert!(honest.finish_registration(&attacker_response).is_none());
-	assert_aborted(&mut honest, &honest_response);
+	assert_rejected_then_completes(&mut honest, &honest_response, b"honest secret");
 	assert_eq!(server.ratchet_status(attacker_id), Some(attacker_status));
 	assert_eq!(server.ratchet_status(honest_id), Some(honest_status));
 	assert!(server.get_shared_secret(&substituted).is_none());
@@ -235,13 +239,28 @@ fn initial_responses_moved_between_sessions_release_nothing() {
 		respond(&mut server, &attacker_request, b"attacker canary");
 	let statuses = [first_id, second_id, attacker_id].map(|id| server.ratchet_status(id).unwrap());
 
-	for (receiver, moved, genuine) in [
-		(&mut first, &second_response, &first_response),
-		(&mut second, &first_response, &second_response),
-		(&mut attacker, &first_response, &attacker_response),
+	for (receiver, moved, genuine, payload) in [
+		(
+			&mut first,
+			&second_response,
+			&first_response,
+			&b"first secret"[..],
+		),
+		(
+			&mut second,
+			&first_response,
+			&second_response,
+			b"second secret",
+		),
+		(
+			&mut attacker,
+			&first_response,
+			&attacker_response,
+			b"attacker canary",
+		),
 	] {
 		assert!(receiver.finish_registration(moved).is_none());
-		assert_aborted(receiver, genuine);
+		assert_rejected_then_completes(receiver, genuine, payload);
 	}
 	assert_eq!(
 		[first_id, second_id, attacker_id].map(|id| server.ratchet_status(id).unwrap()),

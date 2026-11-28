@@ -190,6 +190,11 @@ func (s *Server) RegisterBeacon(registration, initialMessage []byte) (*Registrat
 	})
 }
 
+// ProcessInitialMessage finishes registration with the server's response and
+// returns the optional initial plaintext. A response rejected before the server
+// signature verifies leaves the registration pending, so the genuine response
+// can still be processed; a failure after the signature verifies aborts the
+// beacon.
 func (b *Beacon) ProcessInitialMessage(data []byte) ([]byte, error) {
 	if b == nil {
 		return nil, ErrClosed

@@ -193,16 +193,18 @@ fn every_init_field_is_classically_authenticated_before_server_state_changes() {
 }
 
 #[test]
-fn wrong_server_pin_allows_server_registration_but_aborts_beacon_finish() {
+fn wrong_server_pin_allows_server_registration_but_the_beacon_never_finishes() {
 	let mut server = server();
 	let wrong_key = MldsaIdentity::from_seed([9; 32]).public_key();
 	let mut wrong = Beacon::new(SERVER_KID, server.identity_pk().as_bytes(), &wrong_key);
 	let init = wrong.get_registration_bundle().unwrap();
 	let accepted = server.get_shared_secret(&init).unwrap();
 	let response = server.build_registration_response(accepted, None).unwrap();
-	assert!(wrong.finish_registration(&response.serialized).is_none());
-	assert!(wrong.ratchet_status().is_none());
-	assert!(wrong.finish_registration(&response.serialized).is_none());
+	for _ in 0..2 {
+		assert!(wrong.finish_registration(&response.serialized).is_none());
+		assert!(wrong.ratchet_status().is_none());
+		assert!(wrong.pq_sk().is_some());
+	}
 	assert!(server.get_shared_secret(&init).is_none());
 }
 
@@ -229,7 +231,7 @@ fn accepted_tokens_cannot_be_retargeted_to_a_different_mldsa_identity_with_the_s
 }
 
 #[test]
-fn every_response_field_is_authenticated_and_failure_aborts_the_beacon() {
+fn every_response_field_is_authenticated_and_tampering_leaves_the_registration_pending() {
 	for index in 0..5 {
 		let mut server = server();
 		let mut beacon = beacon(&server);
@@ -262,9 +264,15 @@ fn every_response_field_is_authenticated_and_failure_aborts_the_beacon() {
 			"field {index}"
 		);
 		assert!(beacon.ratchet_status().is_none());
+		assert!(beacon.pq_sk().is_some());
+		assert!(beacon.get_prekey_sk().is_some());
+		assert!(beacon.get_onetime_sk().is_some());
+		assert_eq!(
+			beacon.finish_registration(&response.serialized),
+			Some(vec![0xff]),
+			"field {index}"
+		);
 		assert!(beacon.pq_sk().is_none());
-		assert!(beacon.get_prekey_sk().is_none());
-		assert!(beacon.get_onetime_sk().is_none());
 		assert!(beacon.finish_registration(&response.serialized).is_none());
 	}
 }
@@ -286,10 +294,10 @@ fn signatures_cannot_be_replayed_between_registration_transcripts() {
 			.is_none()
 	);
 	assert!(first.ratchet_status().is_none());
-	assert!(
-		first
-			.finish_registration(&first_response.serialized)
-			.is_none()
+	// The replayed signature fails before authentication, so the genuine response still completes.
+	assert_eq!(
+		first.finish_registration(&first_response.serialized),
+		Some(vec![0xff])
 	);
 	assert_eq!(
 		second.finish_registration(&second_response.serialized),
@@ -298,6 +306,7 @@ fn signatures_cannot_be_replayed_between_registration_transcripts() {
 	let encrypted = server
 		.encrypt_message(b"correct session", second_response.kid)
 		.unwrap();
+	assert!(first.decrypt_message(&encrypted.ciphertext).is_none());
 	assert_eq!(
 		second
 			.decrypt_message(&encrypted.ciphertext)
@@ -352,7 +361,7 @@ fn legacy_and_malformed_init_cbor_is_rejected_without_consuming_the_original() {
 }
 
 #[test]
-fn unsigned_or_malformed_response_cbor_terminally_aborts_registration() {
+fn unsigned_or_malformed_response_cbor_leaves_the_registration_pending() {
 	for case in 0..11 {
 		let mut server = server();
 		let mut beacon = beacon(&server);
@@ -398,7 +407,11 @@ fn unsigned_or_malformed_response_cbor_terminally_aborts_registration() {
 			"case {case}"
 		);
 		assert!(beacon.ratchet_status().is_none());
-		assert!(beacon.finish_registration(&response.serialized).is_none());
+		assert_eq!(
+			beacon.finish_registration(&response.serialized),
+			Some(vec![0xff]),
+			"case {case}"
+		);
 	}
 }
 

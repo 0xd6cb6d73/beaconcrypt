@@ -242,6 +242,11 @@ func (s *Server) RegisterBeacon(registration, initialMessage []byte) (*Registrat
 	return &RegistrationResponse{Serialized: r.data, KeyID: r.keyID}, nil
 }
 
+// ProcessInitialMessage finishes registration with the server's response and
+// returns the optional initial plaintext. A response rejected before the server
+// signature verifies leaves the registration pending, so the genuine response
+// can still be processed; a failure after the signature verifies aborts the
+// beacon.
 func (b *Beacon) ProcessInitialMessage(data []byte) ([]byte, error) {
 	r, err := b.wasmCall(6, 0, data)
 	return r.data, err

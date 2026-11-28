@@ -1126,6 +1126,8 @@ pub extern "C" fn beaconcrypt_register_beacon(
 /// Finish beacon registration and return the optional initial plaintext message.
 ///
 /// Returns an empty buffer when the input is invalid, registration fails, or no initial message was supplied.
+/// A response rejected before the Server signature verifies leaves the registration pending, so the
+/// genuine response can still be processed; a failure after the signature verifies aborts the beacon.
 #[unsafe(no_mangle)]
 pub extern "C" fn beaconcrypt_process_initial_message(
 	handle: *mut Beacon,

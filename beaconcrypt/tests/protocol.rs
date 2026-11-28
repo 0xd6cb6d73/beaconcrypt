@@ -1417,7 +1417,7 @@ fn beacon_rejects_tampered_registration_kem_ciphertext() {
 }
 
 #[test]
-fn failed_initial_ciphertext_is_terminal_and_clears_registration_state() {
+fn unsigned_initial_ciphertext_change_leaves_registration_pending_until_completion() {
 	let (mut beacon, response) = pending_registration(b"initial message");
 	let mut parts = parse_kex_response(&response);
 	parts.app_ciphertext[0] ^= 0x01;
@@ -1427,6 +1427,19 @@ fn failed_initial_ciphertext_is_terminal_and_clears_registration_state() {
 			.finish_registration(&serialize_kex_response(&parts))
 			.is_none()
 	);
+	// The Server signature covers the initial ciphertext, so the change is rejected
+	// before authentication and the pending keys are kept for the genuine response.
+	assert!(beacon.ratchet_status().is_none());
+	assert!(beacon.associated_data().is_none());
+	assert!(beacon.get_registration_bundle().is_none());
+	assert!(beacon.get_prekey_sk().is_some());
+	assert!(beacon.get_onetime_sk().is_some());
+	assert!(beacon.pq_sk().is_some());
+
+	assert_eq!(
+		beacon.finish_registration(&response).as_deref(),
+		Some(&b"initial message"[..])
+	);
 	assert!(beacon.finish_registration(&response).is_none());
 	assert!(beacon.get_registration_bundle().is_none());
 	assert!(beacon.get_prekey_pk().is_none());
@@ -1435,10 +1448,8 @@ fn failed_initial_ciphertext_is_terminal_and_clears_registration_state() {
 	assert!(beacon.get_onetime_sk().is_none());
 	assert!(beacon.pq_pk().is_none());
 	assert!(beacon.pq_sk().is_none());
-	assert!(beacon.associated_data().is_none());
-
-	assert!(beacon.ratchet_status().is_none());
-	assert!(beacon.encrypt_message(b"aborted").is_none());
+	assert!(beacon.associated_data().is_some());
+	assert!(beacon.ratchet_status().is_some());
 }
 
 #[test]
@@ -1456,9 +1467,13 @@ fn malformed_initial_ciphertext_is_rejected_without_panicking() {
 			beacon.finish_registration(&serialize_kex_response(&parts))
 		}));
 		assert!(matches!(result, Ok(None)));
-		assert!(beacon.get_onetime_sk().is_none());
-		assert!(beacon.pq_sk().is_none());
+		assert!(beacon.get_onetime_sk().is_some());
+		assert!(beacon.pq_sk().is_some());
 		assert!(beacon.associated_data().is_none());
+		assert_eq!(
+			beacon.finish_registration(&response).as_deref(),
+			Some(&b"initial message"[..])
+		);
 	}
 }
 
@@ -1528,7 +1543,7 @@ fn registration_request_field_lengths_reject_before_consuming_replay_material() 
 }
 
 #[test]
-fn registration_response_field_length_rejection_is_terminal() {
+fn registration_response_field_length_rejection_leaves_the_registration_pending() {
 	for (field, expected_length) in [(0, 32), (1, 32), (2, 1_088), (3, 3_309)] {
 		for length in [expected_length - 1, expected_length + 1] {
 			let (mut beacon, original) = pending_registration(b"field length checks");
@@ -1560,10 +1575,13 @@ fn registration_response_field_length_rejection_is_terminal() {
 			assert!(beacon.finish_registration(&candidate).is_none());
 			assert!(beacon.ratchet_status().is_none());
 			assert!(beacon.associated_data().is_none());
-			assert!(beacon.get_prekey_sk().is_none());
-			assert!(beacon.get_onetime_sk().is_none());
-			assert!(beacon.pq_sk().is_none());
-			assert!(beacon.finish_registration(&original).is_none());
+			assert!(beacon.get_prekey_sk().is_some());
+			assert!(beacon.get_onetime_sk().is_some());
+			assert!(beacon.pq_sk().is_some());
+			assert_eq!(
+				beacon.finish_registration(&original).as_deref(),
+				Some(&b"field length checks"[..])
+			);
 		}
 	}
 }

@@ -82,6 +82,18 @@ fn response_with_ciphertext(response: &RegResponse, ciphertext: &[u8], kid: u64)
 
 // Re-sign selected malformed responses so generated histories also reach the inner CTX checks.
 // Other command kinds retain the original signature and exercise the mandatory authentication gate.
+const FIRST_RESIGNED_KIND: u8 = 5;
+
+/// Phase after a completion attempt from `Pending`. A response rejected before the
+/// Server signature verifies leaves the registration pending; a failure after it
+/// verifies is terminal.
+fn phase_after(kind: u8) -> Phase {
+	match kind {
+		0 => Phase::Established,
+		1..FIRST_RESIGNED_KIND => Phase::Pending,
+		_ => Phase::Aborted,
+	}
+}
 fn authenticate_response(server: &Server, init: &[u8], response: &[u8]) -> Vec<u8> {
 	let init = decode_init(init).unwrap();
 	let init_bytes = transcript::build_init_transcript(
@@ -188,7 +200,7 @@ fn complete(server: &mut Server, peers: &mut [Peer], selected: usize, kind: u8, 
 			)
 		}
 	};
-	let candidate = if kind >= 5 {
+	let candidate = if kind >= FIRST_RESIGNED_KIND {
 		authenticate_response(server, &peers[selected].init, &candidate)
 	} else {
 		candidate
@@ -203,11 +215,7 @@ fn complete(server: &mut Server, peers: &mut [Peer], selected: usize, kind: u8, 
 	let expected = (peer.phase == Phase::Pending && kind == 0).then(|| peer.payload.clone());
 	assert_eq!(peer.beacon.finish_registration(&candidate), expected);
 	if peer.phase == Phase::Pending {
-		peer.phase = if kind == 0 {
-			Phase::Established
-		} else {
-			Phase::Aborted
-		};
+		peer.phase = phase_after(kind);
 		if peer.phase == Phase::Established {
 			let status = peer.beacon.ratchet_status().unwrap();
 			assert_eq!(status.send_sequence(), 0);
@@ -298,12 +306,13 @@ proptest! {
 	#![proptest_config(config())]
 
 	#[test]
-	fn registration_histories_bind_peers_and_make_failure_terminal(
+	fn registration_histories_bind_peers_and_make_authenticated_failure_terminal(
 		commands in proptest::collection::vec(command(), 0..25),
 		payloads in proptest::collection::vec(proptest::collection::vec(any::<u8>(), 1..65), 3),
 		server_kid in prop_oneof![Just(0u64), Just(23), Just(256), Just(u64::MAX - 3)],
 		valid in 0usize..3,
-		invalid in 1u8..8,
+		rejected in 1u8..FIRST_RESIGNED_KIND,
+		invalid in FIRST_RESIGNED_KIND..8,
 		corruption_index in 0usize..256,
 	) {
 		let mut server = Server::new(server_kid, Some(&[0x73; ED25519_SEED_SIZE]), Some(&SERVER_MLDSA_SEED));
@@ -315,9 +324,12 @@ proptest! {
 			let response = server.build_registration_response(registration, Some(&payload)).unwrap();
 			Peer { beacon, init, response, payload, phase: Phase::Pending }
 		}).collect();
-		// Every generated history includes one working session and one terminal failed completion.
+		// Every generated history includes one working session, one terminal failed completion,
+		// and one unauthenticated rejection that leaves its registration pending.
 		complete(&mut server, &mut peers, valid, 0, 0);
 		complete(&mut server, &mut peers, (valid + 1) % 3, invalid, corruption_index);
+		complete(&mut server, &mut peers, (valid + 2) % 3, rejected, corruption_index);
+		prop_assert_eq!(peers[(valid + 2) % 3].phase, Phase::Pending);
 		for command in commands {
 			match command {
 				Command::Complete(peer, kind, index) => complete(&mut server, &mut peers, peer, kind, index),
