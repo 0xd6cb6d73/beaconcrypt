@@ -5,9 +5,12 @@
 package beaconcrypt
 
 /*
+// Go rejects -l:NAME in cgo linker flags, and the native build leaves a shared library next to the
+// archive, so a plain -lbeaconcrypt would link dynamically. Bracketing it with -Bstatic selects the
+// archive on the -L directory that consumers supply through CGO_LDFLAGS.
 #cgo CFLAGS: -I${SRCDIR}
-#cgo windows LDFLAGS: -L${SRCDIR}/../target/x86_64-pc-windows-gnu/release -l:libbeaconcrypt.a -lbcrypt -lws2_32 -luserenv -ldbghelp -lntdll
-#cgo linux LDFLAGS: -L${SRCDIR}/../target/release -l:libbeaconcrypt.a
+#cgo windows LDFLAGS: -L${SRCDIR}/../target/x86_64-pc-windows-gnu/release -Wl,-Bstatic -lbeaconcrypt -Wl,-Bdynamic -lbcrypt -lws2_32 -luserenv -ldbghelp -lntdll
+#cgo linux LDFLAGS: -L${SRCDIR}/../target/release -Wl,-Bstatic -lbeaconcrypt -Wl,-Bdynamic
 #cgo darwin LDFLAGS: ${SRCDIR}/../target/release/libbeaconcrypt.a
 #include "beaconcrypt_go.h"
 */
