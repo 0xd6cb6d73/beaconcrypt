@@ -106,8 +106,8 @@
     "public_codec_law_proved": false,
     "scalar_word_body": "\tlet mut word = [0; 8];\n\tword[8 - width..].copy_from_slice(encoded);\n\tu64::from_be_bytes(word)",
     "source_sha256": {
-      "Cargo.lock": "06bcecc75387b00230a4a5c10701cd53debf2a867d9127ff5f85a6a0eac8d734",
-      "Cargo.toml": "3bb0a474ab16803f25661c3448aadfce8b296e6b96bddc3d6f02d15d29c219a2",
+      "Cargo.lock": "122f133925c7a2b8325216abd7262585f4870bef119b5dc1c5266125e3628eb3",
+      "Cargo.toml": "745a8bfd1e15f7c3384f863dc93183139f89e1bdd02d23abb1b62d02e714419d",
       "beaconcrypt-core/Cargo.toml": "79b591e5a72e79c63115aed6722e22639817a03173907fedfd526f87fb378ee8",
       "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/RegistrationCodecFixedFields.lean": "d732fd3f052de539d072745a5f14ceb716df0c0849bf2211a307caba00f28018",
       "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/RegistrationCodecStandardSlices.lean": "fbe6ef22545d85ac022dd1f04eacf7e25649cb95b58261c88b28015ed50d541b",
@@ -178,8 +178,8 @@
     "standard_prefix_body": "\n        // This function will need rewriting if and when SlicePattern becomes more sophisticated.\n        \n        let n = prefix.len();\n        if n <= input.len() {\n            let (head, tail) = input.split_at(n);\n            if head == prefix {\n                return Some(tail);\n            }\n        }\n        None\n    "
   },
   "source_sha256": {
-    "Cargo.lock": "06bcecc75387b00230a4a5c10701cd53debf2a867d9127ff5f85a6a0eac8d734",
-    "Cargo.toml": "3bb0a474ab16803f25661c3448aadfce8b296e6b96bddc3d6f02d15d29c219a2",
+    "Cargo.lock": "122f133925c7a2b8325216abd7262585f4870bef119b5dc1c5266125e3628eb3",
+    "Cargo.toml": "745a8bfd1e15f7c3384f863dc93183139f89e1bdd02d23abb1b62d02e714419d",
     "beaconcrypt-core/Cargo.toml": "79b591e5a72e79c63115aed6722e22639817a03173907fedfd526f87fb378ee8",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/Extraction/Funs.lean": "74ca109a7e8e33723d8edf96002535a12ca5f821b3b19ef8217d03acf952f776",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/Extraction/Types.lean": "79472aa24f2b553cc654783be11f2bbb8101cd299a75151c9fe7cc5774b31f09",
