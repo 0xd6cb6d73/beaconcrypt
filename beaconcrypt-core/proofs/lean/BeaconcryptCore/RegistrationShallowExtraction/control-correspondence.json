@@ -55,7 +55,7 @@
       "signature": "pub(crate) fn siz\u00b7_d(x\u00b7: cbor_raw, out: &mut [usize]) -> bool\n"
     }
   ],
-  "extracted_source_provenance_sha256": "90bb9034a221cc9158b19a6017c655ea5e312a7af58d10f735d8028814df6ff4",
+  "extracted_source_provenance_sha256": "be825b598c18d227ca02137ae99efe1c550f0d0e47890dc9639244d12bcbaf3f",
   "format": 1,
   "generated_rust_files_unchanged": true,
   "guard_interpretation": "original actual compute_deep effect followed by Bool branch; both source branches retain original typed mutable poststate",
@@ -64,8 +64,8 @@
   "proved_scope": "reachable constructor control/leaf substitution and complete effectful continuation",
   "public_codec_law_proved": false,
   "source_sha256": {
-    "Cargo.lock": "522754950f32a0891182e8672574a26e5022d455c69409181fd0324ac344f5c7",
-    "Cargo.toml": "9191eaaed420bb3f934e8ab8102a444136d818a668868a61332a9fc835f65eb2",
+    "Cargo.lock": "947a2c4d574964e86272c21fec9134c785c20d5ab7705a0fa3ddeaf2de629e9a",
+    "Cargo.toml": "baa4d4d540f9b4f6f12f4a5389ede791660368e60d5365e66ff167f945e23c48",
     "beaconcrypt-core/Cargo.toml": "79b591e5a72e79c63115aed6722e22639817a03173907fedfd526f87fb378ee8",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/RegistrationConstructorGuards.lean": "7a99f81f8a8dcb672aa1e5cc388d03f15fc07583ab4f0649294cd69069151984",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/RegistrationShallowGuards.lean": "56e0f02977d341df7a5bf9417345fa6dd85cec6675edf8840f356ffda67e7e9b",

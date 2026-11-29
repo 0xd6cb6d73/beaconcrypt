@@ -31,8 +31,8 @@
   "rust_start_from": "beaconcrypt::auth::authenticate_init",
   "rustflags": "--cfg hax_compilation --cfg hax_backend_lean",
   "source_sha256": {
-    "Cargo.lock": "522754950f32a0891182e8672574a26e5022d455c69409181fd0324ac344f5c7",
-    "Cargo.toml": "9191eaaed420bb3f934e8ab8102a444136d818a668868a61332a9fc835f65eb2",
+    "Cargo.lock": "947a2c4d574964e86272c21fec9134c785c20d5ab7705a0fa3ddeaf2de629e9a",
+    "Cargo.toml": "baa4d4d540f9b4f6f12f4a5389ede791660368e60d5365e66ff167f945e23c48",
     "beaconcrypt-core/Cargo.toml": "79b591e5a72e79c63115aed6722e22639817a03173907fedfd526f87fb378ee8",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/AdapterAuthenticationExtraction/FunsExternal.lean": "d898df0271bb1140fd0eeea86337d4bb5594f68703f4dccc08aab6c33e401d45",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/AdapterOptionDeref.lean": "5428e51b5da058121b1d63a6fe3504fd90c8e08a893e3ee0961851b2c32320c8",

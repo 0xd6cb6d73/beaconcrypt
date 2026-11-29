@@ -36,8 +36,8 @@
   "rust_start_from": "beaconcrypt::wire::encode_record",
   "rustflags": "--cfg hax_compilation --cfg hax_backend_lean",
   "source_sha256": {
-    "Cargo.lock": "522754950f32a0891182e8672574a26e5022d455c69409181fd0324ac344f5c7",
-    "Cargo.toml": "9191eaaed420bb3f934e8ab8102a444136d818a668868a61332a9fc835f65eb2",
+    "Cargo.lock": "947a2c4d574964e86272c21fec9134c785c20d5ab7705a0fa3ddeaf2de629e9a",
+    "Cargo.toml": "baa4d4d540f9b4f6f12f4a5389ede791660368e60d5365e66ff167f945e23c48",
     "beaconcrypt-core/Cargo.toml": "79b591e5a72e79c63115aed6722e22639817a03173907fedfd526f87fb378ee8",
     "beaconcrypt-crypto/Cargo.toml": "408f5c3a1ae9ebebdaa273ab325fb98f79d879911ae75cff9caaa97716b91833",
     "beaconcrypt-parse/Cargo.toml": "6ae31a37eb666ff3e9e679b7ff5df99ef7271227b47826944cd73d191debe1f5",
