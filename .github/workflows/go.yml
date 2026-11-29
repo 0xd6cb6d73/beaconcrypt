@@ -153,10 +153,19 @@ jobs:
           CGO_ENABLED=1 go test -tags=beaconcrypt_wazero ./...
 
   consumer:
-    name: Build a consumer module against the module contents
+    name: Build a consumer module against the module contents on Go ${{ matrix.go }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # Go tightens the cgo linker flag allowlist in security releases, so cover the minimum
+        # supported Go and both current stable lines instead of only the go.mod patch series.
+        go:
+          - "1.25"
+          - oldstable
+          - stable
 
     steps:
       - uses: actions/checkout@v7
@@ -164,7 +173,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version-file: go/go.mod
+          go-version: ${{ matrix.go }}
           check-latest: true
 
       - name: Install Rust 1.99.1
