@@ -20,7 +20,7 @@ For bindings, run `cargo build -p beaconcrypt-ffi --release --features gobinds` 
 
 ## Coding Style & Naming Conventions
 
-Use Rust 2024 idioms and run `cargo fmt --all` plus `cargo clippy --workspace --all-targets --all-features` before review. Rust formatting uses hard tabs and a 100-column limit (`rustfmt.toml`). Follow Rust naming: `snake_case` for modules, functions, and tests; `CamelCase` for types; `SCREAMING_SNAKE_CASE` for constants. Format Python with Black and Go with `gofmt`. Keep FFI behavior synchronized across Rust, `beaconcrypt/bindings.h`, Go, Python stubs, and examples when public APIs change.
+Use Rust 2024 idioms and run `cargo fmt --all` plus `cargo clippy --workspace --all-targets --all-features` before review. Rust formatting uses hard tabs and a 100-column limit (`rustfmt.toml`). Follow Rust naming: `snake_case` for modules, functions, and tests; `CamelCase` for types; `SCREAMING_SNAKE_CASE` for constants. Format Python with Black and Go with `gofmt`. Keep FFI behavior synchronized across Rust, `beaconcrypt/bindings.h` and its copy `go/bindings.h`, Go, Python stubs, and examples when public APIs change.
 
 Mid-sentence line breaks MUST NOT be added in Markdown or other text files.
 

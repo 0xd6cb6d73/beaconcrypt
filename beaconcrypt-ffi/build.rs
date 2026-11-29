@@ -33,13 +33,21 @@ fn main() {
 	};
 	let header = deduplicate_opaque_typedef(&header, "beaconcrypt_Beacon");
 	let header = deduplicate_opaque_typedef(&header, "beaconcrypt_Server");
-	let existing = match std::fs::read(&header_path) {
+	// The Go module zip contains only files under go/, so the Go bindings need their own copy of
+	// the header. Both copies are committed and must stay identical.
+	write_if_changed(&header_path, &header);
+	write_if_changed(&crate_dir.join("../go/bindings.h"), &header);
+}
+
+#[cfg(feature = "cbinds")]
+fn write_if_changed(path: &std::path::Path, header: &str) {
+	let existing = match std::fs::read(path) {
 		Ok(bytes) => Some(bytes),
 		Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
 		Err(error) => panic!("read generated bindings: {error}"),
 	};
 	if existing.as_deref() != Some(header.as_bytes()) {
-		std::fs::write(header_path, header).expect("write generated bindings");
+		std::fs::write(path, header).expect("write generated bindings");
 	}
 }
 

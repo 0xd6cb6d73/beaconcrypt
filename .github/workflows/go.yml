@@ -152,9 +152,80 @@ jobs:
           CGO_ENABLED=0 go test ./...
           CGO_ENABLED=1 go test -tags=beaconcrypt_wazero ./...
 
+  consumer:
+    name: Build a consumer module against the module contents
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go/go.mod
+          check-latest: true
+
+      - name: Install Rust 1.99.1
+        run: rustup toolchain install 1.99.1 --profile minimal
+
+      - name: Build native library
+        run: cargo build --verbose -p beaconcrypt-ffi --release --features gobinds
+
+      - name: Check the Go header copy is in sync
+        run: |
+          # The build regenerates both headers, and the Go module zip only carries go/bindings.h.
+          git diff --exit-code -- beaconcrypt/bindings.h go/bindings.h
+          cmp beaconcrypt/bindings.h go/bindings.h
+
+      - name: Build a consumer against only the module's files
+        run: |
+          # A published module zip holds just the files under go/, so files elsewhere in the
+          # repository must not be reachable. Archive the committed go/ tree on its own and build
+          # an unrelated module against it.
+          module_dir="${RUNNER_TEMP}/module"
+          consumer_dir="${RUNNER_TEMP}/consumer"
+          mkdir -p "${module_dir}" "${consumer_dir}"
+          git archive --format=tar HEAD:go | tar -x -C "${module_dir}"
+          cp go/go.sum "${consumer_dir}/go.sum"
+          cat > "${consumer_dir}/go.mod" <<EOF
+          module example.com/consumer
+
+          go 1.25.0
+
+          require github.com/0xd6cb6d73/beaconcrypt/go v0.0.0
+
+          replace github.com/0xd6cb6d73/beaconcrypt/go => ${module_dir}
+          EOF
+          cat > "${consumer_dir}/main.go" <<'EOF'
+          package main
+
+          import (
+          	"fmt"
+
+          	beaconcrypt "github.com/0xd6cb6d73/beaconcrypt/go"
+          )
+
+          func main() {
+          	server, err := beaconcrypt.NewServer(1)
+          	if err != nil {
+          		panic(err)
+          	}
+          	defer server.Close()
+          	identity, err := server.IdentityPK()
+          	if err != nil {
+          		panic(err)
+          	}
+          	fmt.Println("identity key bytes:", len(identity))
+          }
+          EOF
+          cd "${consumer_dir}"
+          CGO_ENABLED=1 CGO_LDFLAGS="-L${GITHUB_WORKSPACE}/target/release" go run .
+
   publish:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [test, cross-build]
+    needs: [test, cross-build, consumer]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
