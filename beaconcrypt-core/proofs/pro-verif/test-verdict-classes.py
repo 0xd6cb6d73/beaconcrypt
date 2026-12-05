@@ -280,12 +280,9 @@ class ClassificationTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.check(rows)
 
-    def test_strong_secrecy_and_all_four_controls_are_required(self):
+    def test_strong_secrecy_and_both_controls_are_required(self):
         for target in (
-            "SS-b2s",
             "SS-s2b",
-            "SS-b2s-leak",
-            "SS-b2s-ungated",
             "SS-s2b-leak",
             "SS-s2b-ungated",
         ):
@@ -296,10 +293,7 @@ class ClassificationTests(unittest.TestCase):
 
     def test_strong_secrecy_process_bound_interface_and_classes_are_pinned(self):
         for target in (
-            "SS-b2s",
             "SS-s2b",
-            "SS-b2s-leak",
-            "SS-b2s-ungated",
             "SS-s2b-leak",
             "SS-s2b-ungated",
         ):

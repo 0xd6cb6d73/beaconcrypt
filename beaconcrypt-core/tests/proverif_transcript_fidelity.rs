@@ -22810,9 +22810,7 @@ fn free_schedule_checker_loader_and_targets_are_pinned() {
 		)
 		.chain([
 			"fs-encoding-zero-retry.pv".to_owned(),
-			"fs-strong-b2s.pv".to_owned(),
 			"fs-strong-s2b.pv".to_owned(),
-			"fs-strong-control-b2s.pv".to_owned(),
 			"fs-strong-control-s2b.pv".to_owned(),
 			"fs-aead-differential-ctx.pv".to_owned(),
 			"fs-aead-differential-no-ctx.pv".to_owned(),

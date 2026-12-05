@@ -128,12 +128,10 @@ def extension_profile_scope(name, target, driver):
         # observations; neither adds an optional-plaintext receive oracle.
         cls = "negative-control" if target.control else "security"
         profile = {
-            "b2s": "AnyPin; honest-Server-pin challenge eligibility; T_max = 2",
             "s2b": "honest pins; deferred matching (kid,root) challenge slot; T_max = 3",
         }[target.direction]
         if target.control == "ungated":
             profile = {
-                "b2s": "AnyPin; honest-Server-pin eligibility removed; T_max = 2",
                 "s2b": "honest pins; matching-partner wait removed; T_max = 3",
             }[target.direction]
         experiment = {

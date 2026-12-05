@@ -53,7 +53,7 @@ declare -A expected_category_counts=(
 	[generated-lean]=83
 	[generated-proverif]=1
 	[handwritten-lean]=10692
-	[handwritten-proverif]=298
+	[handwritten-proverif]=291
 	[inventory]=3
 	[lean-control]=75
 	[lean-dependency-overlay]=4
@@ -552,10 +552,10 @@ reject_matches "handwritten ProVerif uses a forbidden generated helper" \
 require_occurrence_count 2 \
 	'beaconcrypt_core__pqxdh__t_RootKeyInput_to_bitstring' \
 	"joint ML-DSA role root converters" proofs/pro-verif/mldsa-joint-session.pvl
-require_occurrence_count 45 \
+require_occurrence_count 43 \
 	'beaconcrypt_core__pqxdh__t_RootKeyInput_to_bitstring' \
 	"allowed generated ProVerif converter" "${handwritten_proverif[@]}"
-require_occurrence_count 48 '_to_bitstring' \
+require_occurrence_count 46 '_to_bitstring' \
 	"all handwritten _to_bitstring tokens including three initial-ratchet manifest facts" \
 	"${handwritten_proverif[@]}"
 

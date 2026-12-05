@@ -49,17 +49,12 @@ class Target:
         shared = FS.COMMON_LOADER + (
             "fs-strong-control-common.pvl" if self.control else "fs-strong-common.pvl",
         )
-        app = "sends" if self.direction == "b2s" else "taskings"
         app_file = (
             f"fs-strong-control-{self.direction}-{self.control}.pvl"
             if self.control
-            else f"fs-strong-{self.direction}-{app}.pvl"
+            else f"fs-strong-{self.direction}-taskings.pvl"
         )
-        hooks = (
-            (FS.B2S_WINDOW, FS.BINDING)
-            if self.direction == "b2s"
-            else ("fs-strong-s2b-interface.pvl", FS.WINDOW, FS.GATE)
-        )
+        hooks = ("fs-strong-s2b-interface.pvl", FS.WINDOW, FS.GATE)
         return (
             shared
             + hooks
@@ -90,12 +85,14 @@ class Target:
 
 # These bounds are independent of the older correspondence group's K_r=3.
 # A larger scratch probe is not evidence for this maintained manifest.
-TARGETS = tuple(
-    Target(f"SS-{direction}", direction, 1) for direction in ("b2s", "s2b")
-) + tuple(
-    Target(f"SS-{direction}-{control}", direction, 1, control)
-    for direction in ("b2s", "s2b")
-    for control in ("leak", "ungated")
+# The beacon-to-server experiment SS-b2s and its two controls were retired on
+# 2026-12-05 (owner decision): SS-b2s never terminated on the current model
+# (out of memory at 10 GiB after 15202 s on 2026-11-12; 28800 s limit at 16 GiB
+# on 2026-11-13; timeout at the approved caps on 2026-12-05). Beacon-to-server
+# left-or-right secrecy remains covered symbolically by exact-interface-strong
+# SSX-b2s (private application profile); the free-schedule form is not covered.
+TARGETS = (Target("SS-s2b", "s2b", 1),) + tuple(
+    Target(f"SS-s2b-{control}", "s2b", 1, control) for control in ("leak", "ungated")
 )
 
 
@@ -108,60 +105,38 @@ def check_derivatives(directory=HERE):
     same_tokens(directory, "fs-strong-common.pvl", COMMON)
     same_tokens(directory, "fs-strong-control-common.pvl", CONTROL_COMMON)
     same_tokens(directory, "fs-strong-s2b-interface.pvl", PARTNER)
-    for direction in ("b2s", "s2b"):
-        expected = getattr(MODELS, f"derive_{direction}")(directory)
-        for name, text in expected.items():
-            if name == "interface.pvl":
-                continue
-            suffix = (
-                ".pvl"
-                if name == f"{direction}.pvl"
-                else ".pv" if name == "query.pv" else "-" + name
-            )
-            same_tokens(directory, f"fs-strong-{direction}{suffix}", text)
-        if direction == "b2s":
-            app = expected["sends.pvl"]
-            app = (
-                app.replace(
-                    "  let record_1 = ",
-                    "  new fs_strong_control_secret: bitstring;\n"
-                    "  event FsStrongControlSecret(fs_strong_control_secret);\n"
-                    "  let record_1 = ",
-                    1,
-                )
-                .replace("choice[left_1, right_1]", "fs_strong_control_secret")
-                .replace("choice[left_2, right_2]", "left_2")
-            )
-            leak = app.replace(
-                "  event FsSent(", "  out(c, record_1);\n  event FsSent(", 1
-            )
-            old = "if server_identity = ed_public(SERVER_IDENTITY_SECRET) then fs_strong_control_secret else left_1"
-            ungated = app.replace(old, "fs_strong_control_secret", 1)
-        else:
-            app = expected["taskings.pvl"]
-            partner = "    in(fs_strong_partner,(=assigned_key_id,=root));\n"
-            app = app.replace(
-                partner,
-                partner + "    new fs_strong_control_secret: bitstring;\n"
-                "    event FsStrongControlSecret(fs_strong_control_secret);\n",
-                1,
-            ).replace("choice[left,right]", "fs_strong_control_secret")
-            old = "  event FsSent(server_to_beacon(),server_identity,beacon_identity,assigned_key_id,root,2,tasking_2);"
-            leak = app.replace(old, "  out(c, tasking_2);\n" + old, 1)
-            ungated = app.replace(
-                "    in(fs_strong_partner,(=assigned_key_id,=root));\n", "", 1
-            )
-        if leak == app or ungated == app:
-            raise ValueError("negative-control mutation anchor changed")
-        same_tokens(directory, f"fs-strong-control-{direction}-leak.pvl", leak)
-        same_tokens(directory, f"fs-strong-control-{direction}-ungated.pvl", ungated)
-        process = "FsRecordsB2sMainAnyPin" if direction == "b2s" else "FsRecordsS2bMain"
-        same_tokens(
-            directory,
-            f"fs-strong-control-{direction}.pv",
-            "query m: bitstring; event(FsStrongControlSecret(m)) && attacker(m).\n"
-            f"process {process}()",
+    direction = "s2b"
+    expected = MODELS.derive_s2b(directory)
+    for name, text in expected.items():
+        if name == "interface.pvl":
+            continue
+        suffix = (
+            ".pvl"
+            if name == f"{direction}.pvl"
+            else ".pv" if name == "query.pv" else "-" + name
         )
+        same_tokens(directory, f"fs-strong-{direction}{suffix}", text)
+    app = expected["taskings.pvl"]
+    partner = "    in(fs_strong_partner,(=assigned_key_id,=root));\n"
+    app = app.replace(
+        partner,
+        partner + "    new fs_strong_control_secret: bitstring;\n"
+        "    event FsStrongControlSecret(fs_strong_control_secret);\n",
+        1,
+    ).replace("choice[left,right]", "fs_strong_control_secret")
+    old = "  event FsSent(server_to_beacon(),server_identity,beacon_identity,assigned_key_id,root,2,tasking_2);"
+    leak = app.replace(old, "  out(c, tasking_2);\n" + old, 1)
+    ungated = app.replace(partner, "", 1)
+    if leak == app or ungated == app:
+        raise ValueError("negative-control mutation anchor changed")
+    same_tokens(directory, f"fs-strong-control-{direction}-leak.pvl", leak)
+    same_tokens(directory, f"fs-strong-control-{direction}-ungated.pvl", ungated)
+    same_tokens(
+        directory,
+        f"fs-strong-control-{direction}.pv",
+        "query m: bitstring; event(FsStrongControlSecret(m)) && attacker(m).\n"
+        "process FsRecordsS2bMain()",
+    )
 
 
 def validate_targets(targets=TARGETS, directory=HERE):
@@ -281,12 +256,9 @@ def main():
         # Owner decisions of 2026-11-12 and 2026-11-13: the only per-target exceptions
         # are those of fs-registration A1 and fs-records-s2b C1/C3
         # (check-free-schedule.py, LIMIT_EXCEPTIONS) and of exact-interface-strong SSX-b2s
-        # (check-exact-interface-strong.py, LIMIT_EXCEPTIONS). SS-b2s got two long
-        # diagnostic runs instead, without a verdict: under the 10-GiB address space it
-        # ran out of memory after 15202 s (2026-11-12), and with a 16-GiB address space
-        # (2026-11-13) it hit the 28800 s limit at 86200 inserted rules with the
-        # saturation queue still near 15000 rules. So this group keeps the approved caps
-        # and SS-b2s stays inconclusive under transcript AD151.
+        # (check-exact-interface-strong.py, LIMIT_EXCEPTIONS). The former SS-b2s never
+        # terminated under these caps or the diagnostic 16-GiB/28800-s runs and was
+        # retired on 2026-12-05 (see TARGETS); this group keeps the approved caps.
         parser.error(
             "retain the approved 1800-second and 10-GiB per-target caps (owner decisions "
             "2026-11-12 and 2026-11-13: per-target exceptions only for fs-registration "

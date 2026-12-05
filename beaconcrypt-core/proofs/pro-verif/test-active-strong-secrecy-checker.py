@@ -19,8 +19,9 @@ SPEC.loader.exec_module(CHECKER)
 class ActiveTests(unittest.TestCase):
     def test_manifest(self):
         CHECKER.validate_targets()
-        self.assertEqual(len(CHECKER.TARGETS), 6)
-        self.assertEqual(sum(not t.control for t in CHECKER.TARGETS), 2)
+        self.assertEqual(len(CHECKER.TARGETS), 3)
+        self.assertEqual(sum(not t.control for t in CHECKER.TARGETS), 1)
+        self.assertEqual({t.direction for t in CHECKER.TARGETS}, {"s2b"})
         self.assertEqual({t.bound for t in CHECKER.TARGETS}, {1})
 
     def mutate(self, filename, old, new):
@@ -39,16 +40,6 @@ class ActiveTests(unittest.TestCase):
     def test_changed_reply_and_source_boundaries(self):
         changes = (
             (
-                "fs-strong-b2s-receive.pvl",
-                "out(c, fs_strong_reply(call_label, frame, true));",
-                "",
-            ),
-            (
-                "fs-strong-b2s-receive.pvl",
-                "out(c, fs_strong_reply(call_label, frame, false));",
-                "",
-            ),
-            (
                 "fs-strong-s2b-receive.pvl",
                 "out(c,fs_strong_reply(call_label, frame, true));",
                 "",
@@ -59,20 +50,12 @@ class ActiveTests(unittest.TestCase):
                 "",
             ),
             (
-                "fs-strong-b2s.pvl",
-                "fs_strong_reply(call_label, response, false)",
-                "fs_strong_reply(call_label, response, true)",
-            ),
-            (
                 "fs-strong-s2b.pvl",
                 "fs_strong_reply(call_label, response, false)",
                 "fs_strong_reply(call_label, response, true)",
             ),
-            ("fs-strong-b2s.pvl", "if frame_t = 1 then", "if frame_t = 2 then"),
             ("fs-strong-s2b.pvl", "if frame_t = 1 then", "if frame_t = 2 then"),
-            ("fs-strong-b2s.pvl", "fs_root_dh2(dh2, dh3)", "fs_root_dh2(dh3, dh3)"),
             ("fs-strong-s2b.pvl", "dh4,", "dh3,"),
-            ("fs-strong-b2s-receive.pvl", "fs_b2s_failed_r(r, 1)", "1"),
             ("fs-strong-s2b-receive.pvl", "fs_s2b_failed_r(r, 2)", "2"),
         )
         for change in changes:
@@ -81,12 +64,6 @@ class ActiveTests(unittest.TestCase):
 
     def test_changed_eligibility_and_challenges(self):
         changes = (
-            (
-                "fs-strong-b2s-sends.pvl",
-                "server_identity = ed_public(SERVER_IDENTITY_SECRET)",
-                "true",
-            ),
-            ("fs-strong-b2s-sends.pvl", "choice[left_2, right_2]", "left_2"),
             (
                 "fs-strong-s2b-taskings.pvl",
                 "in(fs_strong_partner,(=assigned_key_id,=root));",
@@ -99,7 +76,6 @@ class ActiveTests(unittest.TestCase):
             ),
             ("fs-strong-s2b-interface.pvl", "[private]", ""),
             ("fs-strong-s2b-taskings.pvl", "choice[left,right]", "left"),
-            ("fs-strong-b2s.pv", "FsRecordsB2sMainAnyPin", "FsRecordsB2sMain"),
             ("fs-strong-common.pvl", "x25519_public(y)", "x25519_public(x)"),
         )
         for change in changes:
@@ -107,11 +83,10 @@ class ActiveTests(unittest.TestCase):
                 self.mutate(*change)
 
     def test_changed_control(self):
-        self.mutate("fs-strong-control-b2s-leak.pvl", "out(c, record_1);", "")
         self.mutate("fs-strong-control-s2b-leak.pvl", "out(c, tasking_2);", "")
 
     def test_control_secret_and_query_are_fixed(self):
-        for direction in ("b2s", "s2b"):
+        for direction in ("s2b",):
             self.mutate(f"fs-strong-control-{direction}.pv", " && attacker(m)", "")
             for kind in ("leak", "ungated"):
                 self.mutate(
@@ -131,7 +106,7 @@ class ActiveTests(unittest.TestCase):
         self.assertIn("if frame_t = 1 then", source)
 
     def test_call_labels_are_retained(self):
-        for direction in ("b2s", "s2b"):
+        for direction in ("s2b",):
             self.mutate(
                 f"fs-strong-{direction}-receive.pvl",
                 "fs_strong_reply(call_label, frame,",
@@ -149,7 +124,6 @@ class ActiveTests(unittest.TestCase):
             )
 
     def test_baseline_source_change(self):
-        self.mutate("fs-records-b2s.pvl", "if frame_t = 1 then", "if frame_t = 2 then")
         self.mutate(
             "fs-records-s2b.pvl",
             "later_plaintext_2 = open_frame",
