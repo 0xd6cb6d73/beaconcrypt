@@ -66,9 +66,14 @@ theorem finish_prepare_handles (setup : PqxdhServerAuthExperiment.Setup base Kem
         exact bm_pure_handles _ owners environment before result supported
       | ok control =>
         simp only [found, phase, aborted] at supported
-        rw [prepareActive_owners setup index owner oneTime pending control packet owners environment before result supported]
-        simp only [found]
-        exact owner_handles_map_set owners index owner _ found rfl
+        rcases prepareActive_owners setup index owner oneTime pending control packet owners environment before result supported
+          with kept | ⟨_, restored⟩
+        · rw [kept]
+          simp only [found]
+          exact owner_handles_map_set owners index owner _ found rfl
+        · rw [restored]
+          simp only [found]
+          exact owner_handles_map_set owners index owner _ found rfl
 
 /-- Every actual opening/install/rejection poststate retains the entering ordered handles. -/
 theorem finish_post_handles (kdf : FixedHkdfSha512NoSaltSource) (index : Nat)

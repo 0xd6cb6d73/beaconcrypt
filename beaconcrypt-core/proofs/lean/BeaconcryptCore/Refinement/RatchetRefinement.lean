@@ -1,4 +1,5 @@
 import BeaconcryptCore.Refinement.RatchetControl
+import BeaconcryptCore.Refinement.RatchetEviction
 import BeaconcryptCore.Model.Ratchet
 
 /-!
@@ -32,10 +33,7 @@ This file connects the two.  It
   message, `receiveMessage` returns the outcome that the handwritten step returns, and
   the resulting concrete state again represents the resulting abstract state;
 * proves the corresponding statement for the send path (`advance_send_refines`);
-* proves the exact bound-50 case: the generated planner charges only retained skipped
-  keys against the cache, while the incoming target is advanced without being cached.
-  Consequently the generated driver refines `Ratchet.recvStep` directly, including a
-  receive with exactly 50 outstanding skipped keys.
+* proves the exact bound-50 case: the generated planner charges only the skipped keys of the incoming message against the gap of 50, while the incoming target is advanced without being cached. When the cached keys and the skipped keys together exceed the capacity of 50, the driver first evicts exactly the excess oldest cached keys with the generated `evict_oldest_receive_keys`, as the handwritten step does with `Ratchet.evictOldest`. The cache relates to the handwritten store only up to reordering, and the eviction commutes with reordering (`keepNewerSequences_perm`), so the generated driver refines `Ratchet.recvStep` directly, including a receive with exactly 50 skipped keys and a receive that evicts.
 -/
 
 open CoreModels Aeneas
@@ -88,7 +86,7 @@ inductive RecvOutcome
   | delivered
   /-- The message is a replay (or its key has already been consumed). -/
   | replay
-  /-- Accepting the message would need more outstanding keys than the cache holds. -/
+  /-- Accepting the message would skip more than 50 keys. -/
   | tooManySkipped
   /-- The message failed authentication. -/
   | authFail
@@ -104,10 +102,7 @@ def deriveKeys (state : RatchetState) : ℕ → RustM (Option RatchetState)
       | core.option.Option.None => ok none
       | core.option.Option.Some _ => deriveKeys adv.state k
 
-/-- One receive step of the generated control plane. Cached targets are looked up and
-removed. Future targets derive and cache only the preceding skipped keys, then use
-`advance_receive_target` for the uncached target itself. Private derivations are
-committed only when the message authenticates. -/
+/-- One receive step of the generated control plane. Cached targets are looked up and removed. Future targets first evict the oldest cached keys that the plan asks to evict (as `begin_receive` does), then derive and cache only the preceding skipped keys, then use `advance_receive_target` for the uncached target itself. The eviction and the private derivations are committed only when the message authenticates. -/
 def receiveMessage (state : RatchetState) (target : Std.U64) (authenticated : Bool) :
     RustM (RecvOutcome × RatchetState) := do
   let plan ← plan_receive_until state target
@@ -124,19 +119,24 @@ def receiveMessage (state : RatchetState) (target : Std.U64) (authenticated : Bo
             | ReceiveDisposition.Consumed => ok (RecvOutcome.delivered, fin.state)
             | ReceiveDisposition.Retained => ok (RecvOutcome.authFail, state)
             | ReceiveDisposition.Missing => ok (RecvOutcome.replay, state)
+      else if plan.evictions > 50#u64 then ok (RecvOutcome.tooManySkipped, state)
       else
-        let derived ← deriveKeys state (plan.derivations.val - 1)
-        match derived with
-        | none => ok (RecvOutcome.tooManySkipped, state)
-        | some state1 =>
-            let advanced ← advance_receive_target state1
-            match advanced.sequence with
-            | core.option.Option.None => ok (RecvOutcome.tooManySkipped, state)
-            | core.option.Option.Some sequence =>
-                if sequence = tgt then
-                  if authenticated then ok (RecvOutcome.delivered, advanced.state)
-                  else ok (RecvOutcome.authFail, state)
-                else ok (RecvOutcome.tooManySkipped, state)
+        let evicted ← evict_oldest_receive_keys state (UScalar.cast UScalarTy.U8 plan.evictions)
+        match evicted with
+        | core.option.Option.None => ok (RecvOutcome.tooManySkipped, state)
+        | core.option.Option.Some eviction =>
+            let derived ← deriveKeys eviction.state (plan.derivations.val - 1)
+            match derived with
+            | none => ok (RecvOutcome.tooManySkipped, state)
+            | some state1 =>
+                let advanced ← advance_receive_target state1
+                match advanced.sequence with
+                | core.option.Option.None => ok (RecvOutcome.tooManySkipped, state)
+                | core.option.Option.Some sequence =>
+                    if sequence = tgt then
+                      if authenticated then ok (RecvOutcome.delivered, advanced.state)
+                      else ok (RecvOutcome.authFail, state)
+                    else ok (RecvOutcome.tooManySkipped, state)
 
 /-! ## The sequence numbers held in the cache -/
 
@@ -353,6 +353,56 @@ theorem lookup_ne_none_of_mem_fst {MK : Type} {l : List (ℕ × MK)} {a : ℕ}
     simp [hp2] at this
   | some b => exact ⟨b, rfl⟩
 
+/-! ## Eviction on lists of sequence numbers -/
+
+/-- The cache view of this file is the list view used by the eviction specification. -/
+theorem cacheSeqs_eq_liveSequences (c : SequenceCache) : cacheSeqs c = liveSequences c := rfl
+
+/-- The rank of a sequence number among a list of sequence numbers does not depend on their order. -/
+theorem olderSequences_perm {l l' : List ℕ} (h : l.Perm l') (v : ℕ) :
+    olderSequences l v = olderSequences l' v :=
+  h.countP_eq _
+
+/-- Evicting the `count` lowest sequence numbers commutes with reordering the list. -/
+theorem keepNewerSequences_perm {l l' : List ℕ} (h : l.Perm l') (count : ℕ) :
+    (keepNewerSequences count l).Perm (keepNewerSequences count l') := by
+  unfold keepNewerSequences
+  have hfun : (fun v => decide (count ≤ olderSequences l v)) =
+      (fun v => decide (count ≤ olderSequences l' v)) := by
+    funext v
+    rw [olderSequences_perm h]
+  rw [hfun]
+  exact h.filter _
+
+/-- Shifting every sequence number by one does not change ranks. -/
+theorem olderSequences_map_succ (l : List ℕ) (v : ℕ) :
+    olderSequences (l.map (· + 1)) (v + 1) = olderSequences l v := by
+  unfold olderSequences
+  rw [List.countP_map]
+  congr 1
+
+/-- Evicting the `count` lowest sequence numbers commutes with shifting every sequence number by one (abstract index `i` travels as sequence number `i + 1`). -/
+theorem keepNewerSequences_map_succ (count : ℕ) (l : List ℕ) :
+    keepNewerSequences count (l.map (· + 1)) = (keepNewerSequences count l).map (· + 1) := by
+  unfold keepNewerSequences
+  rw [List.filter_map]
+  congr 1
+  apply List.filter_congr
+  intro x _
+  simp [olderSequences_map_succ]
+
+/-- **The concrete eviction matches the handwritten one up to reordering.**  If the cache holds, up to reordering, the sequence numbers of a store of abstract keys, then evicting the `count` lowest cached sequence numbers leaves, up to reordering, the sequence numbers of the keys that survive `Ratchet.evictOldest count` on that store. -/
+theorem keepNewerSequences_perm_evictOldest {MK : Type} (c : SequenceCache)
+    (l : List (ℕ × MK)) (count : ℕ) (h : (cacheSeqs c).Perm (l.map (fun p => p.1 + 1))) :
+    (keepNewerSequences count (cacheSeqs c)).Perm
+      ((Ratchet.evictOldest count l).map (fun p => p.1 + 1)) := by
+  have hm : ∀ l' : List (ℕ × MK), l'.map (fun p => p.1 + 1) = (l'.map Prod.fst).map (· + 1) := by
+    intro l'
+    rw [List.map_map]
+    rfl
+  refine (keepNewerSequences_perm h count).trans (List.Perm.of_eq ?_)
+  rw [hm, hm, keepNewerSequences_map_succ, ← evictOldest_map_fst]
+
 /-! ## The refinement relation -/
 
 variable {CK MK AD PT CT : Type}
@@ -406,6 +456,15 @@ def absOutcome (r : Except Ratchet.RecvError PT) : RecvOutcome :=
   | .error .authFail => RecvOutcome.authFail
 
 /-! ## The refinement theorems -/
+
+/-- A 64-bit count of at most 50 is not above 50. -/
+theorem u64_not_gt_50 (e : Std.U64) (h : e.val ≤ 50) : ¬ e > 50#u64 := by
+  scalar_tac
+
+/-- Casting a 64-bit count of at most 50 to 8 bits keeps its value. -/
+theorem u64_cast_u8_val_of_le (e : Std.U64) (h : e.val ≤ 50) :
+    (UScalar.cast UScalarTy.U8 e).val = e.val := by
+  scalar_tac
 
 /-- **The send path refines the handwritten sender.**  The generated `advance_send`
 hands out the key of the message the handwritten `sendStep` sends next (abstract index
@@ -512,25 +571,31 @@ theorem receiveMessage_refines (cr : Ratchet.Crypto CK MK AD PT CT) (ck0 : CK)
       simp
     · rw [Nat.not_lt] at hidxlt
       set gap := idx - s.n with hgapdef
-      by_cases hover : Ratchet.maxSkip < gap + s.skipped.length
+      have hrefl : Refines cr ck0 s st := ⟨hwf, hseq, hlt, hchain, hkeys, hkeys_lt, hnodup, hcache⟩
+      by_cases hover : Ratchet.maxSkip < gap
       · have hplan : plan_receive_until st target =
-            ok { sequence := core.option.Option.None, derivations := 0#u64 } := by
-          have hover50 : 50 < gap + s.skipped.length := by
-            simpa [Ratchet.maxSkip] using hover
-          by_cases hg : 50 < gap
-          · exact plan_receive_until_reject_of_gap_gt st target (by omega)
-          · exact plan_receive_until_reject_of_cache_full st target (by omega) (by omega)
-              (by omega)
+            ok { sequence := core.option.Option.None, derivations := 0#u64,
+                 evictions := 0#u64 } := by
+          have hover50 : 50 < gap := by simpa [Ratchet.maxSkip] using hover
+          exact plan_receive_until_reject_of_gap_gt st target (by omega)
         have habs : Ratchet.recvStep cr s ad ⟨idx, ct⟩ = (.error .tooManySkipped, s) := by
           simp only [Ratchet.recvStep, hl]
           rw [if_neg (by omega), if_pos (by omega)]
-        refine ⟨st, ?_, (by rw [habs]; exact ⟨hwf, hseq, hlt, hchain, hkeys, hkeys_lt, hnodup, hcache⟩)⟩
+        refine ⟨st, ?_, (by rw [habs]; exact hrefl)⟩
         simp only [receiveMessage, hplan, bind_tc_ok, habs, absOutcome]
       · rw [Nat.not_lt] at hover
-        have hover50 : gap + s.skipped.length ≤ 50 := by
-          simpa [Ratchet.maxSkip] using hover
-        obtain ⟨d, hplan, hdval⟩ :=
+        have hgap50 : gap ≤ 50 := by simpa [Ratchet.maxSkip] using hover
+        obtain ⟨d, e, hplan, hdval, heval⟩ :=
           plan_receive_until_accept st target (by omega) (by omega)
+        have hEval : Ratchet.evictCount s.skipped.length gap = s.skipped.length + gap - 50 := by
+          simp [Ratchet.evictCount, Ratchet.maxSkip]
+        have hev : e.val = Ratchet.evictCount s.skipped.length gap := by
+          rw [hEval, heval, hlencache]
+          omega
+        have he50 : ¬ e > 50#u64 := u64_not_gt_50 e (by rw [hev, hEval]; omega)
+        have hcast : (UScalar.cast UScalarTy.U8 e).val = Ratchet.evictCount s.skipped.length gap := by
+          rw [← hev]
+          exact u64_cast_u8_val_of_le e (by rw [hev, hEval]; omega)
         have hdv : d.val = gap + 1 := by omega
         have hdne : d ≠ 0#u64 := by
           intro hd0
@@ -538,8 +603,28 @@ theorem receiveMessage_refines (cr : Ratchet.Crypto CK MK AD PT CT) (ck0 : CK)
           simp at hd0val
           omega
         have hdpred : d.val - 1 = gap := by omega
+        have hnodupc : (liveSequences st.receive_cache).Nodup := by
+          rw [← cacheSeqs_eq_liveSequences]
+          refine hcache.nodup_iff.2 ?_
+          have hm : s.skipped.map (fun p => p.1 + 1) = (s.skipped.map Prod.fst).map (· + 1) := by
+            rw [List.map_map]
+            rfl
+          rw [hm]
+          exact hnodup.map (fun a b hab => by simpa using hab)
+        obtain ⟨ev, hevict, hevs, hevr, hevlen, hkept, hlive, -, -, -⟩ :=
+          evict_oldest_receive_keys_spec st (UScalar.cast UScalarTy.U8 e) hwf hnodupc
+            (by rw [hcast, hEval]; omega)
+        have hevlenv : ev.state.receive_cache.len.val =
+            st.receive_cache.len.val - Ratchet.evictCount s.skipped.length gap := by
+          rw [hevlen, hkept, hcast]
+        have hcacheE : (cacheSeqs ev.state.receive_cache).Perm
+            ((Ratchet.evictOldest (Ratchet.evictCount s.skipped.length gap) s.skipped).map
+              (fun p => p.1 + 1)) := by
+          rw [cacheSeqs_eq_liveSequences, hlive, hcast, ← cacheSeqs_eq_liveSequences]
+          exact keepNewerSequences_perm_evictOldest st.receive_cache s.skipped _ hcache
+        have hevrv : ev.state.receive_sequence.val = s.n := by rw [hevr]; exact hseq
         obtain ⟨st1, hderive, hrs1, hss1, hlen1, hcache1⟩ :=
-          deriveKeys_spec st gap (by omega) (by omega)
+          deriveKeys_spec ev.state gap (by omega) (by rw [hevlenv, hEval]; omega)
         have hrs1idx : st1.receive_sequence.val = idx := by omega
         have hst1max : st1.receive_sequence ≠ core.num.U64.MAX := by
           intro hmax
@@ -563,33 +648,36 @@ theorem receiveMessage_refines (cr : Ratchet.Crypto CK MK AD PT CT) (ck0 : CK)
           have habs : Ratchet.recvStep cr s ad ⟨idx, ct⟩ = (.error .authFail, s) := by
             simp only [Ratchet.recvStep, hl]
             rw [if_neg (by omega), if_neg (by omega), ← hgapdef, hdec]
-          refine ⟨st, ?_, (by rw [habs]; exact ⟨hwf, hseq, hlt, hchain, hkeys, hkeys_lt, hnodup, hcache⟩)⟩
-          simp only [receiveMessage, hplan, bind_tc_ok, if_neg hdne, hdpred, hderive,
-            hadvance, hsequenceTarget, hauthf, habs, absOutcome]
+          refine ⟨st, ?_, (by rw [habs]; exact hrefl)⟩
+          simp only [receiveMessage, hplan, bind_tc_ok, if_neg hdne, if_neg he50, hevict,
+            hdpred, hderive, hadvance, hsequenceTarget, hauthf, habs, absOutcome]
           simp
         | some pt =>
           have hautht : auth = true := by rw [hauth, ← hmk, hdec]; rfl
           have habs : Ratchet.recvStep cr s ad ⟨idx, ct⟩ =
               (.ok pt, { ck := Ratchet.chainAt cr s.ck (gap + 1), n := idx + 1,
-                         skipped := s.skipped ++ Ratchet.skipKeys cr s.ck s.n gap }) := by
+                         skipped := Ratchet.evictOldest (Ratchet.evictCount s.skipped.length gap)
+                           s.skipped ++ Ratchet.skipKeys cr s.ck s.n gap }) := by
             simp only [Ratchet.recvStep, hl]
             rw [if_neg (by omega), if_neg (by omega), ← hgapdef, hdec]
           refine ⟨advanced.state, ?_, ?_⟩
-          · simp only [receiveMessage, hplan, bind_tc_ok, if_neg hdne, hdpred, hderive,
-              hadvance, hsequenceTarget, hautht, habs, absOutcome]
+          · simp only [receiveMessage, hplan, bind_tc_ok, if_neg hdne, if_neg he50, hevict,
+              hdpred, hderive, hadvance, hsequenceTarget, hautht, habs, absOutcome]
             simp
           · rw [habs]
             have hlenAdvanced : advanced.state.receive_cache.len.val =
-                st.receive_cache.len.val + gap := by
-              rw [hcacheAdvanced, hlen1]
+                st.receive_cache.len.val - Ratchet.evictCount s.skipped.length gap + gap := by
+              rw [hcacheAdvanced, hlen1, hevlenv]
             have hsk : Ratchet.skipKeys cr s.ck s.n gap
                 = (List.range gap).map
                     (fun j => (s.n + j, Ratchet.msgKeyAt cr ck0 (s.n + j))) := by
               rw [hchain]
               exact Ratchet.skipKeys_eq_map_range cr ck0 s.n gap
+            have hsub := Ratchet.evictOldest_sublist (Ratchet.evictCount s.skipped.length gap)
+              s.skipped
             refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
             · show advanced.state.receive_cache.len.val ≤ 50
-              rw [hlenAdvanced, hlencache]
+              rw [hlenAdvanced, hlencache, hEval]
               omega
             · have hrsTargetVal := congrArg UScalar.val hrsTarget
               simpa only using hrsTargetVal.trans htv
@@ -601,22 +689,23 @@ theorem receiveMessage_refines (cr : Ratchet.Crypto CK MK AD PT CT) (ck0 : CK)
               omega
             · intro p hp
               rcases List.mem_append.1 hp with hp' | hp'
-              · exact hkeys p hp'
+              · exact hkeys p (hsub.subset hp')
               · rw [hsk] at hp'
                 obtain ⟨j, -, rfl⟩ := List.mem_map.1 hp'
                 rfl
             · intro p hp
               show p.1 < idx + 1
               rcases List.mem_append.1 hp with hp' | hp'
-              · have := hkeys_lt p hp'; omega
+              · have := hkeys_lt p (hsub.subset hp'); omega
               · rw [hsk] at hp'
                 obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hp'
                 simp only [List.mem_range] at hj
                 simp only []
                 omega
-            · show ((s.skipped ++ Ratchet.skipKeys cr s.ck s.n gap).map Prod.fst).Nodup
+            · show ((Ratchet.evictOldest (Ratchet.evictCount s.skipped.length gap) s.skipped ++
+                  Ratchet.skipKeys cr s.ck s.n gap).map Prod.fst).Nodup
               rw [List.map_append, hsk, List.map_map]
-              refine List.Nodup.append hnodup ?_ ?_
+              refine List.Nodup.append (hnodup.sublist (hsub.map _)) ?_ ?_
               · apply List.Nodup.map ?_ List.nodup_range
                 intro a b hab
                 simp only [Function.comp_apply] at hab
@@ -625,21 +714,20 @@ theorem receiveMessage_refines (cr : Ratchet.Crypto CK MK AD PT CT) (ck0 : CK)
                 obtain ⟨p, hp, rfl⟩ := List.mem_map.1 ha
                 obtain ⟨j, hj, hj2⟩ := List.mem_map.1 hb
                 simp only [List.mem_range, Function.comp_apply] at hj hj2
-                have := hkeys_lt p hp
+                have := hkeys_lt p (hsub.subset hp)
                 omega
             · show (cacheSeqs advanced.state.receive_cache).Perm
-                ((s.skipped ++ Ratchet.skipKeys cr s.ck s.n gap).map (fun p => p.1 + 1))
-              rw [hcacheAdvanced, hcache1, List.map_append, hsk, List.map_map]
-              refine List.Perm.append hcache ?_
+                ((Ratchet.evictOldest (Ratchet.evictCount s.skipped.length gap) s.skipped ++
+                  Ratchet.skipKeys cr s.ck s.n gap).map (fun p => p.1 + 1))
+              rw [hcacheAdvanced, hcache1, List.map_append, hsk, List.map_map, hevr]
+              refine List.Perm.append hcacheE ?_
               apply List.Perm.of_eq
               apply List.map_congr_left
               intro j _
               simp only [Function.comp_apply]
               omega
 
-/-- **State neutrality of the composite receive step.**  Whenever the generated driver
-does not deliver the message — a replay, an exhausted skip budget, or a failed
-authentication — the state it returns is the state it was given, bit for bit. -/
+/-- **State neutrality of the composite receive step.**  Whenever the generated driver does not deliver the message (a replay, a gap of more than 50 skipped keys, or a failed authentication) the state it returns is the state it was given, bit for bit; in particular an unauthenticated message evicts no cached key. -/
 theorem receiveMessage_state_neutral (st : RatchetState) (target : Std.U64) (auth : Bool)
     (o : RecvOutcome) (st' : RatchetState) (h : receiveMessage st target auth = ok (o, st'))
     (ho : o ≠ RecvOutcome.delivered) : st' = st := by
@@ -679,7 +767,23 @@ theorem receiveMessage_state_neutral (st : RatchetState) (target : Std.U64) (aut
               | Retained => rw [hdisp] at h; simp at h; exact h.2.symm
               | Missing => rw [hdisp] at h; simp at h; exact h.2.symm
       · rw [if_neg hzero] at h
-        cases hd : deriveKeys st (plan.derivations.val - 1) with
+        by_cases hbig : plan.evictions > 50#u64
+        · rw [if_pos hbig] at h
+          simp at h
+          exact h.2.symm
+        rw [if_neg hbig] at h
+        cases hev : evict_oldest_receive_keys st (UScalar.cast UScalarTy.U8 plan.evictions) with
+        | fail e => rw [hev] at h; simp at h
+        | div => rw [hev] at h; simp at h
+        | ok evicted =>
+        rw [hev] at h
+        simp only [bind_tc_ok] at h
+        cases hevicted : evicted with
+        | none => rw [hevicted] at h; simp at h; exact h.2.symm
+        | some eviction =>
+        rw [hevicted] at h
+        simp only at h
+        cases hd : deriveKeys eviction.state (plan.derivations.val - 1) with
         | fail e => rw [hd] at h; simp at h
         | div => rw [hd] at h; simp at h
         | ok derived =>

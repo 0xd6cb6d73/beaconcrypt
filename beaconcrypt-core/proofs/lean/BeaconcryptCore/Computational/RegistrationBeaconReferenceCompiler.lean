@@ -160,10 +160,44 @@ noncomputable def agreement (setup : Setup base KemSK) {mlSource : RegistrationN
   | none => pure (.ok none)
   | some pending => StateT.lift (simulateQ prepare (RegistrationBeaconReferenceRoot.client authenticated pending))
 
-/-- Terminal consumption occurs before the optional decoder result is inspected; only successful authentication can reach root preparation. -/
+/-- Outcome of the selected-owner Finish preparation (upstream c5ed42a8). `rejected`: the response failed before the pinned Server signature verified, and the selected owner is back in its stored pending phase with the same keys. `finished none`: a failure after verification, which is terminal. `finished (some ready)`: a prepared root reference, ready for the material demand. -/
+inductive Preparation (Value : Type) where
+  | rejected
+  | finished (ready : Option Value)
+
+/-- A post-verification Rust result is always a finished preparation. -/
+def Preparation.ofResult {Value : Type} (result : RustM (Option Value)) : RustM (Preparation Value) :=
+  match result with
+  | .fail error => .fail error
+  | .div => .div
+  | .ok ready => .ok (.finished ready)
+
+/-- Relabel the ready value of a preparation outcome, keeping a rejection and every Rust failure. -/
+def Preparation.mapResult {Value Other : Type} (relabel : Value → Other) :
+    RustM (Preparation Value) → RustM (Preparation Other)
+  | .fail error => .fail error
+  | .div => .div
+  | .ok .rejected => .ok .rejected
+  | .ok (.finished ready) => .ok (.finished (ready.map relabel))
+
+/-- Dispatch a preparation outcome: a rejection runs `rejected`, and every other outcome runs the post-verification continuation `next` on its Rust result. -/
+def Preparation.after {m : Type → Type} {Value Result : Type} (rejected : m Result) (next : RustM (Option Value) → m Result) :
+    RustM (Preparation Value) → m Result
+  | .fail error => next (.fail error)
+  | .div => next .div
+  | .ok .rejected => rejected
+  | .ok (.finished ready) => next (.ok ready)
+
+/-- A finished preparation reaches exactly the post-verification continuation. -/
+@[simp] theorem Preparation.after_ofResult {m : Type → Type} {Value Result : Type} (rejected : m Result)
+    (next : RustM (Option Value) → m Result) (result : RustM (Option Value)) :
+    Preparation.after rejected next (Preparation.ofResult result) = next result := by
+  cases result <;> rfl
+
+/-- Terminal consumption occurs before the optional decoder result is inspected; only successful authentication can reach root preparation. A rejection before the pinned signature verifies writes the stored pending phase back (upstream c5ed42a8). -/
 noncomputable def finishPreparation (setup : Setup base KemSK) (mlSource : RegistrationNativeMldsa.Source)
     (packet : Option registration.ResponsePacket) :
-    StateT (SelectedOwner mlSource) (M n KemSK Auxiliary) (RustM (Option Ready)) := do
+    StateT (SelectedOwner mlSource) (M n KemSK Auxiliary) (RustM (Preparation Ready)) := do
   let owner ← get
   match owner.phase with
   | .initSent pending oneTime =>
@@ -178,9 +212,11 @@ noncomputable def finishPreparation (setup : Setup base KemSK) (mlSource : Regis
           match accepted with
           | .fail error => pure (.fail error)
           | .div => pure .div
-          | .ok (.Err _) => pure (.ok none)
-          | .ok (.Ok authenticated) => StateT.lift (agreement setup owner oneTime authenticated)
-  | _ => pure (.ok none)
+          | .ok (.Err (.Rejected _)) =>
+              modify (fun current => { current with phase := .initSent pending oneTime }) *> pure (.ok .rejected)
+          | .ok (.Err (.Aborted _)) => pure (.ok (.finished none))
+          | .ok (.Ok authenticated) => Preparation.ofResult <$> StateT.lift (agreement setup owner oneTime authenticated)
+  | _ => pure (.ok (.finished none))
 
 end BeaconcryptCore.Computational.RegistrationBeaconReferenceCompiler
 
@@ -195,3 +231,7 @@ end BeaconcryptCore.Computational.RegistrationBeaconReferenceCompiler
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationBeaconReferenceCompiler.erase_restore
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationBeaconReferenceCompiler.Preparation.after_ofResult' does not depend on any axioms -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationBeaconReferenceCompiler.Preparation.after_ofResult

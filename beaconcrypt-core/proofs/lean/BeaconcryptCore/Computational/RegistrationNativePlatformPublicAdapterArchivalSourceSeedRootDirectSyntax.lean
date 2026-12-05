@@ -157,6 +157,16 @@ private theorem rejected_safe (owner : RegistrationNativeBeaconFrontend.Owner so
     (RegistrationNativePlatformPublicAdapterArchivalSourceSeedBeaconQuiet.abort_quiet _)
     (fun _ => RegistrationNativePlatformPublicAdapterArchivalSourceSeedBeaconQuiet.pure_quiet _)
 
+/-- The pre-verification rejection write-back (c5ed42a8) makes no hidden request. -/
+private theorem restored_safe (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source) (reply : A) :
+    Quiet (RegistrationNativePlatformPublicAdapterArchivalWordWorldOnly.frontend (n := n) (E := E) (KemSK := KemSK)
+      (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored (Auxiliary := Auxiliary) index owner reply)
+      (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner reply)) := by
+  apply frontend_safe
+  exact RegistrationNativePlatformPublicAdapterArchivalSourceSeedBeaconQuiet.bind_quiet _ _
+    (RegistrationNativePlatformPublicAdapterArchivalSourceSeedBeaconQuiet.modify_quiet _)
+    (fun _ => RegistrationNativePlatformPublicAdapterArchivalSourceSeedBeaconQuiet.pure_quiet _)
+
 private theorem choice_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) :
@@ -165,7 +175,10 @@ private theorem choice_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK)
   cases reply with
   | fail error | div => exact rejected_safe owner _
   | ok reply => cases reply with
-    | Err previous => exact rejected_safe owner _
+    | Err previous =>
+      cases previous with
+      | Rejected _ => exact restored_safe index owner _
+      | Aborted _ => exact rejected_safe owner _
     | Ok authenticated => exact afterAuthentication_safe setup wire index owner oneTime authenticated
 
 private theorem active_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)

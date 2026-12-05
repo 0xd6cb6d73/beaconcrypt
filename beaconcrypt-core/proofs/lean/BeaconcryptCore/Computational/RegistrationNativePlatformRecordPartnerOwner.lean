@@ -86,7 +86,7 @@ include contract in
 theorem prepared_handle (packet : Option registration.ResponsePacket)
     (owner afterOwner : SelectedOwner source) (ready : BeaconReady) (before after : Auxiliary Private)
     (atom : ready.reference.kem=Word.atom)
-    (supported : ((.ok (some ready),afterOwner),after) ∈ support
+    (supported : ((.ok (.finished (some ready)),afterOwner),after) ∈ support
       ((lower localImpl ((RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet).run owner)).run before)) :
     owner.kemHandle=selected := by
   obtain ⟨pending,oneTime,_aborted,authenticated,middle,_phase,_moved,_checked,agreed⟩ :=

@@ -28,6 +28,11 @@ private theorem lift_run (work :Lower A) (env :EnvState Auxiliary) (past :List L
   rw [simulateQ_map,StateT.run_map]
   rfl
 
+private theorem map_run {B :Type} (observe :A→B) (work :Logged A) (env :EnvState Auxiliary) (past :List Log) (before :S) :
+    logged implementation (observe <$>work) env past before=
+      (fun result=>((observe result.1.1,result.1.2),result.2)) <$>logged implementation work env past before :=by
+  simp only [logged,StateT.run_map,simulateQ_map]
+
 private theorem pure_run (value :A) (env :EnvState Auxiliary) (past :List Log) (before :S) :
     logged implementation (pure value:Logged A) env past before=pure ((value,(env,past)),before) :=by
   simp only [logged,StateT.run_pure,simulateQ_pure]
@@ -91,7 +96,7 @@ theorem accepted (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes) (
 theorem body (pending :registration.BeaconPending) (packet :core.option.Option registration.ResponsePacket)
     (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes)
     (env :EnvState Auxiliary) (past :List Log) (before :S)
-    (result :(RustM (Option registration.CompletedBeacon)×(EnvState Auxiliary×List Log))×S)
+    (result :(RustM RegistrationNativeFinishFactor.Ending×(EnvState Auxiliary×List Log))×S)
     (supported :result∈support (logged implementation (RegistrationNativePlatformPublicAdapterFinishLoggedFactor.body setup wire note pending packet owner scalar) env past before)) :
     Suffix note past result.1.2.2 :=by
   unfold RegistrationNativePlatformPublicAdapterFinishLoggedFactor.body logged at supported
@@ -114,14 +119,18 @@ theorem body (pending :registration.BeaconPending) (packet :core.option.Option r
     exact Or.inl rfl
   | ok status=>cases status with
     | Err control=>
-      simp only [RegistrationNativePlatformPublicAdapterFinishLoggedFactor.afterAuthentication,reply] at later
-      rw [pure_run] at later
-      simp only [support_pure,Set.mem_singleton_iff] at later
-      cases later
-      exact Or.inl rfl
+      cases control <;>
+      · simp only [RegistrationNativePlatformPublicAdapterFinishLoggedFactor.afterAuthentication,reply] at later
+        rw [pure_run] at later
+        simp only [support_pure,Set.mem_singleton_iff] at later
+        cases later
+        exact Or.inl rfl
     | Ok response=>
       simp only [RegistrationNativePlatformPublicAdapterFinishLoggedFactor.afterAuthentication,reply] at later
-      exact accepted implementation setup wire note owner scalar response authenticated.1.2 past authenticated.2 result later
+      rw [map_run,support_map] at later
+      obtain ⟨inner,innerAt,equal⟩:=later
+      subst result
+      exact accepted implementation setup wire note owner scalar response authenticated.1.2 past authenticated.2 inner innerAt
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterFinishLogSuffix
 

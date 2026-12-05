@@ -172,11 +172,12 @@ theorem ratchet.concrete.ReceiveKdf.request_exact {Context : Type}
 
 theorem ratchet.concrete.begin_receive_rejected_plan_restores_entry {Context : Type}
     (kernel : ratchet.concrete.ConcreteRatchetKernel) (target : Std.U64)
-    (context : Context) (derivations : Std.U64)
+    (context : Context) (derivations : Std.U64) {evictions : Std.U64}
     (hplan : ratchet.control.plan_receive_until kernel.refined.control target =
       ok {
         sequence := core.option.Option.None,
-        derivations := derivations
+        derivations := derivations,
+        evictions := evictions
       }) :
     ratchet.concrete.begin_receive kernel target context =
       ok (ratchet.concrete.ReceiveEffect.ReceiveRejected kernel context) := by
@@ -184,11 +185,12 @@ theorem ratchet.concrete.begin_receive_rejected_plan_restores_entry {Context : T
 
 theorem ratchet.concrete.begin_receive_cached_exact {Context : Type}
     (kernel : ratchet.concrete.ConcreteRatchetKernel) (target sequence : Std.U64)
-    (context : Context) (prepared : ratchet.refined.PreparedCachedReceive)
+    (context : Context) (prepared : ratchet.refined.PreparedCachedReceive) {evictions : Std.U64}
     (hplan : ratchet.control.plan_receive_until kernel.refined.control target =
       ok {
         sequence := core.option.Option.Some sequence,
-        derivations := 0#u64
+        derivations := 0#u64,
+        evictions := evictions
       })
     (hprepared : ratchet.refined.prepare_cached_receive kernel.refined sequence =
       ok (core.option.Option.Some prepared)) :
@@ -200,34 +202,44 @@ theorem ratchet.concrete.begin_receive_cached_exact {Context : Type}
       }) := by
   simp [ratchet.concrete.begin_receive, hplan, hprepared]
 
-/-- An admitted future receive emits the exact live receive chain and fixed domain
-label. Its working state and staging array remain private in the continuation. -/
+/-- An admitted future receive emits the exact live receive chain and fixed domain label. Its working state is the entry state after the planned eviction of the oldest cached keys, its first staging slot is the number of surviving keys, and it records the planned eviction count; the working state and staging array remain private in the continuation, and the entry kernel is kept unchanged. -/
 theorem ratchet.concrete.begin_receive_future_request_exact {Context : Type}
     (kernel : ratchet.concrete.ConcreteRatchetKernel)
-    (target sequence derivations skipped : Std.U64)
-    (context : Context)
+    (target sequence derivations evictions skipped : Std.U64)
+    (context : Context) (eviction : ratchet.control.ReceiveEviction)
     (hnonzero : derivations ≠ 0#u64)
     (hskipped : derivations - 1#u64 = ok skipped)
     (hbound : ¬skipped > ratchet.control.RATCHET_MAX_GAP)
+    (hevictions : evictions.val ≤ 50)
     (hplan : ratchet.control.plan_receive_until kernel.refined.control target =
       ok {
         sequence := core.option.Option.Some sequence,
-        derivations := derivations
+        derivations := derivations,
+        evictions := evictions
       })
-    (hempty : ratchet.refined.refined_receive_slots_are_empty kernel.refined
-      kernel.refined.control.receive_cache.len (UScalar.cast UScalarTy.U8 skipped) = ok true) :
+    (hevict : ratchet.control.evict_oldest_receive_keys kernel.refined.control
+      (UScalar.cast UScalarTy.U8 evictions) = ok (core.option.Option.Some eviction))
+    (hvacant : ratchet.refined.future_receive_destinations_are_vacant kernel.refined
+      eviction.kept (UScalar.cast UScalarTy.U8 skipped) = ok true) :
     ∃ pending : ratchet.concrete.ReceiveKdf Context,
       ratchet.concrete.begin_receive kernel target context =
         ok (ratchet.concrete.ReceiveEffect.ReceiveKdfRequested pending) ∧
       pending.entry = kernel ∧
       pending.context = context ∧
       pending.target = sequence ∧
-      pending.working_control = kernel.refined.control ∧
+      pending.working_control = eviction.state ∧
+      pending.first_slot = eviction.kept ∧
+      pending.evicted = UScalar.cast UScalarTy.U8 evictions ∧
       pending.request.input = kernel.refined.receive_chain.bytes ∧
       pending.request.info = ratchet.SYM_RATCHET_INFO := by
   have hboundval : ¬50 < skipped.val := by
     simp [ratchet.control.RATCHET_MAX_GAP] at hbound
     scalar_tac
+  have hcap64 : UScalar.cast UScalarTy.U64 (UScalar.cast UScalarTy.Usize 50#u64) = 50#u64 := by
+    apply UScalar.eq_of_val_eq
+    simp_scalar
+  have hev50 : ¬evictions > 50#u64 := by scalar_tac
+  have hev50val : ¬50 < evictions.val := by omega
   obtain ⟨slots, hslots⟩ : ∃ slots,
       ratchet.refined.empty_material_slots ratchet.RatchetMaterial = ok slots := by
     simp [ratchet.refined.empty_material_slots]
@@ -235,20 +247,21 @@ theorem ratchet.concrete.begin_receive_future_request_exact {Context : Type}
     entry := kernel,
     context,
     target := sequence,
-    working_control := kernel.refined.control,
+    working_control := eviction.state,
     staged_slots := slots,
-    first_slot := kernel.refined.control.receive_cache.len,
+    first_slot := eviction.kept,
     skipped := 0#u8,
+    evicted := UScalar.cast UScalarTy.U8 evictions,
     remaining := UScalar.cast UScalarTy.U8 derivations,
     request := {
       input := kernel.refined.receive_chain.bytes,
       info := ratchet.SYM_RATCHET_INFO
     }
   }
-  refine ⟨pending, ?_, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  refine ⟨pending, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   simp [ratchet.concrete.begin_receive, hplan, hnonzero, hskipped, hboundval, lift,
-    ratchet.control.RatchetState.receive_cache_len, hempty, ratchet.RatchetChain.as_bytes,
-    ratchet.SymmetricRatchetKdfRequest.new, hslots, pending]
+    ratchet.control.capacity_eq_ok, hcap64, hev50, hev50val, hevict, hvacant,
+    ratchet.RatchetChain.as_bytes, ratchet.SymmetricRatchetKdfRequest.new, hslots, pending]
 
 theorem ratchet.concrete.ReceiveOpen.reject_exact {Context : Type}
     (pending : ratchet.concrete.ReceiveOpen Context) :

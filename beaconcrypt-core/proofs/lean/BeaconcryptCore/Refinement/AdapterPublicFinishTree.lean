@@ -81,13 +81,31 @@ theorem accepted_source (view : AdapterPublicWrapperState.MaterialView source Ke
   | fail error | div => rfl
   | ok phase => exact record_source setup wire erased authentication writer initial self phase
 
-noncomputable def afterAuthentication (self : beaconcrypt_public_wrapper.beacon.Beacon) (owner : Owner source)
+/-- The Beacon after a pre-verification rejection (c5ed42a8): the original stored InitSent keys with the pending registration handed back by the rejection. -/
+def restored (original : beaconcrypt_public_wrapper.beacon.Beacon) (pending : registration.BeaconPending) :
+    beaconcrypt_public_wrapper.beacon.Beacon :=
+  match original.state with
+  | .InitSent _ prekey oneTime kem => {original with state := .InitSent pending prekey oneTime kem}
+  | _ => original
+
+omit platform [PublicWrapperPlatform.CryptoOperations] in
+/-- Restoring a Beacon that is still in InitSent with its own pending registration returns it unchanged. -/
+theorem restored_self (original : beaconcrypt_public_wrapper.beacon.Beacon) (pending : registration.BeaconPending)
+    (prekey oneTime : beaconcrypt_crypto.crypto_kx.KeyPair) (kem : beaconcrypt_crypto.crypto_kem.mlkem768.KeyPair)
+    (stored : original.state = .InitSent pending prekey oneTime kem) : restored original pending = original := by
+  cases original
+  cases stored
+  rfl
+
+/-- `self` is the Beacon after the early Aborted update and `original` the Beacon before the call; a rejection restores `original`'s keys with the returned pending registration. -/
+noncomputable def afterAuthentication (self original : beaconcrypt_public_wrapper.beacon.Beacon) (owner : Owner source)
     (scalar : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult) :
     M n KemSK source Auxiliary (RustM AdapterPublicFinishBody.Result) :=
   match reply with
   | .fail error => pure (.fail error)
   | .div => pure .div
-  | .ok (.Err control) => pure (.ok (.None, {self with state := .Aborted control}))
+  | .ok (.Err (.Rejected rejected)) => pure (.ok (.None, restored original rejected.pending))
+  | .ok (.Err (.Aborted control)) => pure (.ok (.None, {self with state := .Aborted control}))
   | .ok (.Ok authenticated) => accepted setup wire self owner scalar authenticated
 
 include initial in
@@ -115,7 +133,7 @@ theorem source_active (view : AdapterPublicWrapperState.MaterialView source KemS
       let reply ← simulateQ (RegistrationNativeBeaconFrontend.authentication setup source)
         (RegistrationResponseExecutor.begin pending
           (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input)))
-      afterAuthentication setup wire {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} owner scalar reply) := by
+      afterAuthentication setup wire {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} self owner scalar reply) := by
   let auth := AdapterPublicWrapperChildNative.authentication (RegistrationNativeBeaconFrontend.authentication (n := n) (Auxiliary := Auxiliary) setup source) parseEd verifyEd
   let : ChildOperations (RustT (M n KemSK source Auxiliary)) := AdapterPublicWrapperChildren.children auth
     (AdapterPublicFinishRecordDictionary.recording setup erased) writer
@@ -128,7 +146,9 @@ theorem source_active (view : AdapterPublicWrapperState.MaterialView source KemS
   cases reply with
   | fail error | div => rfl
   | ok outcome => cases outcome with
-    | Err control => rfl
+    | Err failure => cases failure with
+      | Rejected rejected => simp only [AdapterPublicFinishAuthentication.after, afterAuthentication, restored, stored]
+      | Aborted control => rfl
     | Ok authenticated =>
         exact accepted_source setup wire erased auth writer initial view model _ prekey oneTime kem owner scalar keys decap authenticated
 

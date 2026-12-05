@@ -1,9 +1,10 @@
 -- SPDX-License-Identifier: 0BSD
 import BeaconcryptCore.Computational.RegistrationAuthenticationShared
 import BeaconcryptCore.Refinement.RegistrationResponse
+import BeaconcryptCore.AdapterAuthenticationExtraction.Types
 
 /-!
-Executable response authentication uses the actual extracted begin/getter/resume operations. Its request hashes and ML verification use the same concrete callback interpreter as incoming Init authentication and all record hashes. Malformed input and optional hash failure preserve the actual terminal abort result and every reached primitive effect. No key-agreement or record-opening callback is invoked before the mandatory response signature gate.
+Executable response authentication uses the actual extracted begin/getter/resume operations. Its request hashes and ML verification use the same concrete callback interpreter as incoming Init authentication and all record hashes. Malformed input, optional hash failure and a false pinned verification are rejections that return the intact pending registration (`beaconcrypt.auth.ResponseFailure.Rejected`), while a failed AD hash after verification is a terminal abort (`ResponseFailure.Aborted`); every reached primitive effect is preserved. No key-agreement or record-opening callback is invoked before the mandatory response signature gate.
 -/
 
 open OracleComp OracleSpec CoreModels Aeneas
@@ -19,29 +20,40 @@ namespace BeaconcryptCore.Computational.RegistrationResponseExecutor
 open CtxRomAuth
 open BeaconcryptCore.Refinement.RegistrationResponse
 
-abbrev ResponseResult := core.result.Result registration.AuthenticatedResponse pqxdh.BeaconAborted
+/-- The adapter's authentication result: an authenticated response, or a `ResponseFailure` that is either a pre-verification rejection holding the intact pending registration or a post-verification terminal abort. -/
+abbrev ResponseResult := core.result.Result registration.AuthenticatedResponse beaconcrypt.auth.ResponseFailure
 
-def continueResult {Input : Type} (result : RustM (core.result.Result Input pqxdh.BeaconAborted))
+/-- Continue a pre-verification core step; its error is a rejection that keeps the pending registration. -/
+def continueRejected {Input : Type} (result : RustM (core.result.Result Input registration.RejectedResponse))
     (next : Input → OracleComp RegistrationAuthenticationExecutor.Spec (RustM ResponseResult)) :
     OracleComp RegistrationAuthenticationExecutor.Spec (RustM ResponseResult) :=
   match result with
   | .ok (.Ok value) => next value
-  | .ok (.Err aborted) => pure (.ok (.Err aborted))
+  | .ok (.Err rejected) => pure (.ok (.Err (.Rejected rejected)))
   | .fail error => pure (.fail error)
   | .div => pure .div
 
+/-- The post-verification AD-hash continuation keeps its terminal abort, tagged as `ResponseFailure.Aborted`. -/
+def adResult : core.result.Result registration.AuthenticatedResponse pqxdh.BeaconAborted → ResponseResult
+  | .Ok accepted => .Ok accepted
+  | .Err aborted => .Err (.Aborted aborted)
+
+/-- Mapping the AD-hash outcome is pure relabelling of a normal Rust result. -/
+@[simp] theorem adResult_map_ok (outcome : core.result.Result registration.AuthenticatedResponse pqxdh.BeaconAborted) :
+    adResult <$> (ok outcome : RustM _) = ok (adResult outcome) := rfl
+
 def begin (pending : registration.BeaconPending) (packet : core.option.Option registration.ResponsePacket) :
     OracleComp RegistrationAuthenticationExecutor.Spec (RustM ResponseResult) :=
-  continueResult (registration.begin_response_authentication pending packet) fun hashState =>
+  continueRejected (registration.begin_response_authentication pending packet) fun hashState =>
     RegistrationAuthenticationExecutor.continueWith hashState.request fun hashRequest => do
       let digest ← RegistrationAuthenticationExecutor.Spec.query (.hash hashRequest)
-      continueResult (hashState.resume digest) fun verificationState =>
+      continueRejected (hashState.resume digest) fun verificationState =>
         RegistrationAuthenticationExecutor.continueWith verificationState.request fun request => do
           let verified ← RegistrationAuthenticationExecutor.Spec.query (.mldsa request)
-          continueResult (verificationState.resume verified) fun adState =>
+          continueRejected (verificationState.resume verified) fun adState =>
             RegistrationAuthenticationExecutor.continueWith adState.request fun adRequest => do
               let adDigest ← RegistrationAuthenticationExecutor.Spec.query (.hash adRequest)
-              pure (adState.resume adDigest)
+              pure (adResult <$> adState.resume adDigest)
 
 noncomputable def execute {Auxiliary : Type} (crypto : Pqxdh.Crypto) (verify : MldsaTranscriptAuth.Verify)
     (writer : RawCtxMixedShared.Writer)
@@ -104,11 +116,12 @@ theorem ad_accept_exact (stage : registration.BeaconAdHash) (digest : CtxDigest)
       .ok (.Ok (acceptedResponse stage.pending stage.packet digest)) := by
   simp only [registration.BeaconAdHash.resume, completedBinding_run, bind_tc_ok, acceptedResponse]
 
+/-- A missing (undecodable) response packet is rejected at admission with no primitive call, handing back the unchanged pending registration. -/
 theorem begin_malformed (pending : registration.BeaconPending) :
-    begin pending .None = pure (.ok (.Err (abortedState pending))) := by
+    begin pending .None = pure (.ok (.Err (.Rejected (rejectedResponse pending)))) := by
   rfl
 
-/-- Source order: response transcript hash, pinned signature verification, then the exact AD hash. False verification makes no AD request. -/
+/-- Source order: response transcript hash, pinned signature verification, then the exact AD hash. A false verification makes no AD request and is a rejection that keeps the unchanged pending registration. -/
 theorem execute_some {Auxiliary : Type} (crypto : Pqxdh.Crypto) (verify : MldsaTranscriptAuth.Verify)
     (writer : RawCtxMixedShared.Writer)
     (kdf : QueryImpl RawCtxSharedPrimitive.KdfSpec
@@ -120,10 +133,10 @@ theorem execute_some {Auxiliary : Type} (crypto : Pqxdh.Crypto) (verify : MldsaT
       if verification verify pending packet hashed.1 then
         let ad ← (ctxRandomOracle ((), adPayload pending packet)).run hashed.2
         pure (.ok (.Ok (acceptedResponse pending packet ad.1)), (state.1, ad.2))
-      else pure (.ok (.Err (abortedState pending)), (state.1, hashed.2))) := by
+      else pure (.ok (.Err (.Rejected (rejectedResponse pending))), (state.1, hashed.2))) := by
   obtain ⟨hashState, started, samePending, samePacket, parts, requested, bytes⟩ :=
     begin_response_some_exact pending packet
-  simp only [execute, begin, started, continueResult, RegistrationAuthenticationExecutor.continueWith,
+  simp only [execute, begin, started, continueRejected, RegistrationAuthenticationExecutor.continueWith,
     requested, simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
   rw [RegistrationAuthenticationShared.hash_exact, bind_map_left, bytes]
   refine bind_congr (fun ⟨digest, cache⟩ => ?_)
@@ -148,7 +161,7 @@ theorem execute_some {Auxiliary : Type} (crypto : Pqxdh.Crypto) (verify : MldsaT
     simpa only [adPayload, verificationPending, verificationPacket] using adInput
   by_cases verified : verification verify pending packet digest = true
   · simp only [verified, ite_true] at gate ⊢
-    simp only [gate, continueResult, RegistrationAuthenticationExecutor.continueWith,
+    simp only [gate, continueRejected, RegistrationAuthenticationExecutor.continueWith,
       simulateQ_bind, simulateQ_spec_query, StateT.run_bind]
     obtain ⟨adRequest, adRequested, adBytes⟩ := response_ad_hash_request_exact adState
     simp only [adRequested, RegistrationAuthenticationExecutor.continueWith,
@@ -156,10 +169,10 @@ theorem execute_some {Auxiliary : Type} (crypto : Pqxdh.Crypto) (verify : MldsaT
     rw [RegistrationAuthenticationShared.hash_exact, bind_map_left, adBytes, adAddress]
     refine bind_congr (fun ⟨adDigest, adCache⟩ => ?_)
     simp only [simulateQ_pure, StateT.run_pure, ad_accept_exact,
-      retainedPending, retainedPacket]
+      retainedPending, retainedPacket, adResult_map_ok, adResult]
   · have declined : verification verify pending packet digest = false := Bool.eq_false_iff.mpr verified
     simp only [declined, Bool.false_eq_true, ite_false] at gate ⊢
-    simp only [gate, continueResult, simulateQ_pure, StateT.run_pure,
+    simp only [gate, continueRejected, simulateQ_pure, StateT.run_pure,
       verificationPending]
 
 /-- The accepted response is completed by an actual second hash, while the signature transcript receipt remains in the extended shared cache. -/

@@ -234,6 +234,12 @@ theorem kk_rejected (owner : Owner mlSource) (reply : α) :
       RegistrationNativeBeaconFrontend.M n KemSK mlSource Auxiliary α) :=
   kk_bind _ _ (kk_abort owner) (fun _ => kk_pure _)
 
+/-- The pre-verification rejection write-back (c5ed42a8) only changes the selected owner's phase, so it keeps every KEM row. -/
+theorem kk_restored (index : Nat) (owner : Owner mlSource) (reply : α) :
+    KemKeeps (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored index owner reply :
+      RegistrationNativeBeaconFrontend.M n KemSK mlSource Auxiliary α) :=
+  kk_bind _ _ (kk_phase index _) (fun _ => kk_pure _)
+
 theorem kk_record_read (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (query : RegistrationRawReceiveBridge.Spec.Domain) :
     KemKeeps (RegistrationBeaconChargedNative.read (n := n) (source := mlSource) (Auxiliary := Auxiliary) setup wire query) := by
@@ -369,6 +375,10 @@ theorem birth_prepare_tail (setup : PqxdhServerAuthExperiment.Setup base KemSK) 
           | (simp only [StateT.run_map, support_map] at mem
              obtain ⟨z, called, rfl⟩ := mem
              have second := birth_run_frontend _ _ _ (by apply kk_rejected) _ z called
+             exact ⟨second.1.trans first.1, second.2.trans first.2⟩)
+          | (simp only [StateT.run_map, support_map] at mem
+             obtain ⟨z, called, rfl⟩ := mem
+             have second := birth_run_frontend _ _ _ (by apply kk_restored) _ z called
              exact ⟨second.1.trans first.1, second.2.trans first.2⟩)
     all_goals
       simp only [StateT.run_pure, mem_support_pure_iff] at mem

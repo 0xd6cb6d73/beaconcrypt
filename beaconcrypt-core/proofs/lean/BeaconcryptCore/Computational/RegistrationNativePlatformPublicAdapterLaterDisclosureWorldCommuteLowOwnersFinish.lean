@@ -81,16 +81,25 @@ theorem finish_frontend_indices (slot : Option (PqxdhRecordLiftInterface.Slot n)
       (finish_route_frozen slot) _ (finish_restrict_frozen _ (quiet _ _)
         (kept before.beacons (RegistrationWorldAgreementCompiler.erase before.world)).2)
 
-/-- Every failure or authenticated result of the actual prefix choice preserves owner indices. -/
-theorem finish_choice_indices (owner : Owner mlSource) (oneTime : PqxdhJointGapDh.ScalarBytes)
+/-- The pre-verification rejection write-back (c5ed42a8) only changes the selected owner's phase, so it retains source owner indices. -/
+private theorem front_restored (index : Nat) (owner : Owner mlSource) (reply : α) :
+    FrontKeeps (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored index owner reply :
+      RegistrationNativeBeaconFrontend.M n KemSK mlSource RegistrationServerRoleBackend.State α) :=
+  front_bind _ _ (front_phase index _) (fun _ => front_pure _)
+
+/-- Every failure, pre-verification rejection or authenticated result of the actual prefix choice preserves owner indices. -/
+theorem finish_choice_indices (index : Nat) (owner : Owner mlSource) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) :
     Keeps finishTailKey (RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail
-      (n := n) (KemSK := KemSK) (P := P) owner oneTime reply) := by
+      (n := n) (KemSK := KemSK) (P := P) index owner oneTime reply) := by
   cases reply with
   | fail error | div => exact keeps_map _ _ _ (finish_frontend_indices none _ _ (front_rejected owner _))
   | ok result =>
     cases result with
-    | Err error => exact keeps_map _ _ _ (finish_frontend_indices none _ _ (front_rejected owner _))
+    | Err error =>
+      cases error with
+      | Rejected _ => exact keeps_map _ _ _ (finish_frontend_indices none _ _ (front_restored index owner _))
+      | Aborted _ => exact keeps_map _ _ _ (finish_frontend_indices none _ _ (front_rejected owner _))
     | Ok authenticated => exact keeps_pure _ _
 
 /-- The real moved-InitSent prefix and mandatory authentication preserve owner indices. -/
@@ -101,7 +110,7 @@ theorem finish_active_indices (setup : PqxdhServerAuthExperiment.Setup base KemS
       (n := n) (mlSource := mlSource) (P := P) setup index owner oneTime pending aborted packet) := by
   unfold RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.activeTail
   exact keeps_bind _ _ _ (finish_frontend_indices none _ _ (front_prepare setup index pending aborted packet))
-    (finish_choice_indices owner oneTime)
+    (finish_choice_indices index owner oneTime)
 
 private theorem finish_get_indices : Keeps finishTailKey (get : StateT (Tail n mlSource KemSK P) (Env n) _) := by
   intro before

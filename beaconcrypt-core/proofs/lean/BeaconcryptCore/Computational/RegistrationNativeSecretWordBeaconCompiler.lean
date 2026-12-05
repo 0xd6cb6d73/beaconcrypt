@@ -3,7 +3,7 @@ import BeaconcryptCore.Computational.RegistrationNativeSecretWordBeaconRoot
 import BeaconcryptCore.Computational.RegistrationNativeSecretWordServerSource
 import BeaconcryptCore.Computational.RegistrationNativeSecretWordBeaconMaterial
 
-/-! The executable arbitrary-pin Beacon compiler retains the actual terminal lifecycle and mandatory response authentication. Its indexed decapsulation returns an opaque word; all public metadata, DH operands and chronological environment effects remain the original native data. No candidate shared-secret value is an argument to this compiler. -/
+/-! The executable arbitrary-pin Beacon compiler retains the actual terminal lifecycle and mandatory response authentication. Its indexed decapsulation returns an opaque word; all public metadata, DH operands and chronological environment effects remain the original native data. No candidate shared-secret value is an argument to this compiler. A response rejected before the pinned signature verifies restores the pending phase without a World call (upstream c5ed42a8). -/
 open OracleComp OracleSpec CoreModels Aeneas
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core
@@ -73,7 +73,8 @@ noncomputable def agreement (setup : Setup base KemSK) {source : RegistrationNat
   | some pending => StateT.lift (simulateQ prepare (RegistrationNativeSecretWordBeaconRoot.client authenticated pending))
 
 noncomputable def finishPreparation (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Source)
-    (packet : Option registration.ResponsePacket) : StateT (SelectedOwner source) (M n KemSK Auxiliary) (RustM (Option BeaconReady)) := do
+    (packet : Option registration.ResponsePacket) :
+    StateT (SelectedOwner source) (M n KemSK Auxiliary) (RustM (RegistrationBeaconReferenceCompiler.Preparation BeaconReady)) := do
   let owner ← get
   match owner.phase with
   | .initSent pending oneTime =>
@@ -88,9 +89,12 @@ noncomputable def finishPreparation (setup : Setup base KemSK) (source : Registr
           match accepted with
           | .fail error => pure (.fail error)
           | .div => pure .div
-          | .ok (.Err _) => pure (.ok none)
-          | .ok (.Ok authenticated) => StateT.lift (agreement setup owner oneTime authenticated)
-  | _ => pure (.ok none)
+          | .ok (.Err (.Rejected _)) =>
+              modify (fun current => { current with phase := .initSent pending oneTime }) *> pure (.ok .rejected)
+          | .ok (.Err (.Aborted _)) => pure (.ok (.finished none))
+          | .ok (.Ok authenticated) =>
+              RegistrationBeaconReferenceCompiler.Preparation.ofResult <$> StateT.lift (agreement setup owner oneTime authenticated)
+  | _ => pure (.ok (.finished none))
 
 
 noncomputable def complete (hkdf : PqxdhJointKdfGame.FixedHkdfSha512NoSaltSource)
@@ -117,8 +121,9 @@ noncomputable def finish (setup : Setup base KemSK) (source : RegistrationNative
           match prepared with
           | .fail error => abort owner *> pure (.fail error)
           | .div => abort owner *> pure .div
-          | .ok none => abort owner *> pure (.ok none)
-          | .ok (some ready) => complete setup.source owner ready
+          | .ok .rejected => pure (.ok none)
+          | .ok (.finished none) => abort owner *> pure (.ok none)
+          | .ok (.finished (some ready)) => complete setup.source owner ready
   | _ => pure (.ok none)
 
 end BeaconcryptCore.Computational.RegistrationNativeSecretWordBeaconCompiler

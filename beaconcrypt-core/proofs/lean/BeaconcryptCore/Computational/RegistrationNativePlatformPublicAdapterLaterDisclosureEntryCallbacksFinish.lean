@@ -52,8 +52,8 @@ noncomputable def runFrontend {Value : Type} (work : Frontend n KemSK mlSource V
     (simulateQ worldTail (RegistrationNativePlatformPublicAdapterArchivalWordWorldOnly.restrict
       ((work.run before.beacons).run (RegistrationWorldAgreementCompiler.erase before.world)) (quiet _ _))).run before
 
-/-- Tail form of the source authentication choice: every failed, diverged or rejected response executes the literal abort and finishes; an authenticated response yields the agreement instruction. -/
-noncomputable def choiceTail (owner : Owner mlSource) (oneTime : PqxdhJointGapDh.ScalarBytes)
+/-- Tail form of the source authentication choice: every failed, diverged or post-verification aborted response executes the literal abort and finishes, a pre-verification rejection (c5ed42a8) writes back the stored pending phase and finishes; an authenticated response yields the agreement instruction. -/
+noncomputable def choiceTail (index : Nat) (owner : Owner mlSource) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) :
     StateT (Tail n mlSource KemSK P) ProbComp (Prepared mlSource) :=
   match reply with
@@ -63,7 +63,10 @@ noncomputable def choiceTail (owner : Owner mlSource) (oneTime : PqxdhJointGapDh
   | .div => Prepared.finished <$>
       runFrontend (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected owner (.div : RustM (Option Pqxdh.Bytes)))
         (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _)
-  | .ok (.Err _) => Prepared.finished <$>
+  | .ok (.Err (.Rejected _)) => Prepared.finished <$>
+      runFrontend (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored index owner (.ok none : RustM (Option Pqxdh.Bytes)))
+        (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner _)
+  | .ok (.Err (.Aborted _)) => Prepared.finished <$>
       runFrontend (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected owner (.ok none : RustM (Option Pqxdh.Bytes)))
         (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _)
   | .ok (.Ok authenticated) => pure (.authenticated owner oneTime authenticated)
@@ -75,7 +78,7 @@ noncomputable def activeTail (setup : PqxdhServerAuthExperiment.Setup base KemSK
     StateT (Tail n mlSource KemSK P) ProbComp (Prepared mlSource) := do
   let reply ← runFrontend (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.prepare setup index pending aborted packet)
     (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.prefix_quiet setup index pending aborted packet)
-  choiceTail owner oneTime reply
+  choiceTail index owner oneTime reply
 
 /-- Tail form of the actual Finish prefix `RootReferenceBeaconPreparation.prepare`: owner lookup, InitSent phase check and the active prefix. -/
 noncomputable def prepareTail (setup : PqxdhServerAuthExperiment.Setup base KemSK)

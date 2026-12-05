@@ -138,7 +138,9 @@ private theorem choice_quiet (setup : PqxdhServerAuthExperiment.Setup base KemSK
   | fail error | div => exact world_quiet _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _)
   | ok response =>
     cases response with
-    | Err previous => exact world_quiet _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _)
+    | Err previous => cases previous with
+      | Rejected _ => exact world_quiet _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner _)
+      | Aborted _ => exact world_quiet _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _)
     | Ok authenticated => exact afterAuthentication_quiet setup wire index owner oneTime authenticated
 
 /-- Complete actual corrected Finish is getter-free even for missing owners, terminal phases, moved InitSent errors, failed authentication and failed installation. -/

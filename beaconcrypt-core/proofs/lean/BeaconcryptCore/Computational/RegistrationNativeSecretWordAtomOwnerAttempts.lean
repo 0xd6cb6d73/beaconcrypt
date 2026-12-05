@@ -42,7 +42,7 @@ private theorem beacon_run (work : RegistrationNativeSecretWordOwners.M n KemSK 
 attribute [local irreducible] RegistrationNativeSecretWordFrontend.handler
   RegistrationNativeSecretWordServerCompiler.accept RegistrationNativeSecretWordServerCompiler.build
 
-private theorem trace_cost (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (before : State n KemSK source)
+private theorem trace_bound (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (before : State n KemSK source)
     (aligned : Holds (drop before)) (result : RegistrationNativeRawAdapter.TypedSpec.Range query × State n KemSK source)
     (supported : result ∈ support ((typed query).run before)) :
     count .beacon result.2.2.1 ≤ count .beacon before.2.1 + cost selected query before.1 := by
@@ -66,13 +66,46 @@ private theorem trace_cost (query : RegistrationNativeRawAdapter.TypedSpec.Domai
         simp only [simulateQ_map, StateT.run_map, Functor.map_map, support_map] at supported
         obtain ⟨reached, called, equal⟩ := supported
         cases equal
-        exact RegistrationNativeSecretWordAtomOwnerCount.owners setup wire route sign input inside selected pairs publicKey challenge outer
-          before.1 index packet before.2 reached aligned called
+        exact (RegistrationNativeSecretWordAtomOwnerCount.owners setup wire route sign input inside selected pairs publicKey challenge outer
+          before.1 index packet before.2 reached aligned called).1
     | _ =>
         exact RegistrationNativeSecretWordAtomInstallTrace.free .beacon _
           (RegistrationNativeSecretWordAtomServerFrontend.other_free .beacon setup checks wire sign selected selectedAccept publicPrekey
             _ (by simp only [RegistrationNativeRawAdapter.kind]; exact ⟨by decide, by decide⟩) before.1)
           before.2.1 ((result.1, result.2.1), result.2.2.1) actual
+
+/-- A step that changes the Beacon atom count is a charged selected Finish that leaves the selected owner position terminal (c5ed42a8). -/
+private theorem trace_cost (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (before : State n KemSK source)
+    (aligned : Holds (drop before)) (result : RegistrationNativeRawAdapter.TypedSpec.Range query × State n KemSK source)
+    (supported : result ∈ support ((typed query).run before)) :
+    count .beacon result.2.2.1 ≤ count .beacon before.2.1 + cost selected query before.1 ∧
+    (count .beacon result.2.2.1 ≤ count .beacon before.2.1 ∨
+      RegistrationNativeSecretWordLifecycleOwnerPhase.Done selected result.2.1.beacons) := by
+  have bound := trace_bound setup checks wire route sign input inside selected pairs publicKey challenge outer selectedAccept publicPrekey
+    query before aligned result supported
+  refine ⟨bound, ?_⟩
+  by_cases same : count .beacon result.2.2.1 ≤ count .beacon before.2.1
+  · exact .inl same
+  · have small : cost selected query before.1 ≤ 1 := by
+      cases query with
+      | inl coin => exact Nat.zero_le _
+      | inr query =>
+          cases query <;> simp only [cost]
+          all_goals repeat first | omega | split
+    have charged : cost selected query before.1 = 1 := by omega
+    obtain ⟨packet, owner, pending, oneTime, aborted, selectedEq, found, sent, moved⟩ :=
+      RegistrationNativeSecretWordOwnerCredit.spent selected query before.1 charged
+    subst query
+    rw [RegistrationNativeSecretWordAtomTracedSource.typed, QueryImpl.flattenStateT_mapStateTBase_apply_run] at supported
+    simp only [RegistrationNativeSecretWordFrontend.handler] at supported
+    rw [beacon_run] at supported
+    simp only [simulateQ_map, StateT.run_map, Functor.map_map, support_map] at supported
+    obtain ⟨reached, called, equal⟩ := supported
+    cases equal
+    rcases (RegistrationNativeSecretWordAtomOwnerCount.owners setup wire route sign input inside selected pairs publicKey challenge outer
+        before.1 selected packet before.2 reached aligned called).2 with kept | done
+    · exact (same kept).elim
+    · exact .inr done
 
 /-- Every actual traced typed callback preserves the derived roster alignment and spends the same terminal owner credit for its atom attempts. -/
 theorem query_credit (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (before : State n KemSK source)
@@ -101,7 +134,20 @@ theorem query_credit (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (be
     query before aligned result supported
   refine ⟨keeps, ?_⟩
   dsimp only at consumed
-  omega
+  obtain ⟨attemptsBound, attemptsChange⟩ := attempts
+  rcases consumed with paid | ⟨charged, same⟩
+  · omega
+  · have sameCredit : credit selected result.2.1 = credit selected before.1 := by
+      simp only [credit, same]
+    rcases attemptsChange with kept | done
+    · omega
+    · exfalso
+      obtain ⟨packet, owner, pending, oneTime, aborted, _selected, found, sent, _moved⟩ :=
+        RegistrationNativeSecretWordOwnerCredit.spent selected query before.1 charged
+      obtain ⟨other, otherAt, terminal⟩ := done
+      rw [same, found] at otherAt
+      cases otherAt
+      simp only [sent, RegistrationNativeSecretWordLifecycleOwnerPhase.Terminal] at terminal
 
 /-- Every actual adaptive typed prefix preserves physical handle alignment while conserving the selected owner's chronological atom-attempt credit. -/
 theorem program_credit (work : OracleComp RegistrationNativeRawAdapter.TypedSpec Value) (before : State n KemSK source)

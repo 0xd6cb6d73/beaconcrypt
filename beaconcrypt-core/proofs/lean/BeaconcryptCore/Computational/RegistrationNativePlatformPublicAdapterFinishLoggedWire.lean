@@ -94,7 +94,7 @@ theorem after (self :beaconcrypt_public_wrapper.beacon.Beacon)
   cases reply with
   | fail error | div=>rfl
   | ok result=>cases result with
-    | Err control=>rfl
+    | Err control=>cases control <;>rfl
     | Ok authenticated=>exact accepted setup left right trusted note view model self prekey oneTime kem authenticated
 
 theorem program (self :beaconcrypt_public_wrapper.beacon.Beacon) (input :Slice U8) :

@@ -129,7 +129,7 @@ theorem cut (before:RegistrationNativePlatformExtractedSdkPublic.State AuditPriv
   rw [nativeEq]
   change RegistrationNativeWorldCache.cache reached.1.1.2≤RegistrationNativeWorldCache.cache
     (RegistrationNativePlatformExtractedSdkFinish.nativeProjection index owner pending before.1.1.1.beacons reached.1.1).2
-  rw [show reached.1.1=((.ok (some completed),reached.1.1.1.2),reached.1.1.2) from Prod.ext (Prod.ext completedEq rfl) rfl]
+  rw [show reached.1.1=((.ok (.finished (some completed)),reached.1.1.1.2),reached.1.1.2) from Prod.ext (Prod.ext completedEq rfl) rfl]
   exact le_refl _
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterFinishGivenSourceCut

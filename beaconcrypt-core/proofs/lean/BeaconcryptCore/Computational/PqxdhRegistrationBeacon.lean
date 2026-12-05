@@ -2,7 +2,7 @@ import BeaconcryptCore.Computational.PqxdhServerAuthNative
 import BeaconcryptCore.Computational.RawCtxOwnerProvenance
 import BeaconcryptCore.Computational.PqxdhBeaconPhase2Bounds
 
-/-! This generic post-hash operational boundary retains an explicit completed binding; current registration hash admission is supplied by the actual Registration phase receipts. Concrete Beacon initial-response admission uses the existing complete native owner. The abstraction retains the full callback state and executes preparation, root processing and raw opening before inspecting the actual sequence-one and binding result. It does not infer protocol origin from successful opening or equal bytes. -/
+/-! This generic post-hash operational boundary retains an explicit completed binding. Since the registration-retry change it covers only attempts that passed the pre-verification checks (decoding, transcript hash and the pinned Server signature): the Rust rejects every earlier failure and keeps the pending registration (`PqxdhRegistrationScheduleAttempt.ownerAttempt`, `PqxdhServerAuthAttempt.attemptOracle`), so `attempt_inactive`, `no_retry` and `active_failure` below speak about verified attempts, where every failure still aborts; current registration hash admission is supplied by the actual Registration phase receipts. Concrete Beacon initial-response admission uses the existing complete native owner. The abstraction retains the full callback state and executes preparation, root processing and raw opening before inspecting the actual sequence-one and binding result. It does not infer protocol origin from successful opening or equal bytes. -/
 open OracleComp OracleSpec CoreModels Aeneas
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core
@@ -29,7 +29,7 @@ theorem finish_inactive (control : pqxdh.BeaconInitSent) (state : State I D K)
     (staged : Option Staged) : Inactive (finish control state staged).2 := by
   exact PqxdhServerAuthExperiment.finish_phase control state staged
 
-/-- Every supported active attempt consumes its private owner after the complete original callback run, retaining the actual optional reply and interpreter poststate. -/
+/-- Every supported active attempt that reaches this post-verification owner (an attempt that passed the pre-verification checks) consumes its private owner after the complete original callback run, retaining the actual optional reply and interpreter poststate. Attempts rejected before verification never reach it and keep the owner pending. -/
 theorem attempt_inactive (handler : QueryImpl (FullSpec I D K X Response) (StateT A ProbComp))
     (decode : RawCtxReceive.FrameDecoder) (raw : Bytes) (state : State I D K)
     (control : pqxdh.BeaconInitSent) (prekey oneTime : D) (kem : K)
@@ -51,7 +51,7 @@ theorem attempt_inactive (handler : QueryImpl (FullSpec I D K X Response) (State
       have equal := eq_of_mem_support_pure _ supported
       simpa only [equal] using finish_inactive control state staged
 
-/-- After any actual active attempt, every later raw response is rejected before any callback, with the complete reached owner retained. -/
+/-- After any actual active attempt that reached this post-verification owner, every later raw response is rejected before any callback, with the complete reached owner retained. Rejected attempts before verification do not reach this owner, so the Rust's retry of unverified responses is outside this statement. -/
 theorem no_retry (handler : QueryImpl (FullSpec I D K X Response) (StateT A ProbComp))
     (decode : RawCtxReceive.FrameDecoder) (raw later : Bytes) (state : State I D K)
     (control : pqxdh.BeaconInitSent) (prekey oneTime : D) (kem : K)
@@ -62,7 +62,7 @@ theorem no_retry (handler : QueryImpl (FullSpec I D K X Response) (StateT A Prob
   exact inactive_owner (completedBinding := completedBinding) decode later result.1.2
     (attempt_inactive (completedBinding := completedBinding) handler decode raw state control prekey oneTime kem active auxiliary result supported)
 
-/-- Every failed InitSent attempt installs the exact terminal source abort state; earlier callback effects remain in the actual final interpreter state. -/
+/-- Every failed InitSent attempt that reached this post-verification owner installs the exact terminal source abort state; earlier callback effects remain in the actual final interpreter state. Failures before verification are rejections that keep the owner pending and are not attempts of this owner. -/
 theorem active_failure (handler : QueryImpl (FullSpec I D K X Response) (StateT A ProbComp))
     (decode : RawCtxReceive.FrameDecoder) (raw : Bytes) (state next : State I D K)
     (control : pqxdh.BeaconInitSent) (prekey oneTime : D) (kem : K)

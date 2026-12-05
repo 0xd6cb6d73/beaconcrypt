@@ -2,6 +2,7 @@ import BeaconcryptCore.Computational.RawCtxSourceSendPath
 import BeaconcryptCore.Refinement.RatchetCachedPreparation
 import BeaconcryptCore.Refinement.RatchetCachedPublication
 import BeaconcryptCore.Refinement.RatchetFuturePublication
+import BeaconcryptCore.Computational.RawCtxEvictionWindow
 
 /-!
 The original receive machine preserves the sender's chain and sequence under arbitrary stateful callback replies. The property is derived from the actual cached preparation, future validation and publication code, including failed openings and malformed original kernels. It does not assume a fixed KDF function, successful authentication or a supplied callback preservation law.
@@ -28,8 +29,10 @@ private theorem valid_send (entry : ConcreteRatchetKernel)
     (valid : pending_receive_is_valid entry.refined pending target = ok true) :
     pending.committed_control.send_sequence = entry.refined.control.send_sequence := by
   by_contra different
-  simp [pending_receive_is_valid, RatchetState.impl.receive_sequence,
-    RatchetState.impl.send_sequence, RatchetState.receive_cache_len, different] at valid
+  obtain ⟨found, foundEq⟩ := evict_oldest_receive_keys_ok entry.refined.control pending.evicted
+  cases found <;>
+    simp [pending_receive_is_valid, RatchetState.impl.receive_sequence,
+      RatchetState.impl.send_sequence, RatchetState.receive_cache_len, different, foundEq] at valid
 
 private theorem control_send (state : RatchetState) (target : Std.U64) (slot : Std.U8)
     (result : ReceiveFinishWithRemoval)
@@ -73,7 +76,8 @@ theorem resume_good (pending : ReceiveKdf Context) (response : RatchetKdfRespons
         obtain ⟨valid, validEq⟩ := pending_receive_is_valid_ok pending.entry.refined
           { committed_control := advanced.state, final_receive_chain := stepped.chain,
             staged_slots := pending.staged_slots, target_sequence := sequence,
-            target_material := stepped.material, first_slot := pending.first_slot, skipped := pending.skipped }
+            target_material := stepped.material, first_slot := pending.first_slot, skipped := pending.skipped,
+            evicted := pending.evicted }
           pending.target
         simp only [steppedEq, validEq, bind_tc_ok] at actual
         split at actual
@@ -133,13 +137,21 @@ theorem begin_good (entry : ConcreteRatchetKernel) (target : Std.U64) (context :
           have facts := prepare_cached_receive_success_inv entry.refined sequence prepared preparedEq
           exact control_send entry.refined.control sequence prepared.target_slot _ facts.finish
     · obtain ⟨skipped, skippedEq, _⟩ := uscalar_sub_eq_ok plan.derivations 1#u64 (by scalar_tac)
-      obtain ⟨empty, emptyEq⟩ := refined_receive_slots_are_empty_ok entry.refined
-        entry.refined.control.receive_cache.len (UScalar.cast UScalarTy.U8 skipped)
-      cases empty <;> by_cases gap : skipped > RATCHET_MAX_GAP <;>
-        simp only [skippedEq, lift, RatchetState.receive_cache_len, emptyEq, gap,
-          RatchetChain.as_bytes, SymmetricRatchetKdfRequest.new, empty_material_slots,
-          bind_tc_ok, Bool.false_eq_true, ite_false, ite_true] at actual
-      all_goals cases RustM.ok.inj actual; trivial
+      simp only [skippedEq, bind_tc_ok, lift, capacity_eq_ok] at actual
+      split_ifs at actual
+      · cases RustM.ok.inj actual; trivial
+      · cases RustM.ok.inj actual; trivial
+      · obtain ⟨found, foundEq⟩ := evict_oldest_receive_keys_ok entry.refined.control
+          (UScalar.cast UScalarTy.U8 plan.evictions)
+        simp only [foundEq, bind_tc_ok] at actual
+        cases found with
+        | none => cases RustM.ok.inj actual; trivial
+        | some eviction =>
+          obtain ⟨vacant, vacantEq⟩ := future_receive_destinations_are_vacant_ok entry.refined eviction.kept
+            (UScalar.cast UScalarTy.U8 skipped)
+          cases vacant <;> simp only [vacantEq, bind_tc_ok, RatchetChain.as_bytes, SymmetricRatchetKdfRequest.new,
+            empty_material_slots, Bool.false_eq_true, ite_false, ite_true] at actual <;>
+            (cases RustM.ok.inj actual; trivial)
 
 private theorem cached_fields (entry : ConcreteRatchetKernel) (prepared : PreparedCachedReceive)
     (same : prepared.committed_control.send_sequence = entry.refined.control.send_sequence)
@@ -167,9 +179,48 @@ private theorem future_fields (entry : ConcreteRatchetKernel) (prepared : Pendin
     (published : publish_future_receive entry.refined prepared = ok result) :
     result.send_chain = entry.refined.send_chain ∧ result.control.send_sequence = entry.refined.control.send_sequence := by
   by_cases bound : prepared.first_slot.val + prepared.skipped.val ≤ 50
-  · obtain ⟨actual, actualEq, controlEq, chainEq, _⟩ := publish_future_receive_exact entry.refined prepared bound
-    cases RustM.ok.inj (actualEq.symm.trans published)
-    exact ⟨chainEq, controlEq ▸ same⟩
+  · by_cases zero : prepared.evicted.val = 0
+    · obtain ⟨actual, actualEq, controlEq, chainEq, _⟩ :=
+        publish_future_receive_exact entry.refined prepared bound zero
+      cases RustM.ok.inj (actualEq.symm.trans published)
+      exact ⟨chainEq, controlEq ▸ same⟩
+    · obtain ⟨available, availableEq, availableVal⟩ := uscalar_sub_eq_ok
+        (UScalar.cast UScalarTy.Usize 50#u64) (UScalar.cast UScalarTy.Usize prepared.first_slot) (by scalar_tac)
+      obtain ⟨found, foundEq⟩ := evict_oldest_receive_keys_ok entry.refined.control prepared.evicted
+      have rollback : publish_future_receive entry.refined prepared = ok entry.refined →
+          result.send_chain = entry.refined.send_chain ∧
+            result.control.send_sequence = entry.refined.control.send_sequence := by
+        intro rolled
+        cases RustM.ok.inj (published.symm.trans rolled)
+        exact ⟨rfl, rfl⟩
+      cases found with
+      | none =>
+        apply rollback
+        simp only [publish_future_receive, lift, capacity_eq_ok, bind_tc_ok,
+          ite_eq_right (by scalar_tac : ¬UScalar.cast UScalarTy.Usize prepared.first_slot >
+            UScalar.cast UScalarTy.Usize 50#u64), availableEq,
+          ite_eq_right (by scalar_tac : ¬UScalar.cast UScalarTy.Usize prepared.skipped > available),
+          ite_eq_left (by scalar_tac : prepared.evicted > 0#u8), foundEq]
+      | some eviction =>
+        by_cases kept : prepared.first_slot = eviction.kept
+        · have bounded : entry.refined.control.Wf := by
+            by_contra large
+            rw [evict_oldest_receive_keys_of_over_capacity _ _
+              (by simpa only [RatchetState.Wf, SequenceCache.Wf, not_le] using large)] at foundEq
+            cases foundEq
+          obtain ⟨-, -, -, -, -, sources, distinct⟩ :=
+            RawCtxEvictionWindow.evict_sublist _ _ eviction bounded foundEq
+          obtain ⟨actual, actualEq, controlEq, chainEq, _⟩ := publish_future_receive_evicting_exact
+            entry.refined prepared eviction bound (by omega) foundEq kept sources distinct
+          cases RustM.ok.inj (actualEq.symm.trans published)
+          exact ⟨chainEq, controlEq ▸ same⟩
+        · apply rollback
+          simp only [publish_future_receive, lift, capacity_eq_ok, bind_tc_ok,
+            ite_eq_right (by scalar_tac : ¬UScalar.cast UScalarTy.Usize prepared.first_slot >
+              UScalar.cast UScalarTy.Usize 50#u64), availableEq,
+            ite_eq_right (by scalar_tac : ¬UScalar.cast UScalarTy.Usize prepared.skipped > available),
+            ite_eq_left (by scalar_tac : prepared.evicted > 0#u8), foundEq,
+            ite_eq_right (fun same : eviction.kept = prepared.first_slot => kept same.symm)]
   · simp only [publish_future_receive, lift, capacity_eq_ok, bind_tc_ok] at published
     by_cases firstBound : 50 < prepared.first_slot.val
     · rw [ite_eq_left (by scalar_tac)] at published

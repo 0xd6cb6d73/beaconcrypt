@@ -118,12 +118,13 @@ theorem accepted_projection (owner :Owner mlSource) (scalar :PqxdhJointGapDh.Sca
   · exact agreement_projection setup wire note
 
 noncomputable def afterAuthentication (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes)
-    (reply :RustM RegistrationResponseExecutor.ResponseResult) :M n KemSK Log (RustM (Option registration.CompletedBeacon)):=
+    (reply :RustM RegistrationResponseExecutor.ResponseResult) :M n KemSK Log (RustM RegistrationNativeFinishFactor.Ending):=
   match reply with
   | .fail error=>pure (.fail error)
   | .div=>pure .div
-  | .ok (.Err _)=>pure (.ok none)
-  | .ok (.Ok authenticated)=>accepted setup wire note owner scalar authenticated
+  | .ok (.Err (.Rejected _))=>pure (.ok .rejected)
+  | .ok (.Err (.Aborted _))=>pure (.ok (.finished none))
+  | .ok (.Ok authenticated)=>RegistrationNativeFinishFactor.Ending.ofResult <$> accepted setup wire note owner scalar authenticated
 
 theorem authentication_projection (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes)
     (reply :RustM RegistrationResponseExecutor.ResponseResult) (before :EnvState Auxiliary×List Log) :
@@ -132,11 +133,11 @@ theorem authentication_projection (owner :Owner mlSource) (scalar :PqxdhJointGap
   cases reply with
   | fail error | div=>exact pure_projection _ before
   | ok result=>cases result with
-    | Err control=>exact pure_projection _ before
-    | Ok authenticated=>exact accepted_projection setup wire note owner scalar authenticated before
+    | Err control=>cases control <;>exact pure_projection _ before
+    | Ok authenticated=>exact map_projection _ _ _ (accepted_projection setup wire note owner scalar authenticated) before
 
 noncomputable def body (pending :registration.BeaconPending) (packet :core.option.Option registration.ResponsePacket)
-    (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes) :M n KemSK Log (RustM (Option registration.CompletedBeacon)) :=do
+    (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes) :M n KemSK Log (RustM RegistrationNativeFinishFactor.Ending) :=do
   let reply←StateT.lift (simulateQ (AdapterPublicFinishFreeTree.authentication (source:=mlSource) setup)
     (RegistrationResponseExecutor.begin pending packet))
   afterAuthentication setup wire note owner scalar reply

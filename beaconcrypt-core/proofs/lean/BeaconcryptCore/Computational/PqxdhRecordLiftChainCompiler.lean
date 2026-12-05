@@ -226,14 +226,13 @@ theorem finish_references (table : Table Slot)
           simpa only [KernelAvailable, send, recv] using refs.1.1
       | PreparedReceiveFutureCase future =>
           rw [shape] at prepared
-          obtain ⟨_, first, _, _, capacity, cached⟩ := prepared
-          have length := congrArg List.length cached
-          simp only [control.cacheSeqs_length, List.length_append, List.length_map, List.length_range] at length
+          obtain ⟨_, evicts, _, _, capacity, _, filled⟩ := prepared
           have bounded : future.first_slot.val + future.skipped.val ≤ 50 := by
             simp only [control.RatchetState.Wf, control.SequenceCache.Wf] at capacity
-            rw [first]
             omega
-          obtain ⟨out, executed, _, send, recv, _⟩ := publish_future_receive_exact pending.entry future bounded
+          obtain ⟨eviction, evictEq, first, -, -⟩ := evicts
+          obtain ⟨out, executed, _, send, recv⟩ :=
+            RawCtxEvictionWindow.publish_prepared pending.entry future bounded ⟨eviction, evictEq, first⟩
           simp only [RawCtxInterpretedOpening.finish, shape, executed, bind_tc_ok, RustM.ok.injEq] at run
           cases run
           exact ⟨send ▸ refs.1.1.1, recv ▸ (by simpa only [References, EffectAvailable, shape] using refs.1.2)⟩

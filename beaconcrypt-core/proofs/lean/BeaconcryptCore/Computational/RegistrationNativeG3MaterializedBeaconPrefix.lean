@@ -140,9 +140,11 @@ theorem preparation_compatible (setup : Setup base KemSK) (source : Registration
           | fail error => trivial
           | div => trivial
           | ok reply => cases reply with
-            | Err error => trivial
+            | Err error => cases error with
+              | Rejected _ => simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind]; trivial
+              | Aborted _ => trivial
             | Ok authenticated =>
-                simp only [StateT.run_lift, StateT.run_map, bind_pure_comp]
+                simp only [StateT.run_lift, StateT.run_map, bind_pure_comp, Functor.map_map]
                 exact mapped _ _ Safe (agreement_safe setup owner oneTime authenticated before)
 
 private theorem query_same (source : PqxdhJointKdfGame.FixedHkdfSha512NoSaltSource)

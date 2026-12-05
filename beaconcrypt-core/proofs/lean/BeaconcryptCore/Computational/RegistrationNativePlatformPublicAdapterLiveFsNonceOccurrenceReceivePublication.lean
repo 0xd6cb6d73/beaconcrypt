@@ -39,9 +39,45 @@ theorem future_receive_sender {Send Receive Material : Type}
     (published : publish_future_receive entry prepared = ok after) :
     after.send_chain = entry.send_chain := by
   by_cases bound : prepared.first_slot.val + prepared.skipped.val ≤ 50
-  · obtain ⟨actual, actualEq, _, chainEq, _⟩ := publish_future_receive_exact entry prepared bound
-    cases RustM.ok.inj (actualEq.symm.trans published)
-    exact chainEq
+  · by_cases zero : prepared.evicted.val = 0
+    · obtain ⟨actual, actualEq, _, chainEq, _⟩ := publish_future_receive_exact entry prepared bound zero
+      cases RustM.ok.inj (actualEq.symm.trans published)
+      exact chainEq
+    · obtain ⟨available, availableEq, availableVal⟩ := control.uscalar_sub_eq_ok
+        (UScalar.cast UScalarTy.Usize 50#u64) (UScalar.cast UScalarTy.Usize prepared.first_slot) (by scalar_tac)
+      obtain ⟨found, foundEq⟩ := control.evict_oldest_receive_keys_ok entry.control prepared.evicted
+      have rollback : publish_future_receive entry prepared = ok entry → after.send_chain = entry.send_chain := by
+        intro rolled
+        cases RustM.ok.inj (published.symm.trans rolled)
+        rfl
+      cases found with
+      | none =>
+        apply rollback
+        simp only [publish_future_receive, lift, control.capacity_eq_ok, bind_tc_ok,
+          ite_eq_right (by scalar_tac : ¬UScalar.cast UScalarTy.Usize prepared.first_slot >
+            UScalar.cast UScalarTy.Usize 50#u64), availableEq,
+          ite_eq_right (by scalar_tac : ¬UScalar.cast UScalarTy.Usize prepared.skipped > available),
+          ite_eq_left (by scalar_tac : prepared.evicted > 0#u8), foundEq]
+      | some eviction =>
+        by_cases kept : prepared.first_slot = eviction.kept
+        · have bounded : entry.control.Wf := by
+            by_contra large
+            rw [control.evict_oldest_receive_keys_of_over_capacity _ _
+              (by simpa only [control.RatchetState.Wf, control.SequenceCache.Wf, not_le] using large)] at foundEq
+            cases foundEq
+          obtain ⟨-, -, -, -, -, sources, distinct⟩ :=
+            RawCtxEvictionWindow.evict_sublist _ _ eviction bounded foundEq
+          obtain ⟨actual, actualEq, _, chainEq, _⟩ := publish_future_receive_evicting_exact
+            entry prepared eviction bound (by omega) foundEq kept sources distinct
+          cases RustM.ok.inj (actualEq.symm.trans published)
+          exact chainEq
+        · apply rollback
+          simp only [publish_future_receive, lift, control.capacity_eq_ok, bind_tc_ok,
+            ite_eq_right (by scalar_tac : ¬UScalar.cast UScalarTy.Usize prepared.first_slot >
+              UScalar.cast UScalarTy.Usize 50#u64), availableEq,
+            ite_eq_right (by scalar_tac : ¬UScalar.cast UScalarTy.Usize prepared.skipped > available),
+            ite_eq_left (by scalar_tac : prepared.evicted > 0#u8), foundEq,
+            ite_eq_right (fun same : eviction.kept = prepared.first_slot => kept same.symm)]
   · simp only [publish_future_receive, lift, control.capacity_eq_ok, bind_tc_ok] at published
     by_cases firstBound : 50 < prepared.first_slot.val
     · rw [ite_eq_left (by scalar_tac)] at published

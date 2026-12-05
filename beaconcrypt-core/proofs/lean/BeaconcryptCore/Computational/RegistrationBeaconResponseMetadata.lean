@@ -42,7 +42,7 @@ theorem accepted_metadata (pending : registration.BeaconPending)
       cases supported
   | some packet =>
       obtain ⟨hashed, started, pendingSame, _packetSame, parts, request, _bytes⟩ := begin_response_some_exact pending packet
-      simp only [RegistrationResponseExecutor.begin, started, RegistrationResponseExecutor.continueResult,
+      simp only [RegistrationResponseExecutor.begin, started, RegistrationResponseExecutor.continueRejected,
         request, RegistrationAuthenticationExecutor.continueWith, mem_support_bind_iff] at supported
       obtain ⟨digest, _queried, supported⟩ := supported
       cases digest with
@@ -67,12 +67,14 @@ theorem accepted_metadata (pending : registration.BeaconPending)
               cases adDigest with
               | none =>
                   rw [response_ad_hash_none_exact] at supported
-                  simp only [mem_support_pure_iff] at supported
+                  simp only [RegistrationResponseExecutor.adResult_map_ok, RegistrationResponseExecutor.adResult,
+                    mem_support_pure_iff] at supported
                   cases supported
               | some adDigest =>
                   obtain ⟨acceptedResult, acceptedRun, control, _packet, pin, initHash, hash, consistent⟩ :=
                     response_ad_hash_some_exact adState adDigest
-                  simp only [acceptedRun, mem_support_pure_iff, RustM.ok.injEq,
+                  simp only [acceptedRun, RegistrationResponseExecutor.adResult_map_ok,
+                    RegistrationResponseExecutor.adResult, mem_support_pure_iff, RustM.ok.injEq,
                     core.result.Result.Ok.injEq] at supported
                   subst accepted
                   have same : adState.pending = pending := adPending.trans (retained.trans pendingSame)

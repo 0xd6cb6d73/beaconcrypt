@@ -82,16 +82,17 @@ noncomputable def accepted (setup : PqxdhServerAuthExperiment.Setup base KemSK) 
 
 noncomputable def afterAuthentication (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes) (result : RustM RegistrationResponseExecutor.ResponseResult) :
-    OracleComp (Trusted n KemSK) (RustM (Option registration.CompletedBeacon)) :=
+    OracleComp (Trusted n KemSK) (RustM RegistrationNativeFinishFactor.Ending) :=
   match result with
   | .fail error => pure (.fail error)
   | .div => pure .div
-  | .ok (.Err _) => pure (.ok none)
-  | .ok (.Ok authenticated) => accepted setup wire owner scalar authenticated
+  | .ok (.Err (.Rejected _)) => pure (.ok .rejected)
+  | .ok (.Err (.Aborted _)) => pure (.ok (.finished none))
+  | .ok (.Ok authenticated) => RegistrationNativeFinishFactor.Ending.ofResult <$> accepted setup wire owner scalar authenticated
 
 noncomputable def body (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (pending : registration.BeaconPending) (packet : core.option.Option registration.ResponsePacket)
-    (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes) : OracleComp (Trusted n KemSK) (RustM (Option registration.CompletedBeacon)) := do
+    (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes) : OracleComp (Trusted n KemSK) (RustM RegistrationNativeFinishFactor.Ending) := do
   let authenticated ← simulateQ (AdapterPublicFinishFreeTree.authentication (source := source) setup)
     (RegistrationResponseExecutor.begin pending packet)
   afterAuthentication setup wire owner scalar authenticated
@@ -124,8 +125,13 @@ theorem after_authentication_erasure (setup : PqxdhServerAuthExperiment.Setup ba
   cases reply with
   | fail error | div => simp only [RegistrationNativeFinishFactor.afterAuthentication, afterAuthentication, StateT.run_pure, map_pure]
   | ok result => cases result with
-    | Err control => simp only [RegistrationNativeFinishFactor.afterAuthentication, afterAuthentication, StateT.run_pure, map_pure]
-    | Ok authenticated => exact accepted_erasure setup wire owner scalar authenticated env
+    | Err failure => cases failure <;>
+        simp only [RegistrationNativeFinishFactor.afterAuthentication, afterAuthentication, StateT.run_pure, map_pure]
+    | Ok authenticated =>
+        have projected := congrArg (fun work => RegistrationNativeFinishFactor.Ending.ofResult <$> work)
+          (accepted_erasure (n := n) setup wire owner scalar authenticated env)
+        simpa only [RegistrationNativeFinishFactor.afterAuthentication, afterAuthentication, StateT.run_map,
+          Functor.map_map] using projected
 
 theorem body_erasure (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (pending : registration.BeaconPending) (packet : core.option.Option registration.ResponsePacket)

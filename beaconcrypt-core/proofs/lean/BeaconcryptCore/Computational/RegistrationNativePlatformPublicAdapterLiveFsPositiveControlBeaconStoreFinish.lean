@@ -13,16 +13,16 @@ open RegistrationNativePlatformPublicAdapterLiveFsCellService
 open RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation (Prepared)
 variable {n : Nat} {source : RegistrationNativeMldsa.Source} {P KemSK I : Type} {base : OracleSpec I}
 
-/-- Every original authentication choice retains the complete optional Server store, including actual rejection effects. -/
+/-- Every original authentication choice retains the complete optional Server store, including actual abort effects and the pure stored-phase write-back. -/
 theorem prepare_choice_server_store
-    (cells : QueryImpl CellSpec ProbComp) (owner : RegistrationNativeBeaconFrontend.Owner source)
+    (cells : QueryImpl CellSpec ProbComp) (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
     (oneTime : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (owners : RegistrationNativeBeaconFrontend.State source) (environment : EnvH)
     (before : List (Option CellService.Handle) × StateH n source P KemSK)
     (result : ((Prepared source × RegistrationNativeBeaconFrontend.State source) × EnvH) ×
       (List (Option CellService.Handle) × StateH n source P KemSK))
     (supported : result ∈ support (simulateQ cells
-      ((((prepareChoiceH owner oneTime reply).run owners).run environment).run before))) :
+      ((((prepareChoiceH index owner oneTime reply).run owners).run environment).run before))) :
     serverStoreH result.2.2 = serverStoreH before.2 := by
   cases reply with
   | fail error | div =>
@@ -31,11 +31,17 @@ theorem prepare_choice_server_store
     exact (congrArg (fun point => serverStoreH point.2.2) same).trans
       (beacon_rejected_server_store cells owner _ owners environment before actual called)
   | ok answer => cases answer with
-    | Err aborted =>
-      simp only [prepareChoiceH, StateT.run_map, simulateQ_map] at supported
-      obtain ⟨actual, called, same⟩ := OracleComp.mem_support_map_peel _ _ supported
-      exact (congrArg (fun point => serverStoreH point.2.2) same).trans
-        (beacon_rejected_server_store cells owner _ owners environment before actual called)
+    | Err failure => cases failure with
+      | Rejected _ =>
+        simp only [prepareChoiceH, StateT.run_map, beacon_restored_run, map_pure, simulateQ_pure,
+          mem_support_pure_iff] at supported
+        cases supported
+        rfl
+      | Aborted _ =>
+        simp only [prepareChoiceH, StateT.run_map, simulateQ_map] at supported
+        obtain ⟨actual, called, same⟩ := OracleComp.mem_support_map_peel _ _ supported
+        exact (congrArg (fun point => serverStoreH point.2.2) same).trans
+          (beacon_rejected_server_store cells owner _ owners environment before actual called)
     | Ok authenticated =>
       simp only [prepareChoiceH, StateT.run_pure, simulateQ_pure, mem_support_pure_iff] at supported
       cases supported
@@ -56,7 +62,7 @@ theorem prepare_active_server_store
     serverStoreH result.2.2 = serverStoreH before.2 := by
   simp only [prepareActiveH, StateT.run_bind, simulateQ_bind, mem_support_bind_iff] at supported
   obtain ⟨actual, called, rest⟩ := supported
-  exact (prepare_choice_server_store cells owner oneTime actual.1.1.1
+  exact (prepare_choice_server_store cells index owner oneTime actual.1.1.1
     actual.1.1.2 actual.1.2 actual.2 result rest).trans
       (beacon_prepare_prefix_server_store cells setup index pending aborted packet owners environment before actual called)
 

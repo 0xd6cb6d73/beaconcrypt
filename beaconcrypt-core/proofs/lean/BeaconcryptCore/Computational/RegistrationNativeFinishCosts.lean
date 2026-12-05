@@ -105,11 +105,13 @@ theorem finish_bound (setup : PqxdhServerAuthExperiment.Setup base KemSK) (sourc
               simpa only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure, bind_pure_comp, StateT.run_map,
                 map_apply, StateT.run, Weighted, isQueryBound_map_iff] using abort_bound owner current env qSign qKem kind
           | ok prepared => cases prepared with
-            | none =>
-                apply weighted_mono _ _ (administrativeCost kind) _ ?_ (by unfold completeBill; omega)
-                simpa only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure, bind_pure_comp, StateT.run_map,
-                  map_apply, StateT.run, Weighted, isQueryBound_map_iff] using abort_bound owner current env qSign qKem kind
-            | some ready => exact complete_bound setup.source owner current ready env qSign qKem kind
+            | rejected => trivial
+            | finished prepared => cases prepared with
+              | none =>
+                  apply weighted_mono _ _ (administrativeCost kind) _ ?_ (by unfold completeBill; omega)
+                  simpa only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure, bind_pure_comp, StateT.run_map,
+                    map_apply, StateT.run, Weighted, isQueryBound_map_iff] using abort_bound owner current env qSign qKem kind
+              | some ready => exact complete_bound setup.source owner current ready env qSign qKem kind
 
 private theorem ordinary_bound (setup : PqxdhServerAuthExperiment.Setup base KemSK)
     (scalar : PqxdhJointGapDh.ScalarBytes) (qSign qKem : Nat) (kind : EffectKind)

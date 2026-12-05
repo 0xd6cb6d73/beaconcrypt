@@ -93,7 +93,11 @@ private theorem finish_authentication (setup : Setup base KemSK) (wire : Registr
   cases reply with
   | fail error | div => exact abort_value owner _
   | ok result => cases result with
-    | Err previous => exact abort_value owner _
+    | Err previous => cases previous with
+      | Rejected _ =>
+          simp only [RegistrationNativeIdentityFinishSteps.afterAuthentication, seqRight_eq_bind]
+          exact bind_preserves _ _ (phase_preserves index _) (fun _ => pure_preserves _)
+      | Aborted _ => exact abort_value owner _
     | Ok accepted =>
         exact bind_preserves _ _ (simulate_preserves _ (agreement_preserves setup owner oneTime) _)
           (finish_agreement setup wire index owner)

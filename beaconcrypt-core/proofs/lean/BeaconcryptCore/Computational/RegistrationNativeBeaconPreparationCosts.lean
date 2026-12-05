@@ -70,9 +70,11 @@ theorem preparation_bound (setup : PqxdhServerAuthExperiment.Setup base KemSK) (
             | fail error => trivial
             | div => trivial
             | ok result => cases result with
-              | Err error => trivial
+              | Err error => cases error with
+                | Rejected _ => simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind]; trivial
+                | Aborted _ => trivial
               | Ok authenticated =>
-                  simp only [StateT.run_lift, StateT.run_map, bind_pure_comp]
+                  simp only [StateT.run_lift, StateT.run_map, bind_pure_comp, Functor.map_map]
                   exact map_bound _ _ _ _ (agreement_bound setup owner oneTime authenticated qSign qKem kind before)
 
 end BeaconcryptCore.Computational.RegistrationNativeBeaconPreparationCosts

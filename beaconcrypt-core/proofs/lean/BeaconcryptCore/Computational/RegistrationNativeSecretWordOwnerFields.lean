@@ -77,23 +77,35 @@ private theorem preparation_keeps (setup : Setup base KemSK) (packet : Option re
   | ok control =>
       simp only [aborted, StateT.run_bind, StateT.run_set, pure_bind] at supported
       let later : OwnerM (n := n) (KemSK := KemSK) (Auxiliary := Auxiliary) (source := source)
-          (RustM (Option RegistrationNativeSecretWordMessage.BeaconReady)) := do
+          (RustM (RegistrationBeaconReferenceCompiler.Preparation RegistrationNativeSecretWordMessage.BeaconReady)) := do
         let checked ← StateT.lift (StateT.lift (simulateQ RegistrationNativeSecretWordInterface.effect
           (simulateQ (RegistrationAuthenticationCompiler.callbacks setup.source.crypto source.verify)
             (RegistrationResponseExecutor.begin pending (responseOption packet)))))
         match checked with
         | .fail error => pure (.fail error)
         | .div => pure .div
-        | .ok (.Err _) => pure (.ok none)
-        | .ok (.Ok authenticated) => StateT.lift (RegistrationNativeSecretWordBeaconCompiler.agreement setup owner oneTime authenticated)
+        | .ok (.Err (.Rejected _)) =>
+            modify (fun current => { current with phase := .initSent pending oneTime }) *> pure (.ok .rejected)
+        | .ok (.Err (.Aborted _)) => pure (.ok (.finished none))
+        | .ok (.Ok authenticated) =>
+            RegistrationBeaconReferenceCompiler.Preparation.ofResult <$>
+              StateT.lift (RegistrationNativeSecretWordBeaconCompiler.agreement setup owner oneTime authenticated)
       have valid : Keeps later := by
         apply bind_keeps _ _ (lift_keeps _)
         intro checked
         cases checked with
         | fail error | div => exact pure_keeps _
         | ok checked => cases checked with
-          | Err error => exact pure_keeps _
-          | Ok authenticated => exact lift_keeps _
+          | Err error => cases error with
+            | Rejected _ =>
+                dsimp only
+                rw [seqRight_eq_bind]
+                exact bind_keeps _ _ (modify_keeps _) (fun _ => pure_keeps _)
+            | Aborted _ => exact pure_keeps _
+          | Ok authenticated =>
+              dsimp only
+              rw [map_eq_bind_pure_comp]
+              exact bind_keeps _ _ (lift_keeps _) (fun _ => pure_keeps _)
       apply valid { owner with phase := .aborted control } env result
       simp only [later, responseOption, StateT.run_bind]
       convert supported using 1; rfl
@@ -155,8 +167,10 @@ theorem finish_fields (setup : Setup base KemSK) (packet : Option registration.R
     cases prepared with
     | fail error | div => exact bind_keeps _ _ (abort_keeps current) (fun _ => pure_keeps _)
     | ok prepared => cases prepared with
-      | none => exact bind_keeps _ _ (abort_keeps current) (fun _ => pure_keeps _)
-      | some ready => exact material_keeps setup.source current ready
+      | rejected => exact pure_keeps _
+      | finished prepared => cases prepared with
+        | none => exact bind_keeps _ _ (abort_keeps current) (fun _ => pure_keeps _)
+        | some ready => exact material_keeps setup.source current ready
   exact law owner env result supported
 
 /-- Selected and ordinary incoming source calls retain the exact prekey public field. -/

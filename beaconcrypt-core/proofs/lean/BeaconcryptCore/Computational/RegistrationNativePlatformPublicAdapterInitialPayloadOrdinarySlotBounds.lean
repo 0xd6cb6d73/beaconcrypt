@@ -209,7 +209,12 @@ theorem finish_private_zero (setup : Setup base KemSK) (wire : RegistrationNativ
       simp only [StateT.run_bind]
       apply (isQueryBoundP_bind (RegistrationNativePlatformPublicAdapterInitialPayloadStageFinishBounds.prepared setup packet owner env) (m := 0) ?_).mono (by omega)
       rintro ⟨⟨result, current⟩, afterEnv⟩ _
-      exact finish_after setup.source wire.frameWrite knownKeys owner current result afterEnv
+      cases result with
+      | fail error => exact finish_after setup.source wire.frameWrite knownKeys owner current (.fail error) afterEnv
+      | div => exact finish_after setup.source wire.frameWrite knownKeys owner current .div afterEnv
+      | ok outcome => cases outcome with
+        | rejected => exact isQueryBoundP_pure _ _ _
+        | finished ready => exact finish_after setup.source wire.frameWrite knownKeys owner current (.ok ready) afterEnv
 
 end Finish
 

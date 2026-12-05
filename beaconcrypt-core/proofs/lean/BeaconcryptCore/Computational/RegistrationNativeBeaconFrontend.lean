@@ -8,7 +8,7 @@ import BeaconcryptCore.Computational.RegistrationResponseExecutor
 import BeaconcryptCore.Computational.RegistrationBeaconRecordExecutor
 import BeaconcryptCore.Computational.RegistrationBeaconSeed
 
-/-! The concrete native Beacon family owns birth material and runs the extracted outgoing, response-authentication, agreement and first-record controllers. SDK source primitives and the indexed KEM service remain explicit. The real source owner keeps its scalar; the selected-scalar-free related-root view erases it separately. Finish consumes InitSent before inspecting its optional decoded packet, matching the runtime's terminal malformed-response behavior. -/
+/-! The concrete native Beacon family owns birth material and runs the extracted outgoing, response-authentication, agreement and first-record controllers. SDK source primitives and the indexed KEM service remain explicit. The real source owner keeps its scalar; the selected-scalar-free related-root view erases it separately. Finish sets the aborted phase before inspecting its optional decoded packet, as the runtime does; a response rejected before the pinned Server signature verifies (undecodable packet or false verification) restores InitSent with the same pending registration and keys, while every later failure is terminal. -/
 open OracleComp OracleSpec CoreModels Aeneas
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core PqxdhRefinement
@@ -233,7 +233,7 @@ def abort {mldsaSource : RegistrationNativeMldsa.Source} (owner : Owner mldsaSou
   let _ ← effect (.inr (.advanceOwner owner.worldOwner .aborted))
   pure ()
 
-/-- InitSent is consumed before packet admission. Every later failure keeps that terminal state and all reached crypto/cache effects. -/
+/-- InitSent is replaced by the aborted phase before packet admission. A rejection (before the pinned signature verifies) restores `.initSent pending oneTime` without advancing the World owner; every failure after verification keeps the terminal state, advances the owner to aborted and retains all reached crypto/cache effects. -/
 noncomputable def finish (setup : Setup base KemSK) (mldsaSource : RegistrationNativeMldsa.Source)
     (wire : Wire) (index : Nat) (packet : Option registration.ResponsePacket) :
     M n KemSK mldsaSource Auxiliary (RustM (Option Pqxdh.Bytes)) := do
@@ -252,7 +252,8 @@ noncomputable def finish (setup : Setup base KemSK) (mldsaSource : RegistrationN
         match authenticated with
         | .fail error => abort owner *> pure (.fail error)
         | .div => abort owner *> pure .div
-        | .ok (.Err _) => abort owner *> pure (.ok none)
+        | .ok (.Err (.Rejected _)) => updatePhase index (.initSent pending oneTime) *> pure (.ok none)
+        | .ok (.Err (.Aborted _)) => abort owner *> pure (.ok none)
         | .ok (.Ok accepted) => do
           let agreed ← simulateQ (agreement setup owner oneTime) (RegistrationAgreementExecutor.beacon accepted)
           match agreed with

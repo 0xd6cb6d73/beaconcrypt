@@ -77,7 +77,7 @@ theorem sample_cut (wire :RegistrationNativeWire.Wire) (note :Stage→Log) (inje
       ((.ok (.Ok completed),reached.1.1.1.2),(reached.1.1.2,reached.1.2))∈support
         (RegistrationNativePlatformPublicAdapterFinishStageCut.run (implementation coins setup checks representation created)
           (simulateQ (RegistrationNativeBeaconPhaseCommutation.record setup wire) (RegistrationBeaconRecordExecutor.fromInitial initial)) middleEnv middle) ∧
-      reached.1.1.1.1=.ok (some completed) :=by
+      reached.1.1.1.1=.ok (.finished (some completed)) :=by
   have logged:(result reached)∈support (RegistrationNativePlatformPublicAdapterFinishStageCut.logged
       (implementation coins setup checks representation created)
       (RegistrationNativePlatformPublicAdapterFinishLoggedFactor.body setup wire note pending

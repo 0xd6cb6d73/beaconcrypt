@@ -37,7 +37,7 @@ theorem prepared (source : RegistrationNativeMldsa.Source) (packet : registratio
     (pendingPin : ∀ pending oneTime, owner.phase=.initSent pending oneTime →
       pending.control.expected_server_binding=owner.pin.binding)
     (pin : absBytes owner.pin.binding.identity_public_key=(setup.joint.publicKeys seed).ed25519.toList)
-    (supported : ((.ok (some ready),afterOwner),after) ∈ support
+    (supported : ((.ok (.finished (some ready)),afterOwner),after) ∈ support
       ((lower localImpl ((RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source (some packet)).run owner)).run before)) :
     ready.reference.kem=Word.atom ∧ (∃ key,nativeInput ready.reference=some key) ∧
       ∀ key,nativeInput ready.reference=some key →

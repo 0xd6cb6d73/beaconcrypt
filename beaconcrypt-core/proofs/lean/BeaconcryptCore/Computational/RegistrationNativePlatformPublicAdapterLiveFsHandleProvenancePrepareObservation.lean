@@ -21,14 +21,16 @@ theorem beacon_rejected_stable {Value : Type} (owner : RegistrationNativeBeaconF
     ObsStable (beaconRejectedH (n := n) (P := P) (KemSK := KemSK) owner reply) :=
   frontend_observed_stable _ _
 
-theorem prepare_choice_stable (owner : RegistrationNativeBeaconFrontend.Owner source)
+theorem prepare_choice_stable (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
     (oneTime : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult) :
-    ObsStable (prepareChoiceH (n := n) (P := P) (KemSK := KemSK) owner oneTime reply) := by
+    ObsStable (prepareChoiceH (n := n) (P := P) (KemSK := KemSK) index owner oneTime reply) := by
   cases reply with
   | fail failure | div => exact obs_map _ _ (beacon_rejected_stable owner _)
   | ok answer =>
       cases answer with
-      | Err failed => exact obs_map _ _ (beacon_rejected_stable owner _)
+      | Err failed => cases failed with
+        | Rejected _ => exact obs_map _ _ (frontend_observed_stable _ _)
+        | Aborted _ => exact obs_map _ _ (beacon_rejected_stable owner _)
       | Ok authenticated => exact obs_pure _
 
 theorem prepare_active_stable {I : Type} {base : OracleSpec I}
@@ -37,7 +39,7 @@ theorem prepare_active_stable {I : Type} {base : OracleSpec I}
     (pending : registration.BeaconPending) (aborted : pqxdh.BeaconAborted) (packet : Option registration.ResponsePacket) :
     ObsStable (prepareActiveH (n := n) (P := P) setup index owner oneTime pending aborted packet) := by
   unfold prepareActiveH
-  exact obs_bind _ _ (frontend_observed_stable _ _) (prepare_choice_stable owner oneTime)
+  exact obs_bind _ _ (frontend_observed_stable _ _) (prepare_choice_stable index owner oneTime)
 
 /-- Every actual owner/phase/authentication branch preserves the private root observations. -/
 theorem prepare_finish_stable {I : Type} {base : OracleSpec I}

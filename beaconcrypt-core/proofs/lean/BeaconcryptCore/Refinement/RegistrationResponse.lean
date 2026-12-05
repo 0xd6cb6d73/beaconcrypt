@@ -39,8 +39,13 @@ def responseFields (packet : registration.ResponsePacket) : authentication.Respo
   app_cipher_text := packet.application
   key_id := packet.public.key_id }
 
+/-- The terminal abort value; after c5ed42a8 it is returned only by the post-verification AD-hash continuation. -/
 def abortedState (pending : registration.BeaconPending) : pqxdh.BeaconAborted := {
   server_key_id := pending.control.expected_server_binding.identity_key_id }
+
+/-- The non-terminal rejection value: it holds the unchanged pending registration so that the caller can keep waiting for the genuine response. -/
+def rejectedResponse (pending : registration.BeaconPending) : registration.RejectedResponse := {
+  pending }
 
 /-- The actual request has exactly three ordered retained parts. -/
 theorem response_hash_request_exact (self : registration.ResponseHash) :
@@ -94,26 +99,30 @@ theorem response_hash_some_exact (self : registration.ResponseHash)
     _, rfl, rfl, rfl, rfl, TranscriptAuthInputsRefinement.signing_context_abs, inputBytes⟩
   simp only [registration.ResponseHash.resume, inputRun, bind_tc_ok]
 
-/-- Malformed packet admission and failed hashing preserve the pending control's exact terminal abort identifier. -/
+/-- A missing or malformed packet at admission, and a failed transcript hash, are rejections that hand back exactly the pending registration that went in (no terminal abort). -/
 theorem malformed_and_hash_failure_exact (pending : registration.BeaconPending)
     (self : registration.ResponseHash) :
-    registration.begin_response_authentication pending .None = ok (.Err (abortedState pending)) ∧
-      registration.ResponseHash.resume self .None = ok (.Err (abortedState self.pending)) := by
+    registration.begin_response_authentication pending .None = ok (.Err (rejectedResponse pending)) ∧
+      registration.ResponseHash.resume self .None = ok (.Err (rejectedResponse self.pending)) := by
   exact ⟨rfl, rfl⟩
 
-/-- Pinned verification selects the exact retained-request and response AD preimage. A false reply aborts before that request is exposed. -/
+/-- Pinned verification selects the exact retained-request and response AD preimage. A false reply is a rejection that returns the unchanged pending registration before that request is exposed. -/
 theorem response_mldsa_gate_exact (self : registration.ResponseMldsaVerification) (verified : Bool) :
     ∃ next, registration.ResponseMldsaVerification.resume self verified =
-      (if verified then ok (.Ok next) else ok (.Err (abortedState self.pending))) ∧
+      (if verified then ok (.Ok next) else ok (.Err (rejectedResponse self.pending))) ∧
       next.pending = self.pending ∧ next.packet = self.packet ∧
       absBytes next.input = RegistrationAd.preimage self.pending.binding
         (RegistrationAd.responseView self.packet.public) := by
   obtain ⟨next, ran, pending, packet, input⟩ := RegistrationAd.verified_response_selects_exact_ad self
   refine ⟨next, ?_, pending, packet, input⟩
+  clear pending packet input
+  revert ran
   cases verified
-  · simp only [registration.ResponseMldsaVerification.resume, Bool.false_eq_true, ↓reduceIte,
-      registration.BeaconPending.abort, pqxdh.beacon_abort_init, abortedState, bind_tc_ok]
-  · exact ran
+  · intro _
+    simp only [registration.ResponseMldsaVerification.resume, Bool.false_eq_true, ↓reduceIte,
+      registration.reject_response, rejectedResponse, bind_tc_ok]
+  · intro ran
+    exact ran
 
 /-- The second hash uses the full fixed2638-byte AD encoder result. -/
 theorem response_ad_hash_request_exact (self : registration.BeaconAdHash) :
@@ -134,8 +143,52 @@ theorem response_ad_hash_some_exact (self : registration.BeaconAdHash)
   refine ⟨⟨self.pending.control, binding, self.packet⟩, ?_, rfl, rfl, pin, initHash, hash, ad⟩
   simp [registration.BeaconAdHash.resume, ran]
 
+/-- A failed AD hash after successful verification is still a terminal abort carrying the pending control's Server key identifier. -/
 theorem response_ad_hash_none_exact (self : registration.BeaconAdHash) :
     self.resume .None = ok (.Err (abortedState self.pending)) := rfl
+
+/-- Every error of the three pre-verification continuations (admission, transcript-hash resume and ML-DSA resume) is a rejection whose `into_pending` returns exactly the pending registration that went in, so a rejected response leaves the registration intact. -/
+theorem rejection_preserves_pending :
+    (∀ (pending : registration.BeaconPending) (packet : core.option.Option registration.ResponsePacket)
+        (rejected : registration.RejectedResponse),
+        registration.begin_response_authentication pending packet = ok (.Err rejected) →
+          rejected.into_pending = ok pending) ∧
+      (∀ (self : registration.ResponseHash) (digest : core.option.Option (Array Std.U8 64#usize))
+        (rejected : registration.RejectedResponse),
+        registration.ResponseHash.resume self digest = ok (.Err rejected) →
+          rejected.into_pending = ok self.pending) ∧
+      (∀ (self : registration.ResponseMldsaVerification) (verified : Bool)
+        (rejected : registration.RejectedResponse),
+        registration.ResponseMldsaVerification.resume self verified = ok (.Err rejected) →
+          rejected.into_pending = ok self.pending) := by
+  refine ⟨fun pending packet rejected ran => ?_, fun self digest rejected ran => ?_,
+    fun self verified rejected ran => ?_⟩
+  · cases packet with
+    | none =>
+      rw [show registration.begin_response_authentication pending .None =
+        ok (.Err (rejectedResponse pending)) from rfl] at ran
+      cases ran
+      rfl
+    | some packet =>
+      obtain ⟨next, admitted, _⟩ := begin_response_some_exact pending packet
+      rw [admitted] at ran
+      cases ran
+  · cases digest with
+    | none =>
+      rw [(malformed_and_hash_failure_exact self.pending self).2] at ran
+      cases ran
+      rfl
+    | some digest =>
+      obtain ⟨next, resumed, _⟩ := response_hash_some_exact self digest
+      rw [resumed] at ran
+      cases ran
+  · obtain ⟨next, gate, _⟩ := response_mldsa_gate_exact self verified
+    cases verified
+    · simp only [gate, Bool.false_eq_true, ↓reduceIte] at ran
+      cases ran
+      rfl
+    · simp only [gate, ↓reduceIte] at ran
+      cases ran
 
 end BeaconcryptCore.Refinement.RegistrationResponse
 
@@ -184,3 +237,8 @@ end BeaconcryptCore.Refinement.RegistrationResponse
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Refinement.RegistrationResponse.response_ad_hash_none_exact
+/-- info: 'BeaconcryptCore.Refinement.RegistrationResponse.rejection_preserves_pending' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Refinement.RegistrationResponse.rejection_preserves_pending

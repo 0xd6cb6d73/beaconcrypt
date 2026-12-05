@@ -136,15 +136,15 @@ theorem finish_agreement_owner_allowance (direction : Direction) (ordinal rootIn
   rw [same] at paid
   exact paid.trans (Nat.add_le_add_left credit _)
 
-private theorem choice_authenticated_owner (owner saved : Owner source) (scalar savedScalar : PqxdhJointGapDh.ScalarBytes)
+private theorem choice_authenticated_owner {index : Nat} (owner saved : Owner source) (scalar savedScalar : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) (authenticated : registration.AuthenticatedResponse)
     (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
     (before : List (Option CellService.Handle) × State n source P KemSK)
     (result : ((Prepared source × RegistrationNativeBeaconFrontend.State source) × Env) ×
       (List (Option CellService.Handle) × State n source P KemSK))
-    (supported : result ∈ support (Component.BeaconFinish.prepareChoice owner scalar reply owners environment before))
+    (supported : result ∈ support (Component.BeaconFinish.prepareChoice index owner scalar reply owners environment before))
     (successful : result.1.1.1 = .authenticated saved savedScalar authenticated) : owner = saved := by
-  change result ∈ support ((((Component.BeaconFinish.prepareChoice owner scalar reply).run owners).run environment).run before) at supported
+  change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar reply).run owners).run environment).run before) at supported
   cases reply with
   | fail error =>
     simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
@@ -156,9 +156,10 @@ private theorem choice_authenticated_owner (owner saved : Owner source) (scalar 
     cases successful
   | ok reply => cases reply with
     | Err previous =>
-      simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
-      obtain ⟨actual, _, rfl⟩ := supported
-      cases successful
+      cases previous <;>
+      · simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
+        obtain ⟨actual, _, rfl⟩ := supported
+        cases successful
     | Ok value =>
       simp only [Component.BeaconFinish.prepareChoice, StateT.run_pure, support_pure, Set.mem_singleton_iff] at supported
       subst result
@@ -230,7 +231,7 @@ theorem finish_prepare_authenticated_birth_credit (index poolLength : Nat) (pack
         have handle : owner.kemHandle = selected := congrArg Owner.kemHandle same |>.trans chosen
         exact ⟨beacon_owner_credit_pending selected owners poolLength index handles owner found handle (by simp [phase, phaseRank]),
           prepare_active_beacon_credit_spent setup selected index owner oneTime pending control packet owners environment before
-            found handle result supported⟩
+            found handle result supported (by rw [successful]; intro same; cases same)⟩
 
 private theorem finish_credit_program {K A : Type} {spec : OracleSpec K}
     (implementation : QueryImpl spec (Component.InitialOpening.BeaconM n source P KemSK))

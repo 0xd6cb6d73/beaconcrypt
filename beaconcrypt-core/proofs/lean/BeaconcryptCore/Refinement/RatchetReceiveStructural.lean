@@ -24,18 +24,12 @@ theorem begin_receive_old_missing {Context : Type}
   simp only [begin_receive, plan_receive_until_replay entry.refined.control target hpast,
     bind_tc_ok, ite_true, ratchet.refined.prepare_cached_receive, hmissing, receive_rejected]
 
-/-- Capacity rejection preserves the entire entry without any validity premise. -/
-theorem begin_receive_capacity_rejected {Context : Type}
+/-- A target that would skip more than 50 keys is rejected and preserves the entire entry, without any validity premise. This is the only future rejection at admission: a full cache is resolved by evicting the oldest cached keys instead. -/
+theorem begin_receive_gap_rejected {Context : Type}
     (entry : ConcreteRatchetKernel) (target : Std.U64) (context : Context)
-    (hfuture : entry.refined.control.receive_sequence.val < target.val)
-    (hcapacity : 50 < entry.refined.control.receive_cache.len.val +
-      (target.val - entry.refined.control.receive_sequence.val - 1)) :
+    (hgap : entry.refined.control.receive_sequence.val + 51 < target.val) :
     begin_receive entry target context = ok (ReceiveEffect.ReceiveRejected entry context) := by
-  have hplan : plan_receive_until entry.refined.control target =
-      ok { sequence := core.option.Option.None, derivations := 0#u64 } := by
-    by_cases hgap : entry.refined.control.receive_sequence.val + 51 < target.val
-    · exact plan_receive_until_reject_of_gap_gt _ _ hgap
-    · exact plan_receive_until_reject_of_cache_full _ _ hfuture (by omega) hcapacity
+  have hplan := plan_receive_until_reject_of_gap_gt entry.refined.control target hgap
   simp only [begin_receive, hplan, bind_tc_ok, receive_rejected]
 
 /-- An admitted cached target prepares a complete structurally valid transaction. -/
@@ -86,10 +80,9 @@ theorem receiveRun_exists_classified {AD PT CT Context Output : Type}
       (∀ plaintext, output = core.option.Option.Some plaintext → ReceiveSuccess target next ∧
         SuccessfulReceive cr execute entry target context openReply next plaintext) := by
   by_cases hfuture : entry.refined.control.receive_sequence.val < target.val
-  · by_cases hcapacity : entry.refined.control.receive_cache.len.val +
-        (target.val - entry.refined.control.receive_sequence.val - 1) ≤ 50
+  · by_cases hgap : target.val - entry.refined.control.receive_sequence.val - 1 ≤ 50
     · obtain ⟨pending, opened, hbegin, htrace, hopen⟩ :=
-        relative_begin_receive_future_trace cr execute entry context target hvalid hfuture hcapacity
+        relative_begin_receive_future_trace cr execute entry context target hvalid hfuture hgap
       cases hreply : openReply opened with
       | none =>
           have hentry : opened.entry = entry := by obtain ⟨_, he, _, _, _⟩ := hopen; exact he
@@ -109,7 +102,7 @@ theorem receiveRun_exists_classified {AD PT CT Context Output : Type}
             by simp only [hresult.receiveSequence]; exact Nat.le_refl _, hresult.targetAbsent⟩,
             hvalid, _, opened, _, hbegin, htrace, Or.inr hopen, hreply, hfinish⟩
     · exact ⟨entry, .None,
-        ⟨_, begin_receive_capacity_rejected entry target context hfuture (by omega), .rejected entry context⟩,
+        ⟨_, begin_receive_gap_rejected entry target context (by omega), .rejected entry context⟩,
         hvalid, by simp⟩
   · obtain ⟨found, hlookup⟩ := lookup_receive_key_total entry.refined.control target
     cases found with
@@ -229,7 +222,7 @@ theorem fresh_maximum_gap_success_publishes_exactly_49 {AD PT CT Context Output 
     (hvalid : ratchet.refined.ValidRefined entry.refined)
     (hempty : entry.refined.control.receive_cache.len.val = 0)
     (hplan : plan_receive_until entry.refined.control target =
-      ok { sequence := core.option.Option.Some target, derivations := 50#u64 })
+      ok { sequence := core.option.Option.Some target, derivations := 50#u64, evictions := 0#u64 })
     (callback : ratchet.RatchetMaterial → Std.U64 → Context → core.option.Option Output)
     (plaintext : Output)
     (hcallback : callback (Ratchet.msgKeyAt (withInterpreter cr execute) entry.refined.receive_chain 49) target context =
@@ -239,8 +232,8 @@ theorem fresh_maximum_gap_success_publishes_exactly_49 {AD PT CT Context Output 
       ratchet.refined.ValidRefined result.refined ∧ result.refined.control.receive_sequence = target ∧
       result.refined.control.receive_cache.len.val = 49 ∧
       lookup_receive_key result.refined.control target = ok core.option.Option.None := by
-  obtain ⟨_, _, hmax⟩ := plan_receive_until_bound entry.refined.control target
-    { sequence := core.option.Option.Some target, derivations := 50#u64 } hvalid.control.capacity hplan rfl
+  obtain ⟨_, _, _, hmax⟩ := plan_receive_until_bound entry.refined.control target
+    { sequence := core.option.Option.Some target, derivations := 50#u64, evictions := 0#u64 } hvalid.control.capacity hplan rfl
   have hsteps : target.val = entry.refined.control.receive_sequence.val + 50 := by scalar_tac
   obtain ⟨pending, opened, hbegin, htrace, hopen⟩ := relative_begin_receive_future_trace cr execute
     entry context target hvalid (by omega) (by omega)
@@ -255,8 +248,8 @@ theorem fresh_maximum_gap_success_publishes_exactly_49 {AD PT CT Context Output 
   · exact (show ReceiveRun execute (receiveMaterialOpenReply callback) entry target context
       { refined := published } (core.option.Option.Some plaintext) from
       ⟨_, hbegin, htrace.complete (.opened opened _ _ (by simpa only [hreply] using hfinish))⟩).driver_eq
-  · simpa only [hresult.length, hempty, hsteps] using (show 0 +
-      (entry.refined.control.receive_sequence.val + 50 - entry.refined.control.receive_sequence.val - 1) = 49 by omega)
+  · rw [hresult.length, hempty, hsteps]
+    omega
 
 /-- Arbitrary finite mixed histories preserve structural validity from any structurally valid entry. -/
 theorem executeHistory_preserves_validity {AD PT CT Context Output : Type}

@@ -295,7 +295,12 @@ private theorem finish_quiet (setup : Setup base KemSK) (wire : RegistrationNati
         | div => exact abort_then owner _
         | ok outcome =>
           cases outcome with
-          | Err failure => exact abort_then owner _
+          | Err failure => cases failure with
+            | Rejected _ =>
+              apply liftOld_quiet
+              intro owners environment
+              simp [RegistrationNativeBeaconFrontend.updatePhase, seqRight_eq_bind, StateT.run_modify]
+            | Aborted _ => exact abort_then owner _
           | Ok response => exact afterAuthentication_quiet setup wire index owner oneTime response
 
 private theorem beacon_quiet (work : RegistrationNativePlatformPublicAdapterArchivalRootBeacon.M (n := n) (source := source) (E := E)

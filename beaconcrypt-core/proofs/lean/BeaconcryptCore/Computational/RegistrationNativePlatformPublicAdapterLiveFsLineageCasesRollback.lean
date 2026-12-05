@@ -32,13 +32,21 @@ theorem begin_fields (kernel : KernelH) (target : U64) (context : RawCtxWholeOwn
     · obtain ⟨prepared, hprepared⟩ := refined.prepare_cached_receive_total kernel sequence
       cases prepared <;> simp [hprepared, entryH]
     · obtain ⟨skipped, hskipped, _⟩ := control.uscalar_sub_eq_ok plan.derivations 1#u64 (by scalar_tac)
-      obtain ⟨empty, hempty⟩ := refined.refined_receive_slots_are_empty_ok kernel
-        kernel.control.receive_cache.len (UScalar.cast UScalarTy.U8 skipped)
-      cases empty <;> by_cases hgap : skipped > control.RATCHET_MAX_GAP <;>
-        simp only [hskipped, lift, control.RatchetState.receive_cache_len, hempty, hgap,
-          refined.empty_material_slots, bind_tc_ok, Bool.false_eq_true, ite_false, ite_true,
-          RustM.ok.injEq, entryH]
-      all_goals first | exact ⟨_, rfl, rfl, True.intro⟩ | exact ⟨_, rfl, rfl, rfl⟩
+      simp only [hskipped, bind_tc_ok, lift, control.capacity_eq_ok]
+      split_ifs
+      · exact ⟨_, rfl, rfl, True.intro⟩
+      · exact ⟨_, rfl, rfl, True.intro⟩
+      · obtain ⟨found, hfound⟩ := control.evict_oldest_receive_keys_ok kernel.control
+          (UScalar.cast UScalarTy.U8 plan.evictions)
+        simp only [hfound, bind_tc_ok]
+        cases found with
+        | none => exact ⟨_, rfl, rfl, True.intro⟩
+        | some eviction =>
+          obtain ⟨vacant, hvacant⟩ := refined.future_receive_destinations_are_vacant_ok kernel eviction.kept
+            (UScalar.cast UScalarTy.U8 skipped)
+          cases vacant <;> simp only [hvacant, refined.empty_material_slots, bind_tc_ok, Bool.false_eq_true,
+            ite_false, ite_true, RustM.ok.injEq, entryH]
+          all_goals first | exact ⟨_, rfl, rfl, True.intro⟩ | exact ⟨_, rfl, rfl, rfl⟩
   obtain ⟨result, executed, saved, request⟩ := actual
   have same := RustM.ok.inj ((normalBegin_exact kernel target context).symm.trans executed)
   rw [same]
@@ -63,7 +71,8 @@ theorem resume_fields (pending : Kdf ChainH ChainH RatchetMaterial RawCtxWholeOw
         all_goals try exact ⟨_, rfl, rfl, True.intro⟩
         rename_i sequence
         obtain ⟨valid, hvalid⟩ := refined.pending_receive_is_valid_ok pending.entry
-          ⟨advanced.state, reply.1, pending.staged_slots, sequence, reply.2, pending.first_slot, pending.skipped⟩
+          ⟨advanced.state, reply.1, pending.staged_slots, sequence, reply.2, pending.first_slot, pending.skipped,
+            pending.evicted⟩
           pending.target
         simp only [hvalid, bind_tc_ok]
         repeat' first | exact ⟨_, rfl, rfl, True.intro⟩ | split

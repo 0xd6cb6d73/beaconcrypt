@@ -42,14 +42,13 @@ theorem finish_coordinates (entry : LabeledKernel Slot) (context : Context) (tar
             0, by omega, by simpa only [advance, Nat.add_zero, tracked.1] using recv⟩
       | PreparedReceiveFutureCase future =>
           rw [shape] at prepared
-          obtain ⟨_, first, _, _, capacity, cached⟩ := prepared
-          have length := congrArg List.length cached
-          simp only [control.cacheSeqs_length, List.length_append, List.length_map, List.length_range] at length
+          obtain ⟨_, evicts, _, _, capacity, _, filled⟩ := prepared
           have bounded : future.first_slot.val + future.skipped.val ≤ 50 := by
             simp only [control.RatchetState.Wf, control.SequenceCache.Wf] at capacity
-            rw [first]
             omega
-          obtain ⟨out, executed, _, send, recv, _⟩ := publish_future_receive_exact pending.entry future bounded
+          obtain ⟨eviction, evictEq, first, -, -⟩ := evicts
+          obtain ⟨out, executed, _, send, recv⟩ :=
+            RawCtxEvictionWindow.publish_prepared pending.entry future bounded ⟨eviction, evictEq, first⟩
           simp only [RawCtxInterpretedOpening.finish, shape, executed, bind_tc_ok, RustM.ok.injEq] at run
           cases run
           refine ⟨send.trans (congrArg RefinedRatchet.send_chain tracked.1), future.skipped.val + 1, by omega, ?_⟩
@@ -166,8 +165,11 @@ theorem resume_future_send (pending : RawCtxChainReceive.Kdf (Label Slot) (Label
   by_contra different
   rename_i _ _ _ _ _ _ _ _ _ _ _ checked accepted _ _ _
   rw [accepted] at checked
-  simp [pending_receive_is_valid, control.RatchetState.impl.receive_sequence,
-    control.RatchetState.impl.send_sequence, control.RatchetState.receive_cache_len, different] at checked
+  obtain ⟨found, foundEq⟩ := control.evict_oldest_receive_keys_ok pending.entry.control pending.evicted
+  cases found <;>
+    simp [pending_receive_is_valid, control.RatchetState.impl.receive_sequence,
+      control.RatchetState.impl.send_sequence, control.RatchetState.receive_cache_len, different,
+      foundEq] at checked
 
 /-- Admission emits no future opening before a checked source derivation. -/
 theorem begin_future_send (entry : LabeledKernel Slot) (target : Std.U64) (context : Context) :
@@ -217,14 +219,13 @@ theorem finish_aligned (entry : LabeledKernel Slot) (context : Context) (target 
             ⟨rfl, rfl, by simpa only [tracked.1, shape] using tracked.2.2⟩ prepared
           have sendCounter : future.committed_control.send_sequence = pending.entry.control.send_sequence := by
             simpa only [FutureSendAligned, shape] using sender
-          obtain ⟨_, first, _, _, capacity, cached⟩ := prepared
-          have length := congrArg List.length cached
-          simp only [control.cacheSeqs_length, List.length_append, List.length_map, List.length_range] at length
+          obtain ⟨_, evicts, _, _, capacity, _, filled⟩ := prepared
           have bounded : future.first_slot.val + future.skipped.val ≤ 50 := by
             simp only [control.RatchetState.Wf, control.SequenceCache.Wf] at capacity
-            rw [first]
             omega
-          obtain ⟨out, executed, controlEq, send, recv, _⟩ := publish_future_receive_exact pending.entry future bounded
+          obtain ⟨eviction, evictEq, first, -, -⟩ := evicts
+          obtain ⟨out, executed, controlEq, send, recv⟩ :=
+            RawCtxEvictionWindow.publish_prepared pending.entry future bounded ⟨eviction, evictEq, first⟩
           simp only [RawCtxInterpretedOpening.finish, shape, executed, bind_tc_ok, RustM.ok.injEq] at run
           cases run
           exact ⟨by simpa only [send, controlEq, sendCounter] using entryAligned.1,

@@ -43,7 +43,7 @@ theorem finish (implementation : QueryImpl (RegistrationNativeSecretWordInterfac
     (supported : ((.ok (some application), afterOwner), after) ∈ support
       ((lower implementation ((RegistrationNativePlatformSecretWordFinish.finish setup wire source packet).run owner)).run before)) :
     ∃ ready : BeaconReady, ∃ preparedOwner : SelectedOwner source, ∃ middle,
-      ((.ok (some ready), preparedOwner), middle) ∈ support
+      ((.ok (.finished (some ready)), preparedOwner), middle) ∈ support
         ((lower implementation ((RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet).run owner)).run before) ∧
       ((.ok (some application), afterOwner), after) ∈ support
         ((lower implementation ((RegistrationNativePlatformSecretWordFinish.complete setup.source wire.frameWrite owner ready).run preparedOwner)).run middle) := by
@@ -69,22 +69,28 @@ theorem finish (implementation : QueryImpl (RegistrationNativeSecretWordInterfac
           obtain ⟨prepared, possible, continued⟩ := supported
           cases outcome : prepared.1.1 with
           | fail error | div =>
-              simp only [outcome, RegistrationNativePlatformSecretWordFinish.afterPrepared, seqRight_eq_bind, RegistrationNativePlatformBeaconMaterialFrontend.abort, bind_pure_comp, lower, StateT.run, simulateQ_map, state_map_apply, state_lift_apply,
+              simp only [outcome, RegistrationBeaconReferenceCompiler.Preparation.after, RegistrationNativePlatformSecretWordFinish.afterPrepared, seqRight_eq_bind, RegistrationNativePlatformBeaconMaterialFrontend.abort, bind_pure_comp, lower, StateT.run, simulateQ_map, state_map_apply, state_lift_apply,
                 state_bind_apply, state_pure_apply, Functor.map_map, support_map] at continued
               obtain ⟨reply, _called, equal⟩ := continued
               cases equal
           | ok result => cases result with
-            | none =>
-                simp only [outcome, RegistrationNativePlatformSecretWordFinish.afterPrepared, seqRight_eq_bind, RegistrationNativePlatformBeaconMaterialFrontend.abort, bind_pure_comp, lower, StateT.run, simulateQ_map, state_map_apply, state_lift_apply,
-                  state_bind_apply, state_pure_apply, Functor.map_map, support_map] at continued
-                obtain ⟨reply, _called, equal⟩ := continued
-                cases equal
-            | some ready =>
-                refine ⟨ready, prepared.1.2, prepared.2, ?_, ?_⟩
-                · have same : prepared = ((.ok (some ready), prepared.1.2), prepared.2) :=
-                    Prod.ext (Prod.ext outcome rfl) rfl
-                  exact same ▸ possible
-                · simpa only [outcome, RegistrationNativePlatformSecretWordFinish.afterPrepared] using continued
+            | rejected =>
+                simp only [outcome, RegistrationBeaconReferenceCompiler.Preparation.after, lower, StateT.run, state_pure_apply,
+                  simulateQ_pure, map_pure, support_pure, Set.mem_singleton_iff] at continued
+                cases continued
+            | finished result => cases result with
+              | none =>
+                  simp only [outcome, RegistrationBeaconReferenceCompiler.Preparation.after, RegistrationNativePlatformSecretWordFinish.afterPrepared, seqRight_eq_bind, RegistrationNativePlatformBeaconMaterialFrontend.abort, bind_pure_comp, lower, StateT.run, simulateQ_map, state_map_apply, state_lift_apply,
+                    state_bind_apply, state_pure_apply, Functor.map_map, support_map] at continued
+                  obtain ⟨reply, _called, equal⟩ := continued
+                  cases equal
+              | some ready =>
+                  refine ⟨ready, prepared.1.2, prepared.2, ?_, ?_⟩
+                  · have same : prepared = ((.ok (.finished (some ready)), prepared.1.2), prepared.2) :=
+                      Prod.ext (Prod.ext outcome rfl) rfl
+                    exact same ▸ possible
+                  · simpa only [outcome, RegistrationBeaconReferenceCompiler.Preparation.after,
+                      RegistrationNativePlatformSecretWordFinish.afterPrepared] using continued
 end BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordFinishOrigin
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordFinishOrigin.finish' depends on axioms: [propext,
  Classical.choice,

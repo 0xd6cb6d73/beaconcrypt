@@ -42,7 +42,7 @@ theorem record_cached_publication_initial_chain (entry : Kernel)
         cases observed
         rfl
 
-/-- Future publication either retains the entry on a range refusal or installs its actual final receive chain; its staged-slot backend need not satisfy a separate chain certificate. -/
+/-- Future publication either retains the entry on a range or eviction refusal or installs its actual final receive chain, with or without the eviction of the oldest cached keys; its staged-slot backend need not satisfy a separate chain certificate. -/
 theorem record_future_publication_initial_chain (entry : Kernel)
     (pending : PendingReceive ChainH Slot) (result : Kernel) (flag : Bool)
     (entryHeld : initialReceiveLineage entry = flag)
@@ -60,9 +60,21 @@ theorem record_future_publication_initial_chain (entry : Kernel)
     split at observed
     · cases observed
       exact entryHeld
-    · rcases record_rust_bind_success _ _ _ observed with ⟨⟨staged, slots⟩, stagedOk, observed⟩
-      cases observed
-      exact chainHeld
+    · split at observed
+      · rcases record_rust_bind_success _ _ _ observed with ⟨found, foundOk, observed⟩
+        split at observed
+        · cases observed
+          exact entryHeld
+        · split at observed
+          · rcases record_rust_bind_success _ _ _ observed with ⟨compacted, compactedOk, observed⟩
+            rcases record_rust_bind_success _ _ _ observed with ⟨⟨staged, slots⟩, stagedOk, observed⟩
+            cases observed
+            exact chainHeld
+          · cases observed
+            exact entryHeld
+      · rcases record_rust_bind_success _ _ _ observed with ⟨⟨staged, slots⟩, stagedOk, observed⟩
+        cases observed
+        exact chainHeld
 
 /-- The actual optional plaintext reply chooses rollback or original cached/future publication; no plaintext is used to classify publication. -/
 theorem record_opening_finish_initial_chain {Context Plaintext : Type}

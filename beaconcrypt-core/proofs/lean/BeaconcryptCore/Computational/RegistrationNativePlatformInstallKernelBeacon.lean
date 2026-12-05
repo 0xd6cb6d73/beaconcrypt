@@ -76,7 +76,7 @@ theorem finish_success (index : Nat) (packet : Option registration.ResponsePacke
   refine ⟨ready.reference,?_,?_⟩
   · intro role
     have leading := RegistrationNativeInstallBeaconPreparationRuntime.preparation_count setup canonical sign seed scalar candidate provider service codec route
-      role owner.scalar owner.view before.2.1.1.1.1.1.environment packet (runtime before) ((.ok (some ready),current),middle) prepared
+      role owner.scalar owner.view before.2.1.1.1.1.1.environment packet (runtime before) ((.ok (.finished (some ready)),current),middle) prepared
     have last := RegistrationNativePlatformInstallBeaconRuntime.complete_count setup canonical sign seed scalar candidate provider service codec route
       role owner.view current ready middle.1 middle.2 ((.ok (some application),afterOwner),(afterEnv,native.2)) completed
     rw [traceEq,leading] at last

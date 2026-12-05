@@ -37,7 +37,7 @@ def mapOpen {C D : Type} (f : C → D) (pending : ReceiveOpen C) : ReceiveOpen D
 /-- The KDF capability with its context replaced by its image under `f`; the entry kernel, target, working control, staged slots, counters and KDF request are unchanged. -/
 def mapKdf {C D : Type} (f : C → D) (pending : ReceiveKdf C) : ReceiveKdf D :=
   ⟨pending.entry, f pending.context, pending.target, pending.working_control, pending.staged_slots,
-    pending.first_slot, pending.skipped, pending.remaining, pending.request⟩
+    pending.first_slot, pending.skipped, pending.evicted, pending.remaining, pending.request⟩
 
 /-- The receive effect with its context replaced by its image under `f`, constructor by constructor. -/
 def mapEffect {C D : Type} (f : C → D) : ReceiveEffect C → ReceiveEffect D
@@ -83,14 +83,24 @@ theorem begin_receive_map {C D : Type} (f : C → D) (kernel : ConcreteRatchetKe
     · congr 1
       funext o
       cases o <;> rfl
-    · congr 1
-      funext skipped
-      by_cases gap : skipped > control.RATCHET_MAX_GAP <;> simp only [gap, ite_true, ite_false, map_bind]
-      · rfl
-      · congr 1; funext remaining; congr 1; funext first; congr 1; funext i; congr 1; funext b
-        cases b <;> simp only [Bool.false_eq_true, ite_true, ite_false, map_bind]
+    · cases hs : plan.derivations - 1#u64 with
+      | ok skipped =>
+        simp only [bind_tc_ok, lift, control.capacity_eq_ok]
+        split_ifs
         · rfl
         · rfl
+        · obtain ⟨found, he⟩ := control.evict_oldest_receive_keys_ok kernel.refined.control
+            (UScalar.cast UScalarTy.U8 plan.evictions)
+          simp only [he, bind_tc_ok]
+          cases found with
+          | none => rfl
+          | some eviction =>
+            obtain ⟨b, hv⟩ := ratchet.refined.future_receive_destinations_are_vacant_ok kernel.refined
+              eviction.kept (UScalar.cast UScalarTy.U8 skipped)
+            simp only [hv, bind_tc_ok]
+            cases b <;> rfl
+      | fail e => rfl
+      | div => rfl
 
 /-- Naturality of the extracted `ReceiveKdf.resume`: for every context map `f` and every KDF reply, resuming the mapped KDF capability returns the complete `RustM` result of resuming the original capability, mapped by `mapEffect f`. -/
 theorem resume_map {C D : Type} (f : C → D) (pending : ReceiveKdf C)

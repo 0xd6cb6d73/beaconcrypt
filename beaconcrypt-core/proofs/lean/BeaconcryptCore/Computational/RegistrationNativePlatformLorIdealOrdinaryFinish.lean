@@ -12,6 +12,14 @@ set_option maxRecDepth 8192
 set_option maxHeartbeats 1600000
 set_option backward.isDefEq.respectTransparency false
 namespace BeaconcryptCore.Computational.RegistrationNativePlatformLorIdealOrdinaryFinish
+
+private theorem rejected_run {ι α σ ε : Type} {spec : OracleSpec ι} (g : σ → σ) (v : α) (s : σ) (e : ε) :
+    (((modify g *> pure v) : StateT σ (StateT ε (OracleComp spec)) α) s e) =
+      (pure ((v, g s), e) : OracleComp spec ((α × σ) × ε)) := rfl
+
+private theorem pure_apply_state {σ α : Type} {μ : Type → Type} [Monad μ] (v : α) (s : σ) :
+    (pure v : StateT σ μ α) s = pure (v, s) := rfl
+
 open PqxdhServerAuthExperiment (Setup)
 open PqxdhKemIndCca
 open RegistrationNativePlatformLorCtxLeaves (World Symbolic frame)
@@ -135,9 +143,13 @@ theorem finish_source (owner : RegistrationBeaconReferenceCompiler.SelectedOwner
         exact afterPrepared_source setup wire sign seed scalar candidate unused selected pairs publicKey challenge localScalar
           owner {owner with phase := .aborted aborted} .div env after
       | ok result => cases result with
-        | Err error =>
-          exact afterPrepared_source setup wire sign seed scalar candidate unused selected pairs publicKey challenge localScalar
-            owner {owner with phase := .aborted aborted} (.ok none) env after
+        | Err error => cases error with
+          | Rejected _ =>
+            simp only [rejected_run, simulateQ_pure, pure_apply_state,
+              map_pure, Prod.map_apply, id_eq]
+          | Aborted _ =>
+            exact afterPrepared_source setup wire sign seed scalar candidate unused selected pairs publicKey challenge localScalar
+              owner {owner with phase := .aborted aborted} (.ok none) env after
         | Ok accepted =>
           exact phase_source setup wire sign seed scalar candidate unused selected pairs publicKey challenge localScalar
             owner {owner with phase := .aborted aborted} oneTime accepted env after

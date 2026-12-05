@@ -124,15 +124,35 @@ theorem metadata_post (cells : QueryImpl CellSpec ProbComp)
         | Err aborted => exact metadata_rejected cells owner _
         | Ok completed => exact metadata_install cells index owner completed
 
-/-- Every authentication result preserves metadata, including actual physical rejection. -/
-theorem metadata_prepare_choice (cells : QueryImpl CellSpec ProbComp)
+/-- The pure stored-phase write-back changes only the current owner's phase, so it keeps every immutable coordinate. -/
+private theorem metadata_restored {Value : Type} (cells : QueryImpl CellSpec ProbComp) (index : Nat)
+    (owner : RegistrationNativeBeaconFrontend.Owner source) (reply : Value) :
+    OwnerMetadataFrame cells (beaconRestoredH (n := n) (P := P) (KemSK := KemSK) index owner reply) := by
+  intro owners environment before result supported
+  rw [beacon_restored_run, simulateQ_pure, mem_support_pure_iff] at supported
+  subst result
+  cases found : owners[index]? with
+  | none => rfl
+  | some current =>
+    simp only [List.map_set]
+    have same : metadata {current with phase := owner.phase} = metadata current := rfl
+    rw [same]
+    have mapped : (owners.map metadata)[index]? = some (metadata current) := by simp [found]
+    obtain ⟨below, selected⟩ := List.getElem?_eq_some_iff.mp mapped
+    rw [← selected]
+    exact List.set_getElem_self below
+
+/-- Every authentication result preserves metadata, including actual physical rejection and the pure stored-phase write-back. -/
+theorem metadata_prepare_choice (cells : QueryImpl CellSpec ProbComp) (index : Nat)
     (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) :
-    OwnerMetadataFrame cells (prepareChoiceH (n := n) (P := P) (KemSK := KemSK) owner oneTime reply) := by
+    OwnerMetadataFrame cells (prepareChoiceH (n := n) (P := P) (KemSK := KemSK) index owner oneTime reply) := by
   cases reply with
   | fail error | div => exact metadata_map cells _ _ (metadata_rejected cells owner _)
   | ok answer => cases answer with
-    | Err aborted => exact metadata_map cells _ _ (metadata_rejected cells owner _)
+    | Err failure => cases failure with
+      | Rejected _ => exact metadata_map cells _ _ (metadata_restored cells index owner _)
+      | Aborted _ => exact metadata_map cells _ _ (metadata_rejected cells owner _)
     | Ok authenticated => exact metadata_pure cells _
 
 /-- Actual active response preparation keeps the original saved metadata without a success or phase premise. -/
@@ -143,7 +163,7 @@ theorem metadata_prepare_active (cells : QueryImpl CellSpec ProbComp)
     OwnerMetadataFrame cells (prepareActiveH (n := n) (P := P) setup index owner oneTime pending aborted packet) := by
   unfold prepareActiveH
   exact metadata_bind cells _ _ (metadata_prepare_prefix cells setup index pending aborted packet)
-    (metadata_prepare_choice cells owner oneTime)
+    (metadata_prepare_choice cells index owner oneTime)
 
 /-- Missing-owner, wrong-phase and all terminal branches retain immutable metadata internally. -/
 theorem metadata_prepare_finish (cells : QueryImpl CellSpec ProbComp)

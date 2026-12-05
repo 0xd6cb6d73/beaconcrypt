@@ -115,7 +115,8 @@ noncomputable def afterAuthentication (self :beaconcrypt_public_wrapper.beacon.B
   match reply with
   | .fail error=>pure (.fail error)
   | .div=>pure .div
-  | .ok (.Err control)=>pure (.ok (.None,{self with state:=.Aborted control}))
+  | .ok (.Err (.Rejected rejected))=>pure (.ok (.None,{self with state:=.InitSent rejected.pending prekey oneTime kem}))
+  | .ok (.Err (.Aborted control))=>pure (.ok (.None,{self with state:=.Aborted control}))
   | .ok (.Ok authenticated)=>accepted setup wire trusted note view model self prekey oneTime kem authenticated
 
 omit platform [PublicWrapperPlatform.CryptoOperations] in
@@ -127,7 +128,7 @@ theorem after_erase (self :beaconcrypt_public_wrapper.beacon.Beacon)
   cases reply with
   | fail error | div=>exact pure_erase _ past
   | ok result=>cases result with
-    | Err control=>exact pure_erase _ past
+    | Err failure=>cases failure <;>exact pure_erase _ past
     | Ok authenticated=>exact accepted_erase setup wire trusted note view model self prekey oneTime kem authenticated past
 
 noncomputable def program (self :beaconcrypt_public_wrapper.beacon.Beacon) (input :Slice U8) :StateT (List Log) m (RustM AdapterPublicFinishBody.Result):=

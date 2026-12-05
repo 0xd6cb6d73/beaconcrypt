@@ -26,6 +26,7 @@ structure Kdf (Material Context : Type) where
   staged_slots : Std.Array (core.option.Option (CachedReceiveKey Material)) 50#usize
   first_slot : Std.U8
   skipped : Std.U8
+  evicted : Std.U8
   remaining : Std.U8
   request : SymmetricRatchetKdfRequest
 
@@ -39,7 +40,7 @@ def rejected {Material Context : Type} (entry : RefinedRatchet RatchetChain Ratc
 
 def nativeKdf {Context : Type} (pending : Kdf RatchetMaterial Context) : ReceiveKdf Context :=
   ⟨⟨pending.entry⟩, pending.context, pending.target, pending.working_control, pending.staged_slots,
-    pending.first_slot, pending.skipped, pending.remaining, pending.request⟩
+    pending.first_slot, pending.skipped, pending.evicted, pending.remaining, pending.request⟩
 
 def nativeEffect {Context : Type} : Effect RatchetMaterial Context → ReceiveEffect Context
   | .rejected entry context => .ReceiveRejected ⟨entry⟩ context
@@ -75,7 +76,8 @@ def resume {Material Context : Type} (self : Kdf Material Context)
                 target_sequence := sequence,
                 target_material := stepped.2,
                 first_slot := self.first_slot,
-                skipped := self.skipped
+                skipped := self.skipped,
+                evicted := self.evicted
               } self.target
           if b
           then
@@ -92,7 +94,8 @@ def resume {Material Context : Type} (self : Kdf Material Context)
                       target_sequence := sequence,
                       target_material := stepped.2,
                       first_slot := self.first_slot,
-                      skipped := self.skipped
+                      skipped := self.skipped,
+                      evicted := self.evicted
                     })
               })
           else rejected self.entry self.context
@@ -190,7 +193,7 @@ def mapKdf {Material Value Context : Type} (interpret : Material → Value)
     (pending : Kdf Material Context) : Kdf Value Context :=
   ⟨mapRefined interpret pending.entry, pending.context, pending.target, pending.working_control,
     mapArray (mapOption (mapCached interpret)) pending.staged_slots, pending.first_slot,
-    pending.skipped, pending.remaining, pending.request⟩
+    pending.skipped, pending.evicted, pending.remaining, pending.request⟩
 
 def mapEffect {Material Value Context : Type} (interpret : Material → Value) :
     Effect Material Context → Effect Value Context
@@ -203,12 +206,13 @@ private theorem pending_step_valid_map {Material Value Context : Type} (interpre
     (chain : RatchetChain) (material : Material) (target : Std.U64) :
     pending_receive_is_valid (mapRefined interpret pending.entry)
       ⟨committed, chain, mapArray (mapOption (mapCached interpret)) pending.staged_slots,
-        target, interpret material, pending.first_slot, pending.skipped⟩ pending.target =
+        target, interpret material, pending.first_slot, pending.skipped, pending.evicted⟩ pending.target =
     pending_receive_is_valid pending.entry
-      ⟨committed, chain, pending.staged_slots, target, material, pending.first_slot, pending.skipped⟩
-        pending.target :=
+      ⟨committed, chain, pending.staged_slots, target, material, pending.first_slot, pending.skipped,
+        pending.evicted⟩ pending.target :=
   pending_valid_map interpret pending.entry
-    ⟨committed, chain, pending.staged_slots, target, material, pending.first_slot, pending.skipped⟩ pending.target
+    ⟨committed, chain, pending.staged_slots, target, material, pending.first_slot, pending.skipped,
+      pending.evicted⟩ pending.target
 
 private theorem update_cached_map {Material Value : Type} (interpret : Material → Value)
     (slots : Std.Array (core.option.Option (CachedReceiveKey Material)) 50#usize)
@@ -263,32 +267,43 @@ def beginReceive {Material Context : Type} (kernel : RefinedRatchet RatchetChain
       if skipped > ratchet.control.RATCHET_MAX_GAP
       then rejected kernel context
       else
-        let remaining ← lift (UScalar.cast .U8 plan.derivations)
-        let first_slot ←
-          ratchet.control.RatchetState.receive_cache_len kernel.control
-        let i ← lift (UScalar.cast .U8 skipped)
-        let b ←
-          ratchet.refined.refined_receive_slots_are_empty kernel
-            first_slot i
-        if b
-        then
-          let a ← ratchet.RatchetChain.as_bytes kernel.receive_chain
-          let request ← ratchet.SymmetricRatchetKdfRequest.new a
-          let a1 ←
-            ratchet.refined.empty_material_slots Material
-          ok (Effect.kdfRequested
-            {
-              entry := kernel,
-              context,
-              target := sequence,
-              working_control := kernel.control,
-              staged_slots := a1,
-              first_slot,
-              skipped := 0#u8,
-              remaining,
-              request
-            })
-        else rejected kernel context
+        let i ← ratchet.control.RECEIVE_CACHE_CAPACITY
+        let i1 ← lift (UScalar.cast .U64 i)
+        if plan.evictions > i1
+        then rejected kernel context
+        else
+          let remaining ← lift (UScalar.cast .U8 plan.derivations)
+          let evicted ← lift (UScalar.cast .U8 plan.evictions)
+          let o ←
+            ratchet.control.evict_oldest_receive_keys kernel.control evicted
+          match o with
+          | core.option.Option.None =>
+            rejected kernel context
+          | core.option.Option.Some eviction =>
+            let i2 ← lift (UScalar.cast .U8 skipped)
+            let b ←
+              ratchet.refined.future_receive_destinations_are_vacant
+                kernel eviction.kept i2
+            if b
+            then
+              let a ← ratchet.RatchetChain.as_bytes kernel.receive_chain
+              let request ← ratchet.SymmetricRatchetKdfRequest.new a
+              let a1 ←
+                ratchet.refined.empty_material_slots Material
+              ok (Effect.kdfRequested
+                {
+                  entry := kernel,
+                  context,
+                  target := sequence,
+                  working_control := eviction.state,
+                  staged_slots := a1,
+                  first_slot := eviction.kept,
+                  skipped := 0#u8,
+                  evicted,
+                  remaining,
+                  request
+                })
+            else rejected kernel context
 
 
 /-- Concrete admission is the exact extracted source begin operation. -/
@@ -300,29 +315,77 @@ theorem native_begin {Context : Type} (kernel : RefinedRatchet RatchetChain Ratc
   congr 1
   funext plan
   cases sequence : plan.sequence
-  all_goals simp only [map_branch, map_bind, rust_map_ok, nativeEffect, rejected, receive_rejected, nativeKdf]
-  all_goals
-    congr 1
-    congr 1
-    funext prepared
-    cases prepared <;> simp only [rust_map_ok, nativeEffect, toNative]
+  · simp only [rust_map_ok, nativeEffect, rejected, receive_rejected]
+  · rename_i target
+    by_cases derived : plan.derivations = 0#u64
+    · simp only [derived, ite_true, map_bind]
+      congr 1
+      funext prepared
+      cases prepared <;> simp only [rust_map_ok, nativeEffect, toNative, rejected, receive_rejected]
+    · simp only [derived, ite_false]
+      cases hs : plan.derivations - 1#u64 with
+      | ok skipped =>
+        simp only [bind_tc_ok, lift, ratchet.control.capacity_eq_ok]
+        split_ifs
+        · rfl
+        · rfl
+        · obtain ⟨found, he⟩ := ratchet.control.evict_oldest_receive_keys_ok kernel.control
+            (UScalar.cast UScalarTy.U8 plan.evictions)
+          simp only [he, bind_tc_ok]
+          cases found with
+          | none => rfl
+          | some eviction =>
+            obtain ⟨b, hv⟩ := refined.future_receive_destinations_are_vacant_ok kernel eviction.kept
+              (UScalar.cast UScalarTy.U8 skipped)
+            simp only [hv, bind_tc_ok]
+            cases b <;> rfl
+      | fail e => rfl
+      | div => rfl
+
+/-- The future-destination vacancy check reads only the control length and slot presence. -/
+private theorem vacant_map {Material Value : Type} (interpret : Material → Value)
+    (kernel : RefinedRatchet RatchetChain RatchetChain Material) (first skipped : Std.U8) :
+    future_receive_destinations_are_vacant (mapRefined interpret kernel) first skipped =
+      future_receive_destinations_are_vacant kernel first skipped := by
+  simp only [future_receive_destinations_are_vacant, ↓empty_slots_map]
+  rfl
 
 /-- Source admission, rejection and initial request commute with arbitrary material interpretation. -/
 theorem begin_map {Material Value Context : Type} (interpret : Material → Value)
     (kernel : RefinedRatchet RatchetChain RatchetChain Material) (target : Std.U64) (context : Context) :
     beginReceive (mapRefined interpret kernel) target context =
       mapEffect interpret <$> beginReceive kernel target context := by
-  simp only [beginReceive, ↓prepare_cached_map, ↓empty_slots_map, map_bind, bind_map_left,
+  simp only [beginReceive, ↓prepare_cached_map, ↓vacant_map, map_bind, bind_map_left,
     rejected, empty_material_map interpret, mapRefined]
   congr 1
   funext plan
   cases sequence : plan.sequence
-  all_goals simp only [map_branch, map_bind, rust_map_ok, mapEffect, mapKdf, mapRefined]
-  all_goals
-    congr 1
-    congr 1
-    funext prepared
-    cases prepared <;> simp only [rust_map_ok, mapEffect, mapOpening, mapPrepared, mapRefined]
+  · simp only [rust_map_ok, mapEffect, mapRefined]
+  · rename_i target
+    by_cases derived : plan.derivations = 0#u64
+    · simp only [derived, ite_true, map_bind]
+      congr 1
+      funext prepared
+      cases prepared <;> simp only [rust_map_ok, mapEffect, mapOpening, mapPrepared, mapRefined]
+    · simp only [derived, ite_false]
+      cases hs : plan.derivations - 1#u64 with
+      | ok skipped =>
+        simp only [bind_tc_ok, lift, ratchet.control.capacity_eq_ok]
+        split_ifs
+        · rfl
+        · rfl
+        · obtain ⟨found, he⟩ := ratchet.control.evict_oldest_receive_keys_ok kernel.control
+            (UScalar.cast UScalarTy.U8 plan.evictions)
+          simp only [he, bind_tc_ok]
+          cases found with
+          | none => rfl
+          | some eviction =>
+            obtain ⟨b, hv⟩ := refined.future_receive_destinations_are_vacant_ok kernel eviction.kept
+              (UScalar.cast UScalarTy.U8 skipped)
+            simp only [hv, bind_tc_ok]
+            cases b <;> rfl
+      | fail e => rfl
+      | div => rfl
 
 def effectEntry {Material Context : Type} : Effect Material Context → RefinedRatchet RatchetChain RatchetChain Material
   | .rejected entry _ => entry
@@ -376,7 +439,8 @@ theorem resume_progress {Material Context : Type} (pending : Kdf Material Contex
       obtain ⟨valid, hvalid⟩ := refined.pending_receive_is_valid_ok pending.entry
         { committed_control := advanced.state, final_receive_chain := stepped.1,
           staged_slots := pending.staged_slots, target_sequence := sequence,
-          target_material := stepped.2, first_slot := pending.first_slot, skipped := pending.skipped }
+          target_material := stepped.2, first_slot := pending.first_slot, skipped := pending.skipped,
+          evicted := pending.evicted }
         pending.target
       simp only [hvalid, bind_tc_ok]
       repeat' first | exact ⟨_, rfl, rfl, True.intro⟩ | split
@@ -393,13 +457,23 @@ theorem begin_total {Material Context : Type}
   · obtain ⟨prepared, hprepared⟩ := refined.prepare_cached_receive_total kernel sequence
     cases prepared <;> simp [hprepared, effectEntry]
   · obtain ⟨skipped, hskipped, _⟩ := ratchet.control.uscalar_sub_eq_ok plan.derivations 1#u64 (by scalar_tac)
-    obtain ⟨empty, hempty⟩ := refined.refined_receive_slots_are_empty_ok kernel
-      kernel.control.receive_cache.len (UScalar.cast UScalarTy.U8 skipped)
-    cases empty <;> by_cases hgap : skipped > ratchet.control.RATCHET_MAX_GAP <;>
-      simp only [hskipped, lift, ratchet.control.RatchetState.receive_cache_len, hempty, hgap,
-        RatchetChain.as_bytes, SymmetricRatchetKdfRequest.new, refined.empty_material_slots,
-        bind_tc_ok, Bool.false_eq_true, ite_false, ite_true, RustM.ok.injEq, effectEntry]
-    all_goals exact ⟨_, rfl, rfl⟩
+    by_cases hgap : skipped > ratchet.control.RATCHET_MAX_GAP
+    · simp only [hskipped, hgap, bind_tc_ok, ite_true]
+      exact ⟨_, rfl, rfl⟩
+    · simp only [hskipped, hgap, bind_tc_ok, lift, ratchet.control.capacity_eq_ok, ite_false]
+      split
+      · exact ⟨_, rfl, rfl⟩
+      · obtain ⟨eviction, heviction⟩ := ratchet.control.evict_oldest_receive_keys_ok
+          kernel.control (UScalar.cast UScalarTy.U8 plan.evictions)
+        cases eviction with
+        | none => simp only [heviction, bind_tc_ok]; exact ⟨_, rfl, rfl⟩
+        | some eviction =>
+            obtain ⟨vacant, hvacant⟩ := refined.future_receive_destinations_are_vacant_ok
+              kernel eviction.kept (UScalar.cast UScalarTy.U8 skipped)
+            cases vacant <;> simp only [heviction, hvacant, bind_tc_ok, RatchetChain.as_bytes,
+              SymmetricRatchetKdfRequest.new, refined.empty_material_slots, Bool.false_eq_true,
+              ite_false, ite_true, RustM.ok.injEq, effectEntry]
+            all_goals exact ⟨_, rfl, rfl⟩
 
 /-- Generic publication is total and returns the exact callback option, including malformed represented pending states. -/
 theorem finish_total {Material Context Plaintext : Type}

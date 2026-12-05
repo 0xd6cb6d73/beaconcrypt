@@ -179,7 +179,7 @@ theorem spent (selected : Nat) (query : RegistrationNativeRawAdapter.TypedSpec.D
         · simp only [cost, same, ite_false] at charged
           cases charged
 
-/-- The literal actual frontend step that spends the selected role credit leaves that position terminal on every result. -/
+/-- Restated for c5ed42a8: the literal actual frontend step that is charged the selected role credit either leaves that position terminal, or rejects the response before the pinned signature verifies and leaves the public roster unchanged. -/
 theorem query_spent (setup : Setup base KemSK) (checks : Checks) (wire : RegistrationNativeWire.Wire)
     (sign : registration.MldsaSigningRequest → ProbComp RegistrationSigningShared.SignReply)
     (selectedOwner selectedAccept : Nat) (publicPrekey : PqxdhJointIdentity.PeerEncoding)
@@ -188,17 +188,19 @@ theorem query_spent (setup : Setup base KemSK) (checks : Checks) (wire : Registr
     (charged : cost selectedOwner query before = 1)
     (supported : result ∈ support
       ((handler (n := n) setup checks wire source sign selectedOwner selectedAccept publicPrekey query).run before)) :
-    Done selectedOwner result.2.beacons := by
+    Done selectedOwner result.2.beacons ∨ result.2.beacons = before.beacons := by
   obtain ⟨packet, owner, pending, oneTime, aborted, selected, found, sent, moved⟩ := spent selectedOwner query before charged
   subst query
   simp only [handler, RegistrationNativeSecretWordFrontend.beacon, StateT.run, support_map] at supported
   obtain ⟨middle, stepped, equal⟩ := supported
   have original := PqxdhDeploymentEnvironment.support_simulateQ_subset _ _ stepped
   cases equal
-  exact RegistrationNativeSecretWordOwnerCreditRoster.finish_consumes setup selectedOwner packet before.beacons
-    before.environment owner found pending oneTime aborted sent moved middle original
+  rcases RegistrationNativeSecretWordOwnerCreditRoster.finish_consumes setup selectedOwner packet before.beacons
+    before.environment owner found pending oneTime aborted sent moved middle original with done | ⟨_, same⟩
+  · exact .inl done
+  · exact .inr same
 
-/-- Actual selected-owner terminal consumption pays for the sole possible decapsulation attempt across all later commands. -/
+/-- Restated for c5ed42a8: actual selected-owner terminal consumption pays for the sole possible decapsulation attempt across all later commands; a charged Finish whose response is rejected before the pinned signature verifies instead leaves the credit unchanged. -/
 theorem query_credit (setup : Setup base KemSK) (checks : Checks) (wire : RegistrationNativeWire.Wire)
     (sign : registration.MldsaSigningRequest → ProbComp RegistrationSigningShared.SignReply)
     (selectedOwner selectedAccept : Nat) (publicPrekey : PqxdhJointIdentity.PeerEncoding)
@@ -206,14 +208,19 @@ theorem query_credit (setup : Setup base KemSK) (checks : Checks) (wire : Regist
     (result : RegistrationNativeRawAdapter.TypedSpec.Range query × State source)
     (supported : result ∈ support
       ((handler (n := n) setup checks wire source sign selectedOwner selectedAccept publicPrekey query).run before)) :
-    credit selectedOwner result.2 + cost selectedOwner query before ≤ credit selectedOwner before := by
+    credit selectedOwner result.2 + cost selectedOwner query before ≤ credit selectedOwner before ∨
+      (cost selectedOwner query before = 1 ∧ result.2.beacons = before.beacons) := by
   by_cases charged : cost selectedOwner query before = 1
-  · have afterDone := query_spent setup checks wire sign selectedOwner selectedAccept publicPrekey query before result charged supported
-    have afterZero := (credit_zero selectedOwner result.2).mpr afterDone
-    obtain ⟨packet, owner, pending, oneTime, aborted, _selected, found, sent, _moved⟩ := spent selectedOwner query before charged
-    have beforeOne : credit selectedOwner before = 1 := by simp only [credit, found, sent, Terminal, ite_false]
-    omega
-  · have costZero : cost selectedOwner query before = 0 := by have small := cost_le selectedOwner query before; omega
+  · rcases query_spent setup checks wire sign selectedOwner selectedAccept publicPrekey query before result charged supported with
+      afterDone | same
+    · have afterZero := (credit_zero selectedOwner result.2).mpr afterDone
+      obtain ⟨packet, owner, pending, oneTime, aborted, _selected, found, sent, _moved⟩ := spent selectedOwner query before charged
+      have beforeOne : credit selectedOwner before = 1 := by simp only [credit, found, sent, Terminal, ite_false]
+      left
+      omega
+    · exact .inr ⟨charged, same⟩
+  · left
+    have costZero : cost selectedOwner query before = 0 := by have small := cost_le selectedOwner query before; omega
     by_cases beforeZero : credit selectedOwner before = 0
     · have beforeDone := (credit_zero selectedOwner before).mp beforeZero
       have afterDone := query_done setup checks wire sign selectedOwner selectedAccept publicPrekey query before result beforeDone supported

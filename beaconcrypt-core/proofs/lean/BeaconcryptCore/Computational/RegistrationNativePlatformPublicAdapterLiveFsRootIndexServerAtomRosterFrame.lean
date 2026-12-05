@@ -508,6 +508,12 @@ private theorem abort_pure_keeps {Value : Type} (owner : Owner source) (value : 
   rw [seqRight_eq_bind]
   exact bind_keeps _ _ (abort_keeps owner) (fun _ => pure_keeps value)
 
+/-- The pre-verification rejection write-back (c5ed42a8) changes only one owner's phase. -/
+private theorem restored_keeps {Value : Type} (index : Nat) (owner : Owner source) (value : Value) :
+    KeepsN ((RegistrationNativeBeaconFrontend.updatePhase index owner.phase *> pure value) : M n KemSK source Auxiliary Value) := by
+  rw [seqRight_eq_bind]
+  exact bind_keeps _ _ (updatePhase_keeps index _) (fun _ => pure_keeps value)
+
 private theorem install_keeps (index : Nat) (owner : Owner source) (completed : registration.CompletedBeacon) :
     KeepsN (RegistrationNativePlatformBeaconFinish.install (n := n) (KemSK := KemSK) (Auxiliary := Auxiliary) index owner completed) := by
   unfold RegistrationNativePlatformBeaconFinish.install
@@ -594,7 +600,10 @@ private theorem choice_keeps (setup : PqxdhServerAuthExperiment.Setup base KemSK
   cases reply with
   | fail error | div => exact frontend_keeps _ _ (abort_pure_keeps owner _)
   | ok result => cases result with
-    | Err previous => exact frontend_keeps _ _ (abort_pure_keeps owner _)
+    | Err previous =>
+      cases previous with
+      | Rejected _ => exact frontend_keeps _ _ (restored_keeps index owner _)
+      | Aborted _ => exact frontend_keeps _ _ (abort_pure_keeps owner _)
     | Ok authenticated =>
       intro owners environment final supported
       simp only [RegistrationNativePlatformPublicAdapterArchivalWordBeaconFreeAgreement.afterAuthentication, StateT.run,

@@ -113,20 +113,22 @@ theorem accepted_erase (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBy
   bind_erase _ _ _ _ (lift_erase _) (agreement_erase setup wire note) before
 
 noncomputable def afterAuthenticationBase (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes)
-    (reply :RustM RegistrationResponseExecutor.ResponseResult) :Lower (RustM (Option registration.CompletedBeacon)):=
+    (reply :RustM RegistrationResponseExecutor.ResponseResult) :Lower (RustM RegistrationNativeFinishFactor.Ending):=
   match reply with
   | .fail error=>pure (.fail error)
   | .div=>pure .div
-  | .ok (.Err _)=>pure (.ok none)
-  | .ok (.Ok authenticated)=>acceptedBase (E:=E) (mlSource:=mlSource) setup wire owner scalar authenticated
+  | .ok (.Err (.Rejected _))=>pure (.ok .rejected)
+  | .ok (.Err (.Aborted _))=>pure (.ok (.finished none))
+  | .ok (.Ok authenticated)=>RegistrationNativeFinishFactor.Ending.ofResult <$> acceptedBase (E:=E) (mlSource:=mlSource) setup wire owner scalar authenticated
 
 noncomputable def afterAuthentication (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes)
-    (reply :RustM RegistrationResponseExecutor.ResponseResult) :M (mlSource:=mlSource) (E:=E) n KemSK Auxiliary Log (RustM (Option registration.CompletedBeacon)):=
+    (reply :RustM RegistrationResponseExecutor.ResponseResult) :M (mlSource:=mlSource) (E:=E) n KemSK Auxiliary Log (RustM RegistrationNativeFinishFactor.Ending):=
   match reply with
   | .fail error=>pure (.fail error)
   | .div=>pure .div
-  | .ok (.Err _)=>pure (.ok none)
-  | .ok (.Ok authenticated)=>accepted (E:=E) (mlSource:=mlSource) setup wire note owner scalar authenticated
+  | .ok (.Err (.Rejected _))=>pure (.ok .rejected)
+  | .ok (.Err (.Aborted _))=>pure (.ok (.finished none))
+  | .ok (.Ok authenticated)=>RegistrationNativeFinishFactor.Ending.ofResult <$> accepted (E:=E) (mlSource:=mlSource) setup wire note owner scalar authenticated
 
 theorem authentication_erase (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes)
     (reply :RustM RegistrationResponseExecutor.ResponseResult) (before :EnvState Auxiliary×List Log) :
@@ -135,17 +137,17 @@ theorem authentication_erase (owner :Owner mlSource) (scalar :PqxdhJointGapDh.Sc
   cases reply with
   | fail error | div=>exact pure_erase _ before
   | ok result=>cases result with
-    | Err control=>exact pure_erase _ before
-    | Ok authenticated=>exact accepted_erase setup wire note owner scalar authenticated before
+    | Err control=>cases control <;>exact pure_erase _ before
+    | Ok authenticated=>exact map_erase _ _ _ (accepted_erase setup wire note owner scalar authenticated) before
 
 noncomputable def bodyBase (pending :registration.BeaconPending) (packet :core.option.Option registration.ResponsePacket)
-    (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes) :Lower (RustM (Option registration.CompletedBeacon)):=do
+    (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes) :Lower (RustM RegistrationNativeFinishFactor.Ending):=do
   let reply←simulateQ (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconPhaseCommutation.authentication (n:=n) (source:=mlSource) (E:=E) (Auxiliary:=Auxiliary) setup)
     (RegistrationResponseExecutor.begin pending packet)
   afterAuthenticationBase (E:=E) (mlSource:=mlSource) setup wire owner scalar reply
 
 noncomputable def body (pending :registration.BeaconPending) (packet :core.option.Option registration.ResponsePacket)
-    (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes) :M (mlSource:=mlSource) (E:=E) n KemSK Auxiliary Log (RustM (Option registration.CompletedBeacon)) :=do
+    (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes) :M (mlSource:=mlSource) (E:=E) n KemSK Auxiliary Log (RustM RegistrationNativeFinishFactor.Ending) :=do
   let reply←lift (simulateQ (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconPhaseCommutation.authentication (n:=n) (source:=mlSource) (E:=E) (Auxiliary:=Auxiliary) setup)
     (RegistrationResponseExecutor.begin pending packet))
   afterAuthentication (E:=E) (mlSource:=mlSource) setup wire note owner scalar reply

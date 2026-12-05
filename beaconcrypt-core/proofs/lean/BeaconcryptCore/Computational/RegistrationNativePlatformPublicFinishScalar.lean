@@ -93,7 +93,11 @@ theorem finish_scalar (setup : Setup base KemSK) (wire : RegistrationNativeWire.
       cases authenticated with
       | fail error | div => exact abort_return_keeps owner _
       | ok result => cases result with
-        | Err error => exact abort_return_keeps owner _
+        | Err error => cases error with
+          | Rejected _ =>
+              simp only [seqRight_eq_bind]
+              exact bind_keeps _ _ (phase_keeps _) (fun _ => pure_keeps _)
+          | Aborted _ => exact abort_return_keeps owner _
         | Ok accepted =>
             apply bind_keeps _ _ (lift_keeps _)
             intro agreed

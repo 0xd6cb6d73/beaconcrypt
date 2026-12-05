@@ -108,27 +108,36 @@ theorem finish (role : Role) (setup : Setup base KemSK) (wire : RegistrationNati
           have prefixEq := RegistrationNativeInstallTrace.free role _ bound before prepared possible
           cases outcome : prepared.1.1.1 with
           | fail error | div =>
-              simp only [outcome, RegistrationNativePlatformBeaconContinuation.afterPrepared] at continued
+              simp only [outcome, RegistrationBeaconReferenceCompiler.Preparation.after,
+                RegistrationNativePlatformBeaconContinuation.afterPrepared] at continued
               have ended := abort setup scalar owner prepared.1.1.2 prepared.1.2 _ prepared.2 result continued
               refine ⟨[], ?_, ?_⟩
               · rw [ended.2, prefixEq, List.append_nil]
               · rw [ended.1]; simp [present]
           | ok preparedValue => cases preparedValue with
-            | none =>
-                simp only [outcome, RegistrationNativePlatformBeaconContinuation.afterPrepared] at continued
-                have ended := abort setup scalar owner prepared.1.1.2 prepared.1.2 (.ok none) prepared.2 result continued
-                refine ⟨[], ?_, ?_⟩
-                · rw [ended.2, prefixEq, List.append_nil]
-                · rw [ended.1]; simp [present]
-            | some ready =>
-                have completed : result ∈ support ((simulateQ handler (RegistrationNativePlatformInstallBeaconComplete.compile (n := n) (KemSK := KemSK)
-                  (((RegistrationNativePlatformBeaconMaterialFrontend.complete (n := n) setup.source wire.frameWrite RegistrationBeaconReferenceCompiler.effect RegistrationNativePlatformBeaconMaterialInterpreter.demand owner ready).run prepared.1.1.2).run prepared.1.2))).run prepared.2) := by
-                  cases scalar <;> simpa only [outcome, RegistrationNativePlatformBeaconContinuation.afterPrepared, compile, RegistrationNativeTypedBeaconAllController.translated,
-                    RegistrationNativeInstallBeaconComplete.compile, RegistrationNativePlatformInstallBeaconComplete.compile, RegistrationNativePlatformBeaconFinishCut.ordinary_complete] using continued
-                have bill := RegistrationNativePlatformInstallBeaconComplete.complete_all role setup.source wire.frameWrite owner prepared.1.1.2 ready prepared.1.2 prepared.2 result completed
-                refine ⟨if role = .beacon ∧ present result.1.1.1 = true then [ready.reference] else [], ?_, ?_⟩
-                · rw [bill, prefixEq]
-                · split <;> rfl
+            | rejected =>
+                simp only [outcome, RegistrationBeaconReferenceCompiler.Preparation.after, compile_pure, simulateQ_pure,
+                  StateT.run_pure, mem_support_pure_iff] at continued
+                subst result
+                exact ⟨[], by rw [prefixEq, List.append_nil], by simp [present]⟩
+            | finished preparedValue => cases preparedValue with
+              | none =>
+                  simp only [outcome, RegistrationBeaconReferenceCompiler.Preparation.after,
+                RegistrationNativePlatformBeaconContinuation.afterPrepared] at continued
+                  have ended := abort setup scalar owner prepared.1.1.2 prepared.1.2 (.ok none) prepared.2 result continued
+                  refine ⟨[], ?_, ?_⟩
+                  · rw [ended.2, prefixEq, List.append_nil]
+                  · rw [ended.1]; simp [present]
+              | some ready =>
+                  have completed : result ∈ support ((simulateQ handler (RegistrationNativePlatformInstallBeaconComplete.compile (n := n) (KemSK := KemSK)
+                    (((RegistrationNativePlatformBeaconMaterialFrontend.complete (n := n) setup.source wire.frameWrite RegistrationBeaconReferenceCompiler.effect RegistrationNativePlatformBeaconMaterialInterpreter.demand owner ready).run prepared.1.1.2).run prepared.1.2))).run prepared.2) := by
+                    cases scalar <;> simpa only [outcome, RegistrationBeaconReferenceCompiler.Preparation.after,
+                      RegistrationNativePlatformBeaconContinuation.afterPrepared, compile, RegistrationNativeTypedBeaconAllController.translated,
+                      RegistrationNativeInstallBeaconComplete.compile, RegistrationNativePlatformInstallBeaconComplete.compile, RegistrationNativePlatformBeaconFinishCut.ordinary_complete] using continued
+                  have bill := RegistrationNativePlatformInstallBeaconComplete.complete_all role setup.source wire.frameWrite owner prepared.1.1.2 ready prepared.1.2 prepared.2 result completed
+                  refine ⟨if role = .beacon ∧ present result.1.1.1 = true then [ready.reference] else [], ?_, ?_⟩
+                  · rw [bill, prefixEq]
+                  · split <;> rfl
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformInstallBeaconFinish
 

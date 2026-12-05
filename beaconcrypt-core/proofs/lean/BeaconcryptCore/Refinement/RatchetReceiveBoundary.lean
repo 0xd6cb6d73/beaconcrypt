@@ -33,7 +33,7 @@ theorem KernelRefines.fresh_maximum_gap_success_publishes_exactly_49
     (h : KernelRefines (withInterpreter cr execute) origin send receive entry)
     (hempty : entry.refined.control.receive_cache.len.val = 0)
     (hplan : plan_receive_until entry.refined.control target =
-      ok { sequence := core.option.Option.Some target, derivations := 50#u64 })
+      ok { sequence := core.option.Option.Some target, derivations := 50#u64, evictions := 0#u64 })
     (callback : ratchet.RatchetMaterial → Std.U64 → Context → core.option.Option Plaintext)
     (plaintext : Plaintext)
     (hcallback : callback (Ratchet.msgKeyAt (withInterpreter cr execute) receive.ck 49) target context =
@@ -43,8 +43,8 @@ theorem KernelRefines.fresh_maximum_gap_success_publishes_exactly_49
       KernelRefines (withInterpreter cr execute) origin send (futureReceiveState (withInterpreter cr execute) receive target) result ∧
       result.refined.control.receive_sequence = target ∧ result.refined.control.receive_cache.len.val = 49 ∧
       lookup_receive_key result.refined.control target = ok core.option.Option.None := by
-  obtain ⟨_, _, hmax⟩ := plan_receive_until_bound entry.refined.control target
-    { sequence := core.option.Option.Some target, derivations := 50#u64 } h.receiveControl.wf hplan rfl
+  obtain ⟨_, _, _, hmax⟩ := plan_receive_until_bound entry.refined.control target
+    { sequence := core.option.Option.Some target, derivations := 50#u64, evictions := 0#u64 } h.receiveControl.wf hplan rfl
   have hsteps : target.val = receive.n + 50 := by have hsequence := h.receiveControl.seq; scalar_tac
   obtain ⟨pending, opened, hbegin, htrace, hopen⟩ := h.begin_receive_future_trace cr execute origin send receive
     entry context target (by omega) (by omega)
@@ -52,8 +52,12 @@ theorem KernelRefines.fresh_maximum_gap_success_publishes_exactly_49
   obtain ⟨transaction, hentry, hcontext, hphase, htransaction⟩ := hopen
   obtain ⟨published, hpublish, hkernel⟩ := htransaction.publication (withInterpreter cr execute) origin send receive
     entry target transaction
+  have hevicted := htransaction.evictedCount
+  have hfirst := htransaction.firstSlot
+  have hskip := htransaction.skipped
+  have hlength := htransaction.committedLength
   obtain ⟨out, hout, hcontrol, _, _, _⟩ := ratchet.refined.publish_future_receive_exact entry.refined transaction
-    (by simpa only [htransaction.firstSlot, htransaction.skipped] using htransaction.capacity)
+    (by omega) (by omega)
   have heq : out = published := RustM.ok.inj (hout.symm.trans hpublish)
   subst out
   have hreply : receiveMaterialOpenReply callback opened = core.option.Option.Some plaintext := by
@@ -67,7 +71,7 @@ theorem KernelRefines.fresh_maximum_gap_success_publishes_exactly_49
       { refined := published } (core.option.Option.Some plaintext) from
       ⟨_, hbegin, htrace.complete (ReceiveExecution.opened opened _ _ hfinish)⟩).driver_eq,
     hkernel, by simpa only [hcontrol] using htransaction.committedReceive,
-    by simp [hcontrol, htransaction.committedLength, hempty, hsteps],
+    by rw [hcontrol]; omega,
     by simpa only [hcontrol] using htransaction.target_absent (withInterpreter cr execute) origin send receive entry target transaction⟩
 
 end beaconcrypt_core.ratchet.concrete

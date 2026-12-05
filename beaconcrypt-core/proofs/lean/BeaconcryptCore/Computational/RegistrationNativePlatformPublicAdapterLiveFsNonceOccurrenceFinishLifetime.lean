@@ -39,32 +39,41 @@ private theorem rejected_lifetime {B : Type} (owner : Owner source) (reply : B)
   rw [same]
   exact provider_extends_refl _
 
-private theorem choice_lifetime (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
+private theorem choice_lifetime {index : Nat} (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
     (before : List (Option CellService.Handle) × State n source P KemSK)
     (result : ((Prepared source × RegistrationNativeBeaconFrontend.State source) × Env) ×
       (List (Option CellService.Handle) × State n source P KemSK))
-    (supported : result ∈ support (Component.BeaconFinish.prepareChoice owner scalar reply owners environment before)) :
+    (supported : result ∈ support (Component.BeaconFinish.prepareChoice index owner scalar reply owners environment before)) :
     ProviderExtends before.2.1.2.1 result.2.2.1.2.1 := by
   cases reply with
   | fail error =>
-    change result ∈ support ((((Component.BeaconFinish.prepareChoice owner scalar (.fail error)).run owners).run environment).run before) at supported
+    change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar (.fail error)).run owners).run environment).run before) at supported
     simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
     obtain ⟨actual, queried, rfl⟩ := supported
     exact rejected_lifetime owner _ owners environment before actual queried
   | div =>
-    change result ∈ support ((((Component.BeaconFinish.prepareChoice owner scalar .div).run owners).run environment).run before) at supported
+    change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar .div).run owners).run environment).run before) at supported
     simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
     obtain ⟨actual, queried, rfl⟩ := supported
     exact rejected_lifetime owner _ owners environment before actual queried
   | ok reply =>
     cases reply with
-    | Err error =>
-      change result ∈ support ((((Component.BeaconFinish.prepareChoice owner scalar (.ok (.Err error))).run owners).run environment).run before) at supported
-      simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
-      obtain ⟨actual, queried, rfl⟩ := supported
-      exact rejected_lifetime owner _ owners environment before actual queried
+    | Err failure =>
+      cases failure with
+      | Rejected rejected =>
+        change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar (.ok (.Err (.Rejected rejected)))).run owners).run environment).run before) at supported
+        simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
+        obtain ⟨actual, queried, rfl⟩ := supported
+        rw [Component.BeaconFinish.restored_base_run, support_pure, Set.mem_singleton_iff] at queried
+        subst actual
+        exact provider_extends_refl _
+      | Aborted abortedFailure =>
+        change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar (.ok (.Err (.Aborted abortedFailure)))).run owners).run environment).run before) at supported
+        simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
+        obtain ⟨actual, queried, rfl⟩ := supported
+        exact rejected_lifetime owner _ owners environment before actual queried
     | Ok authenticated => exact pure_lifetime _ owners environment before result supported
 
 private theorem authentication_prefix_lifetime (setup : PqxdhServerAuthExperiment.Setup base KemSK)

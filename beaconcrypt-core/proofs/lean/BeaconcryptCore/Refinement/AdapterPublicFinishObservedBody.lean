@@ -47,7 +47,10 @@ noncomputable def active (self : beaconcrypt_public_wrapper.beacon.Beacon) (pend
     beaconcrypt_public_request.beacon.ProviderBeaconBeacon.finish_registration.closure.Insts.CoreOpsFunctionFnOnceTuplekexresponseOptionResponsePacket parsed ()
   let authenticated ← children.authenticateResponse pending packet
   match authenticated with
-  | .Err control => pure (.None, { self with state := .Aborted control })
+  | .Err (.Rejected rejected) =>
+      let restored ← liftRust rejected.into_pending
+      pure (.None, { self with state := .InitSent restored prekey oneTime kem })
+  | .Err (.Aborted control) => pure (.None, { self with state := .Aborted control })
   | .Ok authenticated =>
       let effect ← liftRust (agreement.begin_beacon_agreement authenticated)
       let finished ← beaconcrypt_public_request.pqxdh.execute_beacon_agreement effect
@@ -79,7 +82,7 @@ theorem source (self :beaconcrypt_public_wrapper.beacon.Beacon) (input :Slice U8
     apply bind_congr
     intro authenticated
     cases authenticated with
-    | Err control=>rfl
+    | Err failure=>cases failure <;> rfl
     | Ok authenticated=>
       apply bind_congr
       intro effect
@@ -112,7 +115,8 @@ noncomputable def after (self : beaconcrypt_public_wrapper.beacon.Beacon)
   match reply with
   | .fail error => pure (.fail error)
   | .div => pure .div
-  | .ok (.Err control) => pure (.ok (.None, {self with state := .Aborted control}))
+  | .ok (.Err (.Rejected rejected)) => pure (.ok (.None, {self with state := .InitSent rejected.pending prekey oneTime kem}))
+  | .ok (.Err (.Aborted control)) => pure (.ok (.None, {self with state := .Aborted control}))
   | .ok (.Ok authenticated) => (accepted completion self prekey oneTime kem authenticated).run
 
 omit children codec localOps platform in
@@ -146,16 +150,26 @@ theorem active_auth (native : QueryImpl RegistrationAuthenticationExecutor.Spec 
       let packet ← AdapterPublicConcreteCodecs.responsePacket input
       let authenticated ← ChildOperations.authenticateResponse pending packet
       match authenticated with
-      | .Err control => pure (.None, { self with state := .Aborted control })
+      | .Err (.Rejected rejected) =>
+          let restored ← liftRust rejected.into_pending
+          pure (.None, { self with state := .InitSent restored prekey oneTime kem })
+      | .Err (.Aborted control) => pure (.None, { self with state := .Aborted control })
       | .Ok authenticated => accepted completion self prekey oneTime kem authenticated) := by
     simp only [active, AdapterPublicConcreteCodecs.responsePacket, bind_assoc, accepted]
   rw [grouped, parsed]
-  simp only [pure_bind, RustT.run_bind, AdapterPublicWrapperChildNative.response]
+  simp only [pure_bind, RustT.run_bind, AdapterPublicWrapperChildNative.response, bind_map_left]
   apply bind_congr
   intro reply
   cases reply with
   | fail error | div => rfl
-  | ok result => cases result <;> rfl
+  | ok result => cases result with
+    | Ok authenticated => rfl
+    | Err failure => cases failure with
+      | Rejected rejected =>
+          simp only [AdapterPublicWrapperChildren.bridgeResponse, beaconcrypt_public_wrapper.auth.ResponseFailure.ofAuthentication,
+            bind_tc_ok, RustT.run_bind, RustT.run_liftRust, registration.RejectedResponse.into_pending, pure_bind,
+            RustT.run_pure, after]
+      | Aborted control => rfl
 
 omit children codec localOps platform in
 theorem authentication (native : QueryImpl RegistrationAuthenticationExecutor.Spec m)

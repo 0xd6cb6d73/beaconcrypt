@@ -116,6 +116,14 @@ private theorem updatePhase_zero (kind : Kind) (index : Nat) (phase : Registrati
       (RegistrationNativeBeaconFrontend.updatePhase index phase) :=
   RegistrationNativeKemBeaconFootprint.modify_quiet kind _
 
+/-- Writing back the stored pending phase after a rejected response (c5ed42a8) makes no private call. -/
+private theorem restore_zero (kind : Kind) (index : Nat) (phase : RegistrationNativeBeaconFrontend.Phase) (value : Value) :
+    RegistrationNativeKemBeaconFootprint.Bounded (n := n) (KemSK := KemSK) (source := source) (Auxiliary := Auxiliary) kind 0
+      (RegistrationNativeBeaconFrontend.updatePhase index phase >>= fun _ => pure value) := by
+  intro owners environment
+  simp only [RegistrationNativeBeaconFrontend.updatePhase, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind]
+  trivial
+
 attribute [local irreducible] RegistrationBeaconRecordExecutor.begin RegistrationAgreementExecutor.beacon
   RegistrationResponseExecutor.begin RegistrationNativePlatformPublicAdapterArchivalRootBeacon.liftOld
   RegistrationNativeBeaconFrontend.record RegistrationNativeBeaconFrontend.abort
@@ -148,6 +156,7 @@ theorem finish_zero (setup : Setup base KemSK) (kind : Kind) (wire : Registratio
   repeat first
     | exact pure_bound kind 0 _
     | exact afterAuthentication_zero setup kind wire _ _ _ _
+    | exact liftOld_bound kind _ 0 (restore_zero kind _ _ _)
     | (apply bind_zero kind _ _ (liftOld_bound kind _ 0 (updatePhase_zero kind _ _)); intro changed)
     | (apply bind_zero kind _ _ (liftOld_bound kind _ 0 (authentication_zero setup kind _)); intro checked)
     | (apply bind_zero kind _ _ (liftOld_bound kind _ 0 (RegistrationNativeKemBeaconFootprint.abort_quiet kind _)); intro aborted)

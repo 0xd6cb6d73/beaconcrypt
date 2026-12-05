@@ -116,8 +116,11 @@ theorem finish_coherent (setup : Setup base KemSK) (wire : RegistrationNativeWir
     cases moved : pending.aborted_state <;> simp only [moved] at supported
     all_goals try { simp only [StateT.run_pure, mem_support_pure_iff] at supported; cases supported; exact prior }
     case ok aborted =>
-      exact terminal_coherent result.1.2
-        (RegistrationNativePlatformSecretWordOwnerFinishCredit.finish_consumes setup wire packet owner env pending oneTime aborted phase moved result original)
+      rcases RegistrationNativePlatformSecretWordOwnerFinishCredit.finish_consumes setup wire packet owner env pending oneTime aborted phase moved
+        result original with terminal | ⟨_, same⟩
+      · exact terminal_coherent result.1.2 terminal
+      · rw [same]
+        exact prior
 
 private theorem beacon_keeps
     (work : RegistrationNativePlatformPublicOwners.M source RegistrationServerRoleBackend.State

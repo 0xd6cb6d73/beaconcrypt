@@ -64,7 +64,7 @@ theorem active (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : Regi
       RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconStageInactive.none_factor,
       StateT.run_pure, pure_bind] at supported
     obtain ⟨completed, impossible⟩ := RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconTerminalSuccess.terminal
-      (RegistrationNativePlatformPublicAdapterLiveDisclosureRootCollector.handler implementation) index owner (.ok none) past
+      (RegistrationNativePlatformPublicAdapterLiveDisclosureRootCollector.handler implementation) index owner (.ok .rejected) past
         (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconActiveCut.abortedOwners index pending owners)
           environment before ((((.ok (some application), later), nextOwners), nextEnvironment), after) application supported rfl
     cases RustM.ok.inj impossible

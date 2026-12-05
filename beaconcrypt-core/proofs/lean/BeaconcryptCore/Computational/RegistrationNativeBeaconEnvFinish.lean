@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: 0BSD
 import BeaconcryptCore.Computational.RegistrationNativeBeaconEnvBundle
 
-/-! The complete actual Beacon finish path preserves mandatory authentication, early InitSent consumption, optional agreement and record failure, terminal abort, real known-kernel insertion and every retained state coordinate under unrelated record-kind input erasure. -/
+/-! The complete actual Beacon finish path preserves mandatory authentication, early aborted phase and its restore after a pre-verification rejection, optional agreement and record failure, terminal abort, real known-kernel insertion and every retained state coordinate under unrelated record-kind input erasure. -/
 open OracleComp OracleSpec CoreModels Aeneas
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core
@@ -54,7 +54,12 @@ theorem finish_stable (setup : Setup base KemSK) (wire : RegistrationNativeWire.
               cases authenticated with
               | fail error | div => exact aborting_stable owner _
               | ok outcome => cases outcome with
-                | Err previous => exact aborting_stable owner _
+                | Err previous => cases previous with
+                  | Rejected _ =>
+                      simp only [seqRight_eq_bind]
+                      exact RegistrationNativeBeaconEnvView.bind_stable _ _ (phase_stable index _)
+                        (fun _ => RegistrationNativeBeaconEnvView.pure_stable _)
+                  | Aborted _ => exact aborting_stable owner _
                 | Ok accepted =>
                   apply RegistrationNativeBeaconEnvView.bind_stable
                   · exact RegistrationNativeBeaconEnvView.program_stable _ (agreement_stable setup owner oneTime) _

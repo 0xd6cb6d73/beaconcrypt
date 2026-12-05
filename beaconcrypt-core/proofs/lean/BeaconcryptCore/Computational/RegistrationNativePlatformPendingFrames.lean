@@ -123,6 +123,48 @@ private theorem after_keeps (setup : Setup base KemSK) (wire : RegistrationNativ
           | Err previous => exact abort_return owner _
           | Ok completed => exact install_keeps index owner completed
 
+/-- Relative frame: every pending capability of the result was already pending in the fixed `base`. -/
+private def KeepsFrom (base : RegistrationNativeBeaconFrontend.State source) (work : M n KemSK source Auxiliary Value) : Prop :=
+  ∀ owners env result, Backwards base owners → result ∈ support ((work.run owners).run env) → Backwards base result.1.2
+
+private theorem keeps_from (work : M n KemSK source Auxiliary Value) (law : Keeps work)
+    (base : RegistrationNativeBeaconFrontend.State source) : KeepsFrom base work :=
+  fun owners env result prior supported => Backwards.trans base owners result.1.2 prior (law owners env result supported)
+
+private theorem bind_from (base : RegistrationNativeBeaconFrontend.State source) (work : M n KemSK source Auxiliary Value)
+    (next : Value → M n KemSK source Auxiliary Next) (first : KeepsFrom base work)
+    (later : ∀ value, KeepsFrom base (next value)) : KeepsFrom base (work >>= next) := by
+  intro owners env result prior supported
+  simp only [StateT.run_bind, mem_support_bind_iff] at supported
+  obtain ⟨middle, reached, continued⟩ := supported
+  exact later middle.1.1 middle.1.2 middle.2 result (first owners env middle prior reached) continued
+
+/-- Writing back a pending phase that was already pending in `base` keeps the relative frame. -/
+private theorem restore_from (base : RegistrationNativeBeaconFrontend.State source) (index : Nat)
+    (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes)
+    (present : PendingAt base index pending oneTime) :
+    KeepsFrom base (RegistrationNativeBeaconFrontend.updatePhase (n := n) (KemSK := KemSK) (mldsaSource := source)
+      (Auxiliary := Auxiliary) index (.initSent pending oneTime)) := by
+  intro owners env result prior supported
+  simp only [RegistrationNativeBeaconFrontend.updatePhase, StateT.run_modify, StateT.run_pure, support_pure,
+    Set.mem_singleton_iff] at supported
+  cases supported
+  intro target selectedPending selectedOneTime entered
+  obtain ⟨selected, found, phase⟩ := entered
+  cases original : owners[index]? with
+  | none => exact prior target selectedPending selectedOneTime ⟨selected, by simpa only [original] using found, phase⟩
+  | some owner =>
+    simp only [original] at found
+    by_cases same : index = target
+    · subst target
+      rw [List.getElem?_set_self (List.getElem?_eq_some_iff.mp original).1] at found
+      cases found
+      have equal : Phase.initSent pending oneTime = Phase.initSent selectedPending selectedOneTime := phase
+      cases equal
+      exact present
+    · rw [List.getElem?_set_ne same] at found
+      exact prior target selectedPending selectedOneTime ⟨selected, found, phase⟩
+
 /-- Every actual corrected finish result retains or consumes an existing pending capability; none is synthesized. -/
 theorem finish (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire) (index : Nat)
     (packet : Option registration.ResponsePacket) (owners : RegistrationNativeBeaconFrontend.State source)
@@ -131,32 +173,44 @@ theorem finish (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire) (
     (supported : result ∈ support
       (((RegistrationNativePlatformBeaconFinish.finish (n := n) setup source wire index packet).run owners).run env)) :
     Backwards owners result.1.2 := by
-  have law : Keeps (RegistrationNativePlatformBeaconFinish.finish (n := n) (Auxiliary := Auxiliary) setup source wire index packet) := by
-    unfold RegistrationNativePlatformBeaconFinish.finish RegistrationNativePlatformBeaconFinish.finishWith
-    apply bind_keeps _ _ get_keeps
-    intro selectedOwners
-    cases selectedOwners[index]? with
-    | none => exact pure_keeps _
+  have law : KeepsFrom owners (RegistrationNativePlatformBeaconFinish.finish (n := n) (Auxiliary := Auxiliary) setup source wire index packet) := by
+    intro current env result prior supported
+    unfold RegistrationNativePlatformBeaconFinish.finish RegistrationNativePlatformBeaconFinish.finishWith at supported
+    rw [StateT.run_bind, StateT.run_get, pure_bind] at supported
+    revert supported
+    cases found : current[index]? with
+    | none =>
+      dsimp only
+      exact fun supported => keeps_from _ (pure_keeps _) owners current env result prior supported
     | some owner =>
-      simp only
-      cases owner.phase with
-      | fresh | freshWithCoins _ | established _ | aborted _ => exact pure_keeps _
+      dsimp only
+      cases phase : owner.phase with
+      | fresh | freshWithCoins _ | established _ | aborted _ =>
+        exact fun supported => keeps_from _ (pure_keeps _) owners current env result prior supported
       | initSent pending oneTime =>
-        simp only
+        have present : PendingAt owners index pending oneTime := prior index pending oneTime ⟨owner, found, phase⟩
+        dsimp only
         cases pending.aborted_state with
-        | fail error | div => exact pure_keeps _
+        | fail error | div => exact fun supported => keeps_from _ (pure_keeps _) owners current env result prior supported
         | ok aborted =>
-          apply bind_keeps _ _ (phase_keeps index (.aborted aborted) (fun _ _ impossible => Phase.noConfusion impossible))
-          intro _
-          apply bind_keeps _ _ (readonly_keeps _ (RegistrationNativeBeaconFootprint.program_readonly _
-            (RegistrationNativeBeaconFootprint.authentication_readonly setup) _))
-          intro authenticated
+          dsimp only
+          intro supported
+          refine (?branch : KeepsFrom owners _) current env result prior supported
+          refine bind_from owners _ _ (keeps_from _ (phase_keeps index (.aborted aborted)
+            (fun _ _ impossible => Phase.noConfusion impossible)) owners) (fun _ => ?_)
+          refine bind_from owners _ _ (keeps_from _ (readonly_keeps _ (RegistrationNativeBeaconFootprint.program_readonly _
+            (RegistrationNativeBeaconFootprint.authentication_readonly setup) _)) owners) (fun authenticated => ?_)
           cases authenticated with
-          | fail error | div => exact abort_return owner _
+          | fail error | div => exact keeps_from _ (abort_return owner _) owners
           | ok verdict => cases verdict with
-            | Err rejected => exact abort_return owner _
-            | Ok accepted => exact after_keeps setup wire index owner oneTime accepted
-  exact law owners env result supported
+            | Err failure => cases failure with
+              | Rejected _ =>
+                rw [seqRight_eq_bind]
+                exact bind_from owners _ _ (restore_from owners index pending oneTime present)
+                  (fun _ => keeps_from _ (pure_keeps _) owners)
+              | Aborted _ => exact keeps_from _ (abort_return owner _) owners
+            | Ok accepted => exact keeps_from _ (after_keeps setup wire index owner oneTime accepted) owners
+  exact law owners env result (Backwards.refl owners) supported
 
 /-- The literal nested corrected Platform finish inherits that exact pending frame at its actual native/platform poststates. -/
 theorem native_finish (coins : QueryImpl unifSpec (StateT Platform ProbComp))

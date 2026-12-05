@@ -127,7 +127,7 @@ omit original in
   cases reply with
   | fail error | div=>exact state_pure coins _
   | ok outcome=>cases outcome with
-    | Err control=>exact state_pure coins _
+    | Err control=>cases control <;>exact state_pure coins _
     | Ok authenticated=>exact accepted coins setup wire trusted view contract self prekey oneTime kem authenticated
 
  theorem program (coins : QueryImpl unifSpec (StateT P ProbComp))

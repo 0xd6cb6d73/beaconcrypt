@@ -101,7 +101,7 @@ private theorem finish_ready (setup : Setup base KemSK) (source : RegistrationNa
           (RegistrationNativeSecretWordBeaconRoot.client authenticated pending))).run before) → after.flags ready.reference = true)
     (packet : Option registration.ResponsePacket) (owner afterOwner : SelectedOwner source)
     (ready : BeaconReady) (before after : Auxiliary n KemSK)
-    (supported : ((.ok (some ready), afterOwner), after) ∈ support
+    (supported : ((.ok (.finished (some ready)), afterOwner), after) ∈ support
       ((lower implementation ((finishPreparation setup source packet).run owner)).run before)) :
     after.2.flags ready.reference = true := by
   simp only [finishPreparation, StateT.run_bind, StateT.run_get, pure_bind] at supported
@@ -125,16 +125,29 @@ private theorem finish_ready (setup : Setup base KemSK) (source : RegistrationNa
               cases supported
           | ok reply => cases reply with
             | Err error =>
-                simp only [checked, lower, StateT.run] at supported
-                cases supported
+                cases error with
+                | Rejected _ =>
+                    simp only [checked, lower, StateT.run, seqRight_eq_bind, StateT.run_bind, StateT.run_modify,
+                      StateT.run_pure, pure_bind] at supported
+                    cases supported
+                | Aborted _ =>
+                    simp only [checked, lower, StateT.run] at supported
+                    cases supported
             | Ok authenticated =>
                 simp only [checked, lower, StateT.run, state_lift_apply, state_map_apply, simulateQ_map,
                   Functor.map_map, support_map] at supported
                 obtain ⟨reached, possible, equal⟩ := supported
+                have outcome := congrArg (fun result => result.1.1) equal
+                have shape : reached.1.1 = .ok (some ready) := by
+                  revert outcome
+                  rcases reached with ⟨⟨replied, _⟩, _⟩
+                  cases replied with
+                  | fail error | div => intro impossible; cases impossible
+                  | ok value => intro same; cases same; rfl
                 apply agreement_ready implementation setup rootReceipt owner oneTime authenticated ready accepted.2 after
                 simp only [lower, StateT.run, support_map]
                 refine ⟨reached, possible, ?_⟩
-                exact Prod.ext (congrArg (fun result => result.1.1) equal) (congrArg (fun result => result.2) equal)
+                exact Prod.ext shape (congrArg (fun result => result.2) equal)
 
 def routing (setup : Setup base KemSK) (ownScalar : Option PqxdhJointGapDh.ScalarBytes) :
     QueryImpl (RegistrationNativeSecretWordInterface.LocalSpec n KemSK)
@@ -190,7 +203,7 @@ theorem finish (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (packet : Option registration.ResponsePacket) (owner afterOwner : SelectedOwner source)
     (ready : BeaconReady) (env afterEnv : RegistrationServerReferenceCompiler.Environment)
     (before after : State n KemSK)
-    (supported : (((.ok (some ready), afterOwner), afterEnv), after) ∈ support
+    (supported : (((.ok (.finished (some ready)), afterOwner), afterEnv), after) ∈ support
       ((simulateQ (handlerChecked setup wire route sign input inside provider)
         (simulateQ (routing setup ownScalar)
           (((finishPreparation (n := n) setup source packet).run owner).run env))).run before)) :

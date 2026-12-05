@@ -93,15 +93,24 @@ private theorem prepare_auth_safe (setup : PqxdhServerAuthExperiment.Setup base 
   intro _
   exact authentication_program setup _
 
-private theorem choice_safe (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
+private theorem restored_safe (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source) (reply : A) :
+    Safe (n := n) (P := P) (KemSK := KemSK) (Component.BeaconFinish.restoredBase index owner reply) := by
+  intro owners environment before held result reached
+  rw [Component.BeaconFinish.restored_base_run, support_pure, Set.mem_singleton_iff] at reached
+  subst result
+  exact held
+
+private theorem choice_safe (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) :
-    Safe (n := n) (P := P) (KemSK := KemSK) (Component.BeaconFinish.prepareChoice owner oneTime reply) := by
+    Safe (n := n) (P := P) (KemSK := KemSK) (Component.BeaconFinish.prepareChoice index owner oneTime reply) := by
   cases reply with
   | fail error => exact safe_map _ _ (rejected_safe owner _)
   | div => exact safe_map _ _ (rejected_safe owner _)
   | ok outcome =>
       cases outcome with
-      | Err previous => exact safe_map _ _ (rejected_safe owner _)
+      | Err previous => cases previous with
+        | Rejected _ => exact safe_map _ _ (restored_safe index owner _)
+        | Aborted _ => exact safe_map _ _ (rejected_safe owner _)
       | Ok authenticated => exact safe_pure _
 
 private theorem active_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK) (index : Nat)
@@ -110,7 +119,7 @@ private theorem active_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK)
     Safe (n := n) (P := P) (Component.BeaconFinish.prepareActive setup index owner oneTime pending aborted packet) := by
   apply safe_bind _ _ (prepare_auth_safe setup index pending aborted packet)
   intro reply
-  exact choice_safe owner oneTime reply
+  exact choice_safe index owner oneTime reply
 
 private theorem prepared_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK)
     (index : Nat) (packet : Option registration.ResponsePacket) :

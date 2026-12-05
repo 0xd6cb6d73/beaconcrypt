@@ -417,12 +417,9 @@ theorem beacon_receive (source : FixedHkdfSha512NoSaltSource) (root : Word32) {C
     (modelCrypto source.crypto) true (PqxdhPhase2InputBytes.word root)
   rw [beaconKernel_run] at run
   cases RustM.ok.inj run
-  have lengthZero : (beaconKernel source.crypto root).refined.control.receive_cache.len.val = 0 := by
-    simpa only [ratchet.control.cacheSeqs_length, List.length_map, List.length_nil] using
-      refines.receiveControl.cache.length_eq
   obtain ⟨pending, opened, begun, trace, openRefines⟩ := KernelRefines.begin_receive_future_trace
     PqxdhServerAuthExperiment.unitRatchet (sourceKdf source.crypto) _ _ _ _ context 1#u64 refines
-    (by simp) (by rw [lengthZero]; simp)
+    (by simp) (by simp)
   have hbegin : RawCtxOwnerOracle.begin (beaconKernel source.crypto root) 1#u64 context =
       .ReceiveKdfRequested pending :=
     RustM.ok.inj ((RawCtxOwnerOracle.begin_exact _ _ _).symm.trans begun)

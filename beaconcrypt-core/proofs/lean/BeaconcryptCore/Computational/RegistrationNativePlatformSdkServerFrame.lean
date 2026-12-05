@@ -193,18 +193,20 @@ theorem bundle_after (index : Nat) (owner : Owner source) (scalar : PqxdhJointGa
   | ok result => cases result <;> rfl
 
 theorem finish_after (index : Nat) (owner : Owner source) (control : pqxdh.BeaconAborted)
-    (reply : RustM (Option registration.CompletedBeacon)) (owners : List (Owner source))
+    (reply : RustM RegistrationNativeFinishFactor.Ending) (owners : List (Owner source))
     (environment : RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) (before : Native) :
     image (RegistrationNativeFinishTerminalTree.after index owner control reply
       (RegistrationNativeFinishTerminalTree.assemble owners environment before))=image before := by
   cases reply with
   | fail error | div => rfl
-  | ok result => cases result <;> rfl
+  | ok result => cases result with
+    | rejected => rfl
+    | finished optional => cases optional <;> rfl
 
 theorem finish_tree (wire : RegistrationNativeWire.Wire) (pending : registration.BeaconPending)
     (packet : Option registration.ResponsePacket) (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
     (before : Native)
-    (result : (RustM (Option registration.CompletedBeacon) ×RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) ×Native)
+    (result : (RustM RegistrationNativeFinishFactor.Ending ×RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) ×Native)
     (reached : result∈support (RegistrationNativeFinishLifetime.tree setup checks representation created wire pending packet owner scalar before)) :
     image result.2=image before := by
   exact program setup checks representation created _

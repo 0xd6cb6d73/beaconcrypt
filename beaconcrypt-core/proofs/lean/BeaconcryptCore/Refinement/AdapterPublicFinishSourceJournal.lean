@@ -49,7 +49,7 @@ theorem source_journal (setup : PqxdhServerAuthExperiment.Setup base KemSK) (che
       ((beaconcrypt_public_request.beacon.Beacon.Insts.BeaconcryptBeaconProviderBeacon.finish_registration
       (m := AdapterPublicWrapperRustT.RustT (M n KemSK source RegistrationServerRoleBackend.State)) self input).run) =
         simulateQ (RegistrationNativeExperiment.trusted setup checks representation created source)
-          ((fun result => AdapterPublicFinishNormalized.output {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} result.1) <$>
+          ((fun result => AdapterPublicFinishNormalized.outputEnding {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} self pending result.1) <$>
             (RegistrationNativeFinishFactor.body setup wire pending
               (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input)) owner scalar).run env) := by
   let : AdapterPublicWrapperRequestMonad.ChildOperations (AdapterPublicWrapperRustT.RustT (M n KemSK source RegistrationServerRoleBackend.State)) := AdapterPublicWrapperChildren.children
@@ -89,7 +89,7 @@ theorem source_joint (setup : PqxdhServerAuthExperiment.Setup base KemSK) (check
     (RegistrationNativeExperiment.beacon setup checks representation created
       ((beaconcrypt_public_request.beacon.Beacon.Insts.BeaconcryptBeaconProviderBeacon.finish_registration
       (m := AdapterPublicWrapperRustT.RustT (M n KemSK source RegistrationServerRoleBackend.State)) self input).run)).run before =
-        (fun result => (AdapterPublicFinishNormalized.output {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} result.1.1, result.2)) <$>
+        (fun result => (AdapterPublicFinishNormalized.outputEnding {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} self pending result.1.1, result.2)) <$>
           (simulateQ (RegistrationNativeExperiment.trusted setup checks representation created source)
           ((RegistrationNativeFinishFactor.body setup wire pending
             (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input)) owner scalar).run env)).run before := by

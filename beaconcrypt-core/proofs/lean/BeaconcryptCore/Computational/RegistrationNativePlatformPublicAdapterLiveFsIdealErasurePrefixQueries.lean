@@ -107,7 +107,7 @@ theorem finish_erased_prepare_queries {I : Type} {base : OracleSpec I}
   have choice (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
       (reply : RustM RegistrationResponseExecutor.ResponseResult)
       (current : List (OwnerViewType n source P)) (env : Env) (state : ObservedViewType n source P KemSK) :
-      ((((erasedFinishChoice owner oneTime reply).run current).run env).run state).AllQueriesSatisfy RetainedServiceQuery := by
+      ((((erasedFinishChoice index owner oneTime reply).run current).run env).run state).AllQueriesSatisfy RetainedServiceQuery := by
     cases reply with
     | fail error =>
         simpa only [erasedFinishChoice, StateT.run_map, finish_queries_map_iff] using
@@ -118,8 +118,13 @@ theorem finish_erased_prepare_queries {I : Type} {base : OracleSpec I}
     | ok value =>
         cases value with
         | Err error =>
-            simpa only [erasedFinishChoice, StateT.run_map, finish_queries_map_iff] using
-              rejected owner (.ok none : RustM (Option Pqxdh.Bytes)) current env state
+            cases error with
+            | Rejected _ =>
+                simp only [erasedFinishChoice, StateT.run_map, finish_queries_map_iff]
+                exact allQueriesSatisfy_pure _ _
+            | Aborted _ =>
+                simpa only [erasedFinishChoice, StateT.run_map, finish_queries_map_iff] using
+                  rejected owner (.ok none : RustM (Option Pqxdh.Bytes)) current env state
         | Ok authenticated => exact allQueriesSatisfy_pure _ _
   have active (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
       (pending : registration.BeaconPending) (aborted : pqxdh.BeaconAborted)

@@ -537,8 +537,21 @@ theorem finish_observed (ownerScalar : Option PqxdhJointGapDh.ScalarBytes) {Auxi
       · exact embedded_observed setup codec route wire sign seed scalar candidate provider nonces decode ownerScalar id _
           (prepared_safe setup _ _ _)
       · intro prepared
-        exact after_observed setup codec route wire sign seed scalar candidate provider nonces decode selectedSlot knownKeys ownerScalar _ _
-          _ _
+        rcases prepared with ⟨⟨result, current⟩, afterEnv⟩
+        cases result with
+        | fail error =>
+          exact after_observed setup codec route wire sign seed scalar candidate provider nonces decode selectedSlot knownKeys ownerScalar _
+            current (.fail error) afterEnv
+        | div =>
+          exact after_observed setup codec route wire sign seed scalar candidate provider nonces decode selectedSlot knownKeys ownerScalar _
+            current .div afterEnv
+        | ok outcome => cases outcome with
+          | rejected =>
+            simp only [RegistrationBeaconReferenceCompiler.Preparation.after, StateT.run_pure, simulateQ_pure]
+            exact observed_pure setup codec route wire sign seed scalar candidate provider nonces decode _ _
+          | finished ready =>
+            exact after_observed setup codec route wire sign seed scalar candidate provider nonces decode selectedSlot knownKeys ownerScalar _
+              current (.ok ready) afterEnv
     | fail error =>
       simp only [RegistrationNativePlatformPublicAdapterInitialPayloadStageFinish.finish, StateT.run_bind, StateT.run_get, pure_bind, moved,
         StateT.run_pure, simulateQ_pure]

@@ -71,8 +71,8 @@ private theorem authentication_shift (owner:Owner mlSource) (scalar:PqxdhJointGa
   cases reply with
   | fail error | div=>exact pure_shift _
   | ok result=>cases result with
-    | Err control=>exact pure_shift _
-    | Ok authenticated=>exact accepted_shift setup wire note owner scalar authenticated
+    | Err control=>cases control <;>exact pure_shift _
+    | Ok authenticated=>exact map_shift _ _ (accepted_shift setup wire note owner scalar authenticated)
 
 theorem body_shift (pending:registration.BeaconPending) (decoded:core.option.Option registration.ResponsePacket)
     (owner:Owner mlSource) (scalar:PqxdhJointGapDh.ScalarBytes) :
@@ -117,7 +117,7 @@ theorem emitted_sample_cut (coins :QueryImpl unifSpec (StateT P ProbComp)) (chec
       ((.ok (.Ok completed),reached.1.1.1.2),(reached.1.1.2,reached.1.2))∈support
         (RegistrationNativePlatformPublicAdapterFinishStageCut.run (implementation coins setup checks representation created)
           (simulateQ (RegistrationNativeBeaconPhaseCommutation.record setup wire) (RegistrationBeaconRecordExecutor.fromInitial initial)) middleEnv middle) ∧
-      reached.1.1.1.1=.ok (some completed) :=by
+      reached.1.1.1.1=.ok (.finished (some completed)) :=by
   rw [sample_shift setup wire note coins checks representation created pending input owner scalar before previous past,support_map] at supported
   obtain ⟨origin,called,same⟩:=supported
   have logs:past++origin.2=past++suffix:=(congrArg (fun value=>(value.2:List Log)) same).trans observed

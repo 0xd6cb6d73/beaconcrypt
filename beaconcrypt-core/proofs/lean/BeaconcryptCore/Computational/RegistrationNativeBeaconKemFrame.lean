@@ -158,7 +158,11 @@ theorem finishWith (kind : Kind) (setup : PqxdhServerAuthExperiment.Setup base K
                 cases authenticated with
                 | fail error | div => exact mono kind _ 0 1 (abort_reply kind owner _) (by omega)
                 | ok result => cases result with
-                  | Err control => exact mono kind _ 0 1 (abort_reply kind owner _) (by omega)
+                  | Err control => cases control with
+                    | Rejected _ =>
+                        rw [seqRight_eq_bind]
+                        exact mono kind _ 0 1 (bind_bound _ _ _ 0 0 (phase_free kind index _) (fun _ => pure_bound _ 0 _)) (by omega)
+                    | Aborted _ => exact mono kind _ 0 1 (abort_reply kind owner _) (by omega)
                   | Ok authenticated => exact afterAuthenticationWith kind setup installation freeInstallation wire index owner oneTime authenticated
         | _ =>
             simp only [phase]

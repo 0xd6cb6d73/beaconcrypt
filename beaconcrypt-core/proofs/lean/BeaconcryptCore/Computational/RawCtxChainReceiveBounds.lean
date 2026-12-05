@@ -34,7 +34,7 @@ theorem resume_small {Send Receive Material Context : Type}
     rename_i targetSequence
     obtain ⟨valid, hvalid⟩ := refined.pending_receive_is_valid_ok pending.entry
       ⟨advanced.state, reply.1, pending.staged_slots, targetSequence, reply.2,
-        pending.first_slot, pending.skipped⟩ pending.target
+        pending.first_slot, pending.skipped, pending.evicted⟩ pending.target
     simp only [hvalid, bind_tc_ok]
     repeat' first | exact ⟨_, rfl, rfl⟩ | split
 

@@ -89,7 +89,9 @@ theorem other_material (view : AdapterPublicWrapperState.MaterialView source Kem
     dsimp only [after,RegistrationNativePlatformExtractedSdkFinish.nativeProjection]
     cases reply : result.1.1 with
     | fail error | div => exact setPhase_other target index different _ before.beacons owner other selected otherSelected
-    | ok optional => cases optional <;> exact setPhase_other target index different _ before.beacons owner other selected otherSelected
+    | ok ending => cases ending with
+      | rejected => exact setPhase_other target index different _ before.beacons owner other selected otherSelected
+      | finished optional => cases optional <;> exact setPhase_other target index different _ before.beacons owner other selected otherSelected
   refine ⟨found,?_⟩
   have slot : after.server.world.world.1.owners[other.worldOwner]?=before.server.world.world.1.owners[other.worldOwner]? := by
     dsimp only [after,RegistrationNativePlatformExtractedSdkFinish.nativeProjection]
@@ -97,7 +99,11 @@ theorem other_material (view : AdapterPublicWrapperState.MaterialView source Kem
     | fail error | div =>
         change (result.2.server.world.world.1.owners.set owner.worldOwner (.inactive .aborted))[other.worldOwner]?=_
         rw [List.getElem?_set_ne address,worlds]
-    | ok optional => cases optional with
+    | ok ending => cases ending with
+      | rejected =>
+          change result.2.server.world.world.1.owners[other.worldOwner]?=_
+          rw [worlds]
+      | finished optional => cases optional with
       | none =>
           change (result.2.server.world.world.1.owners.set owner.worldOwner (.inactive .aborted))[other.worldOwner]?=_
           rw [List.getElem?_set_ne address,worlds]

@@ -98,13 +98,13 @@ theorem accepted_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire
   | ok phase => exact suffix_safe setup wire self phase
 
 theorem after_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
-    (self : beaconcrypt_public_wrapper.beacon.Beacon) (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
+    (self original : beaconcrypt_public_wrapper.beacon.Beacon) (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) :
-    Safe (AdapterPublicFinishFreeTree.afterAuthentication (n := n) setup wire self owner scalar reply) := by
+    Safe (AdapterPublicFinishFreeTree.afterAuthentication (n := n) setup wire self original owner scalar reply) := by
   cases reply with
   | fail error | div => exact pure_safe _
   | ok result => cases result with
-    | Err control => exact pure_safe _
+    | Err control => cases control <;> exact pure_safe _
     | Ok authenticated => exact accepted_safe setup wire self owner scalar authenticated
 
 theorem program_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
@@ -113,7 +113,7 @@ theorem program_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire 
     Safe (AdapterPublicFinishFreeTree.program (n := n) setup wire self pending input owner scalar) := by
   unfold AdapterPublicFinishFreeTree.program
   exact allQueriesSatisfy_bind (simulate_safe _ (authentication_safe setup) _)
-    (after_safe setup wire _ owner scalar)
+    (after_safe setup wire _ self owner scalar)
 
 end BeaconcryptCore.Refinement.AdapterPublicFinishFreeSafety
 

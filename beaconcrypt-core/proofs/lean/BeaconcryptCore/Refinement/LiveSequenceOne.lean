@@ -49,20 +49,27 @@ def liveFutureCache {AD PT CT : Type}
   ((List.range skipped).map (fun j =>
     (counter + j + 1, Ratchet.msgKeyAt cr chain j))).reverse ++ old
 
-/-- Every generated relative future branch has the exact complete source cache, including all old slots. -/
+/-- Every generated relative future branch whose skipped keys fit beside the cached ones has the exact complete source cache, including all old slots. A branch that does not fit evicts the oldest cached keys and is described by `live_evicting` below. -/
 theorem RelativeFutureResult.live_cache {AD PT CT : Type}
     (cr : Ratchet.Crypto ratchet.RatchetChain ratchet.RatchetMaterial AD PT CT)
     (entry : ConcreteRatchetKernel) (target : Std.U64)
     (published : ratchet.refined.RefinedRatchet ratchet.RatchetChain ratchet.RatchetChain ratchet.RatchetMaterial)
     (result : RelativeFutureResult cr entry target published)
     (old : List (Nat × ratchet.RatchetMaterial))
-    (represented : NewestCacheRepresents entry.refined old) :
+    (represented : NewestCacheRepresents entry.refined old)
+    (fits : entry.refined.control.receive_cache.len.val +
+      (target.val - entry.refined.control.receive_sequence.val - 1) ≤ 50) :
     NewestCacheRepresents published (liveFutureCache cr entry.refined.receive_chain
       entry.refined.control.receive_sequence.val
       (target.val - entry.refined.control.receive_sequence.val - 1) old) := by
+  have kept : min entry.refined.control.receive_cache.len.val
+      (50 - (target.val - entry.refined.control.receive_sequence.val - 1)) =
+      entry.refined.control.receive_cache.len.val := Nat.min_eq_left (by omega)
+  have length := result.length
+  rw [kept] at length
   constructor
   · simp only [liveFutureCache, List.length_append, List.length_reverse,
-      List.length_map, List.length_range, represented.1, result.length]
+      List.length_map, List.length_range, represented.1, length]
     omega
   · intro j hj
     simp only [liveFutureCache, List.length_append, List.length_reverse,
@@ -70,6 +77,7 @@ theorem RelativeFutureResult.live_cache {AD PT CT : Type}
     by_cases fresh : j < target.val - entry.refined.control.receive_sequence.val - 1
     · obtain ⟨cached, slot, sequence, material⟩ := result.staged
         (target.val - entry.refined.control.receive_sequence.val - 1 - 1 - j) (by omega)
+      rw [kept] at slot
       have address : target.val - entry.refined.control.receive_sequence.val - 1 + old.length - 1 - j =
           entry.refined.control.receive_cache.len.val +
             (target.val - entry.refined.control.receive_sequence.val - 1 - 1 - j) := by
@@ -81,7 +89,7 @@ theorem RelativeFutureResult.live_cache {AD PT CT : Type}
         target.val - entry.refined.control.receive_sequence.val - 1 by omega]
     · rw [List.getElem?_append_right (by simpa using Nat.le_of_not_gt fresh)]
       simp only [List.length_reverse, List.length_map, List.length_range]
-      rw [result.materialPrefix _ (by have := represented.1; omega),
+      rw [result.materialPrefix fits _ (by have := represented.1; omega),
         represented.2 _ (by omega)]
       congr 2; omega
 
@@ -96,24 +104,252 @@ def liveFutureToken {AD PT CT Context : Type}
       (target - token.receiveSequence - 1) token.cache
     room := token.room - (target - token.receiveSequence - 1) }
 
-/-- Future publication preserves the complete state relation for arbitrary current counters and cached materials. -/
+/-- Future publication whose skipped keys fit into the remaining room preserves the complete state relation for arbitrary current counters and cached materials. A publication that does not fit evicts the oldest cached keys and is described by `live_evicting` below. -/
 theorem RelativeFutureResult.live_represents {AD PT CT Context : Type}
     (cr : Ratchet.Crypto ratchet.RatchetChain ratchet.RatchetMaterial AD PT CT)
     (entry : ConcreteRatchetKernel) (target : Std.U64)
     (published : ratchet.refined.RefinedRatchet ratchet.RatchetChain ratchet.RatchetChain ratchet.RatchetMaterial)
     (result : RelativeFutureResult cr entry target published)
-    (token : LiveToken Context) (represented : LiveRepresents entry token) :
+    (token : LiveToken Context) (represented : LiveRepresents entry token)
+    (fits : target.val - token.receiveSequence - 1 ≤ token.room) :
     LiveRepresents { refined := published } (liveFutureToken cr token target.val) := by
+  have length := represented.cache.1
+  have room := represented.room
+  have sequence := represented.receiveSequence
   refine ⟨result.valid, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals simp only [liveFutureToken, result.sendSequence, result.sendChain,
     result.receiveSequence, result.receiveChain, represented.sendSequence,
     represented.sendChain, represented.receiveSequence, represented.receiveChain]
-  · exact result.live_cache cr entry target published token.cache represented.cache
+  · exact result.live_cache cr entry target published token.cache represented.cache (by omega)
   · simp only [liveFutureCache, List.length_append, List.length_reverse,
       List.length_map, List.length_range]
-    have capacity : published.control.receive_cache.len.val ≤ 50 := result.valid.control.capacity
-    rw [result.length, ← represented.cache.1] at capacity
-    have room := represented.room
+    omega
+
+/-- The old cache entries that survive an evicting future step that skips `skipped` keys: the ideal model's oldest-first eviction (`Ratchet.evictOldest`) of the excess `Ratchet.evictCount` of the cached keys plus the skipped keys over the capacity of 50. An entry survives exactly when at least that many cached sequence numbers are smaller than its own, so the survivors are exactly the newest entries; they keep their sequence tags, materials and newest-first order. -/
+def liveSurvivors {Context : Type} (token : LiveToken Context) (skipped : Nat) :
+    List (Nat × ratchet.RatchetMaterial) :=
+  Ratchet.evictOldest (Ratchet.evictCount token.cache.length skipped) token.cache
+
+/-- The token after an evicting future publication: the fresh skipped keys, newest first, followed by exactly the surviving newest old entries (`liveSurvivors`); no room remains. -/
+def liveEvictingToken {AD PT CT Context : Type}
+    (cr : Ratchet.Crypto ratchet.RatchetChain ratchet.RatchetMaterial AD PT CT)
+    (token : LiveToken Context) (target : Nat) : LiveToken Context :=
+  { token with
+    receiveSequence := target
+    receiveChain := Ratchet.chainAt cr token.receiveChain (target - token.receiveSequence)
+    cache := liveFutureCache cr token.receiveChain token.receiveSequence
+      (target - token.receiveSequence - 1)
+      (liveSurvivors token (target - token.receiveSequence - 1))
+    room := 0 }
+
+/-- The tagged pair that `NewestCacheRepresents` reads from one source slot. -/
+private def liveSlotPair {SendChain ReceiveChain Material : Type}
+    (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material) (slot : Nat) :
+    Option (Nat × Material) :=
+  _root_.Option.map (fun cached : ratchet.refined.CachedReceiveKey Material =>
+    (cached.sequence.val, cached.material)) state.receive_slots.val[slot]!
+
+/-- A list whose every position is read off a slot function is that function over its index range. -/
+private theorem live_map_some_eq_range {α : Type} (l : List α) (read : Nat → Option α)
+    (h : ∀ s, s < l.length → l[s]? = read s) :
+    l.map some = (List.range l.length).map read := by
+  refine List.ext_getElem (by simp only [List.length_map, List.length_range]) ?_
+  intro n h₁ _
+  have below : n < l.length := by simpa only [List.length_map] using h₁
+  simp only [List.getElem_map, List.getElem_range]
+  rw [← h n below, List.getElem?_eq_getElem below]
+
+/-- Such a range view fixes the length and every position of the list. -/
+private theorem live_getElem?_of_map_some {α : Type} {l : List α} {n : Nat}
+    {read : Nat → Option α} (h : l.map some = (List.range n).map read) :
+    l.length = n ∧ ∀ s, s < n → l[s]? = read s := by
+  have length : l.length = n := by
+    simpa only [List.length_map, List.length_range] using congrArg List.length h
+  refine ⟨length, fun s below => ?_⟩
+  have entry := List.getElem_of_eq h (i := s) (by simp only [List.length_map]; omega)
+  simp only [List.getElem_map, List.getElem_range] at entry
+  rw [List.getElem?_eq_getElem (show s < l.length by omega)]
+  exact entry
+
+/-- Filtering commutes with the inclusion into options. -/
+private theorem live_filter_map_some {α : Type} (p : α → Bool) (l : List α) :
+    (l.filter p).map some = (l.map some).filter (fun o => o.any p) := by
+  simp only [List.filter_map, Function.comp_def, _root_.Option.any_some]
+
+/-- An evicting future publication, whose skipped keys do not fit into the remaining room, preserves the complete state relation with the exact evicting token: the fresh skipped keys followed by exactly the old entries that survive the source's oldest-first eviction (`liveSurvivors`, the ideal model's `Ratchet.evictOldest`), in the cache's newest-first order. The premise `ordered` is the slot order of the published control cache, which `RelativeFuturePending.cache_sequences` supplies for every actual publication. -/
+theorem RelativeFutureResult.live_evicting {AD PT CT Context : Type}
+    (cr : Ratchet.Crypto ratchet.RatchetChain ratchet.RatchetMaterial AD PT CT)
+    (entry : ConcreteRatchetKernel) (target : Std.U64)
+    (published : ratchet.refined.RefinedRatchet ratchet.RatchetChain ratchet.RatchetChain ratchet.RatchetMaterial)
+    (result : RelativeFutureResult cr entry target published)
+    (ordered : cacheSeqs published.control.receive_cache =
+      keepNewerSequences (entry.refined.control.receive_cache.len.val +
+          (target.val - entry.refined.control.receive_sequence.val - 1) - 50)
+        (cacheSeqs entry.refined.control.receive_cache) ++
+      (List.range (target.val - entry.refined.control.receive_sequence.val - 1)).map
+        (fun j => entry.refined.control.receive_sequence.val + j + 1))
+    (token : LiveToken Context) (represented : LiveRepresents entry token)
+    (crowded : token.room < target.val - token.receiveSequence - 1) :
+    LiveRepresents { refined := published } (liveEvictingToken cr token target.val) := by
+  have length := represented.cache.1
+  have room := represented.room
+  have sequence := represented.receiveSequence
+  have gapBound := result.length
+  have capacity : published.control.receive_cache.len.val ≤ 50 := result.valid.control.capacity
+  have firstSlots : min entry.refined.control.receive_cache.len.val
+      (50 - (target.val - entry.refined.control.receive_sequence.val - 1)) =
+      50 - (target.val - entry.refined.control.receive_sequence.val - 1) := Nat.min_eq_right (by omega)
+  rw [firstSlots] at gapBound
+  obtain ⟨E, evictedEq⟩ : ∃ E, E = entry.refined.control.receive_cache.len.val +
+      (target.val - entry.refined.control.receive_sequence.val - 1) - 50 := ⟨_, rfl⟩
+  rw [← evictedEq, cacheSeqs_eq_liveSequences entry.refined.control.receive_cache,
+    ← survivorSlots_map] at ordered
+  have unique : (liveSequences entry.refined.control.receive_cache).Nodup :=
+    represented.valid.control.unique
+  -- The source keeps `50 - skipped` survivors, all of them live slots.
+  have slotsLength : (survivorSlots entry.refined.control.receive_cache E).length =
+      50 - (target.val - entry.refined.control.receive_sequence.val - 1) := by
+    rw [← List.length_map (f := fun j => (entry.refined.control.receive_cache.entries.val[j]!).val),
+      survivorSlots_map, length_keepNewerSequences unique, liveSequences, List.length_map,
+      List.length_range]
+    omega
+  have slotBelow : ∀ s ∈ survivorSlots entry.refined.control.receive_cache E,
+      s < entry.refined.control.receive_cache.len.val := by
+    intro s member
+    unfold survivorSlots at member
+    exact List.mem_range.mp (List.mem_filter.mp member).1
+  -- The `i`-th published slot holds the `i`-th surviving source slot.
+  have order : ∀ i (hi : i < (survivorSlots entry.refined.control.receive_cache E).length),
+      liveSlotPair published i =
+        liveSlotPair entry.refined ((survivorSlots entry.refined.control.receive_cache E)[i]) := by
+    intro i hi
+    obtain ⟨j, below, _, slotEq, entryEq⟩ := result.survivors i (by rw [firstSlots]; omega)
+    have read := List.getElem_of_eq ordered (i := i) (by
+      simp only [cacheSeqs, List.length_map, List.length_range]
+      omega)
+    simp only [cacheSeqs, List.getElem_map, List.getElem_range, List.length_map, hi,
+      List.getElem_append_left] at read
+    have sameSlot : j = (survivorSlots entry.refined.control.receive_cache E)[i] := by
+      have lenJ : j < (liveSequences entry.refined.control.receive_cache).length := by
+        simp only [liveSequences, List.length_map, List.length_range]
+        exact below
+      have lenS : (survivorSlots entry.refined.control.receive_cache E)[i] <
+          (liveSequences entry.refined.control.receive_cache).length := by
+        simp only [liveSequences, List.length_map, List.length_range]
+        exact slotBelow _ (List.getElem_mem hi)
+      apply (unique.getElem_inj (hi := lenJ) (hj := lenS)).mp
+      simp only [liveSequences, List.getElem_map, List.getElem_range]
+      rw [← entryEq]
+      exact read
+    rw [← sameSlot]
+    simp only [liveSlotPair, slotEq]
+  -- Read oldest first, the old token cache is the list of live source slots.
+  have entryView := live_map_some_eq_range token.cache.reverse (liveSlotPair entry.refined) (by
+    intro s hs
+    rw [List.length_reverse] at hs
+    rw [List.getElem?_reverse hs]
+    have stored := represented.cache.2 (token.cache.length - 1 - s) (by omega)
+    rw [show token.cache.length - 1 - (token.cache.length - 1 - s) = s by omega] at stored
+    exact stored)
+  rw [List.length_reverse, length] at entryView
+  obtain ⟨_, positions⟩ := live_getElem?_of_map_some entryView
+  have slotPairs : ∀ s, s < entry.refined.control.receive_cache.len.val →
+      ∃ material, liveSlotPair entry.refined s =
+        some ((entry.refined.control.receive_cache.entries.val[s]!).val, material) := by
+    intro s below
+    obtain ⟨cached, slot, cachedSequence⟩ :=
+      represented.valid.slots.live represented.valid.control.capacity s below
+    exact ⟨cached.material, by
+      simp only [liveSlotPair, slot, cachedSequence, core.option.Option.Some, _root_.Option.map_some]⟩
+  have firsts : token.cache.reverse.map Prod.fst =
+      liveSequences entry.refined.control.receive_cache := by
+    apply List.ext_getElem?
+    intro s
+    by_cases below : s < entry.refined.control.receive_cache.len.val
+    · obtain ⟨material, pair⟩ := slotPairs s below
+      simp only [List.getElem?_map, positions s below, pair, liveSequences,
+        List.getElem?_range below, _root_.Option.map_some]
+    · have beyond : token.cache.reverse.length ≤ s := by
+        simp only [List.length_reverse]
+        omega
+      have beyondSequences : (liveSequences entry.refined.control.receive_cache).length ≤ s := by
+        simp only [liveSequences, List.length_map, List.length_range]
+        omega
+      simp only [List.getElem?_map, List.getElem?_eq_none beyond,
+        List.getElem?_eq_none beyondSequences, _root_.Option.map_none]
+  -- The model's ranks in the token cache are the source ranks in the control cache.
+  have older : ∀ v, Ratchet.olderCount token.cache v =
+      olderSequences (liveSequences entry.refined.control.receive_cache) v := by
+    intro v
+    rw [olderCount_eq_olderSequences, ← firsts]
+    simp only [olderSequences, List.map_reverse, List.countP_reverse]
+  -- Oldest-first eviction of the token cache keeps exactly the surviving source slots.
+  have kept : (Ratchet.evictOldest E token.cache).reverse.map some =
+      (survivorSlots entry.refined.control.receive_cache E).map (liveSlotPair entry.refined) := by
+    unfold Ratchet.evictOldest survivorSlots
+    rw [← List.filter_reverse, live_filter_map_some, entryView, List.filter_map]
+    congr 1
+    apply List.filter_congr
+    intro s member
+    obtain ⟨material, pair⟩ := slotPairs s (List.mem_range.mp member)
+    simp only [Function.comp_apply, pair, _root_.Option.any_some, older, survivesEviction]
+  have keptView : (Ratchet.evictOldest E token.cache).reverse.map some =
+      (List.range (50 - (target.val - entry.refined.control.receive_sequence.val - 1))).map
+        (liveSlotPair published) := by
+    rw [kept]
+    refine List.ext_getElem (by simp only [List.length_map, List.length_range, slotsLength]) ?_
+    intro i h₁ _
+    simp only [List.getElem_map, List.getElem_range]
+    exact (order i (by simpa only [List.length_map] using h₁)).symm
+  obtain ⟨keptLength, keptPositions⟩ := live_getElem?_of_map_some keptView
+  have keptCount : (Ratchet.evictOldest E token.cache).length =
+      50 - (target.val - entry.refined.control.receive_sequence.val - 1) := by
+    simpa only [List.length_reverse] using keptLength
+  have evictCount : Ratchet.evictCount token.cache.length
+      (target.val - entry.refined.control.receive_sequence.val - 1) = E := by
+    show token.cache.length + (target.val - entry.refined.control.receive_sequence.val - 1) - 50 = E
+    omega
+  refine ⟨result.valid, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals simp only [liveEvictingToken, liveSurvivors, result.sendSequence, result.sendChain,
+    result.receiveSequence, result.receiveChain, represented.sendSequence,
+    represented.sendChain, represented.receiveSequence, represented.receiveChain, evictCount]
+  · constructor
+    · simp only [liveFutureCache, List.length_append, List.length_reverse, List.length_map,
+        List.length_range]
+      omega
+    · intro j hj
+      simp only [liveFutureCache, List.length_append, List.length_reverse, List.length_map,
+        List.length_range] at hj ⊢
+      by_cases fresh : j < target.val - entry.refined.control.receive_sequence.val - 1
+      · obtain ⟨cached, slot, sequenceEq, material⟩ := result.staged
+          (target.val - entry.refined.control.receive_sequence.val - 1 - 1 - j) (by omega)
+        rw [firstSlots] at slot
+        rw [show target.val - entry.refined.control.receive_sequence.val - 1 +
+            (Ratchet.evictOldest E token.cache).length - 1 - j =
+            50 - (target.val - entry.refined.control.receive_sequence.val - 1) +
+              (target.val - entry.refined.control.receive_sequence.val - 1 - 1 - j) by omega,
+          slot, List.getElem?_append_left (by simpa using fresh),
+          List.getElem?_reverse (by simpa using fresh)]
+        simp [sequenceEq, material, show target.val - entry.refined.control.receive_sequence.val - 1 - 1 - j <
+          target.val - entry.refined.control.receive_sequence.val - 1 by omega]
+      · rw [List.getElem?_append_right (by simpa using Nat.le_of_not_gt fresh)]
+        simp only [List.length_reverse, List.length_map, List.length_range]
+        have below : j - (target.val - entry.refined.control.receive_sequence.val - 1) <
+            (Ratchet.evictOldest E token.cache).reverse.length := by
+          rw [List.length_reverse]
+          omega
+        have flip := List.getElem?_reverse below
+        rw [List.reverse_reverse] at flip
+        have position := keptPositions ((Ratchet.evictOldest E token.cache).reverse.length - 1 -
+          (j - (target.val - entry.refined.control.receive_sequence.val - 1))) (by
+            rw [List.length_reverse]
+            omega)
+        rw [flip, position, List.length_reverse]
+        simp only [liveSlotPair]
+        congr 2
+        omega
+  · simp only [liveFutureCache, List.length_append, List.length_reverse, List.length_map,
+      List.length_range]
     omega
 
 /-- Cached success performs the source's last-slot swap and returns exactly one unit of room. -/
@@ -165,6 +401,25 @@ inductive LivePrepared {AD PT CT Context : Type}
       LivePrepared cr token target (Ratchet.msgKeyAt cr token.receiveChain skipped.val)
         (liveFutureToken cr token target)
 
+/-- An evicting future branch: the skipped keys do not fit into the remaining room, so the source evicts the oldest cached keys before installing the fresh skipped keys. The survivors are exactly the newest entries of the old cache (`liveSurvivors`): the ideal model's oldest-first eviction of the excess over the capacity of 50 keeps exactly the entries with at least that many smaller cached sequence numbers, each with its sequence tag, material and newest-first position. Exactly `50 - skipped` entries survive. -/
+inductive LiveEvicting {AD PT CT Context : Type}
+    (cr : Ratchet.Crypto ratchet.RatchetChain ratchet.RatchetMaterial AD PT CT)
+    (token : LiveToken Context) (target : Nat) :
+    ratchet.RatchetMaterial → LiveToken Context → Prop
+  | evict (skipped : Fin 51)
+      (sequence : target = token.receiveSequence + skipped.val + 1)
+      (crowded : token.room < skipped.val)
+      (count : (liveSurvivors token skipped.val).length = 50 - skipped.val) :
+      LiveEvicting cr token target (Ratchet.msgKeyAt cr token.receiveChain skipped.val)
+        (liveEvictingToken cr token target)
+
+/-- A process receive branch is a cached or room-fitting future branch, or an evicting future branch. -/
+def LiveBranch {AD PT CT Context : Type}
+    (cr : Ratchet.Crypto ratchet.RatchetChain ratchet.RatchetMaterial AD PT CT)
+    (token : LiveToken Context) (target : Nat) (material : ratchet.RatchetMaterial)
+    (after : LiveToken Context) : Prop :=
+  LivePrepared cr token target material after ∨ LiveEvicting cr token target material after
+
 /-- The cached process branch calls the exact source getter, including its tag validation. -/
 theorem live_cached_material {Context : Type}
     (entry : ConcreteRatchetKernel) (target : Std.U64) (context : Context)
@@ -191,7 +446,7 @@ structure LiveOpenRefines {AD PT CT Session Context : Type}
   context_eq : opened.context = context
   material_eq : opened.material = ok (core.option.Option.Some material)
   sequence_eq : opened.sequence = ok target
-  prepared : LivePrepared cr token target.val material after
+  prepared : LiveBranch cr token target.val material after
   finish : ∀ (Output : Type) (reply : core.option.Option Output),
     ∃ next, opened.finish reply = ok (next, reply) ∧
       LiveRepresents next (match reply with | .None => token | .Some _ => after)
@@ -223,7 +478,7 @@ theorem live_cached_open {AD PT CT Session Context : Type}
     entry token represented target prepared ready
   refine ⟨material, liveCachedToken token index.val, rfl, rfl,
     live_cached_material entry target context prepared ready material stored, ?_,
-    .cached index material selected, ?_⟩
+    Or.inl (.cached index material selected), ?_⟩
   · simp only [ReceiveOpen.sequence, ready.sequence_eq]
   · rintro Output (_ | value)
     · exact ⟨entry, rfl, represented⟩
@@ -238,23 +493,51 @@ theorem live_future_open {AD PT CT Session Context : Type}
     ∃ material after, LiveOpenRefines cr entry token target context opened material after := by
   obtain ⟨pending, entryEq, contextEq, preparedEq, pendingFacts⟩ := ready
   let skipped : Fin 51 := ⟨target.val - entry.refined.control.receive_sequence.val - 1, by
-    have capacity := pendingFacts.capacity
+    have gap := pendingFacts.gapBound
     omega⟩
-  obtain ⟨published, publish, result, _⟩ := pendingFacts.publication cr entry target pending
-  refine ⟨Ratchet.msgKeyAt cr token.receiveChain skipped.val, liveFutureToken cr token target.val,
-    entryEq, contextEq, ?_, ?_, .future skipped ?_ ?_, ?_⟩
-  · simp only [ReceiveOpen.material, preparedEq, pendingFacts.targetMaterial, represented.receiveChain, skipped]
-  · simp only [ReceiveOpen.sequence, preparedEq, pendingFacts.targetSequence]
-  · simp only [skipped, represented.receiveSequence]
+  obtain ⟨published, publish, result, control⟩ := pendingFacts.publication cr entry target pending
+  have materialEq : opened.material = ok (core.option.Option.Some
+      (Ratchet.msgKeyAt cr token.receiveChain skipped.val)) := by
+    simp only [ReceiveOpen.material, preparedEq, pendingFacts.targetMaterial, represented.receiveChain, skipped]
+  have sequenceEq : opened.sequence = ok target := by
+    simp only [ReceiveOpen.sequence, preparedEq, pendingFacts.targetSequence]
+  have targetEq : target.val = token.receiveSequence + skipped.val + 1 := by
+    simp only [skipped, represented.receiveSequence]
     have future := pendingFacts.future
     omega
-  · have facts := And.intro pendingFacts.capacity (And.intro represented.room represented.cache.1)
-    dsimp only [skipped]
-    omega
-  · rintro Output (_ | value)
+  by_cases fits : skipped.val ≤ token.room
+  · refine ⟨Ratchet.msgKeyAt cr token.receiveChain skipped.val, liveFutureToken cr token target.val,
+      entryEq, contextEq, materialEq, sequenceEq, Or.inl (.future skipped targetEq fits), ?_⟩
+    rintro Output (_ | value)
     · exact ⟨entry, by simp only [ReceiveOpen.finish, entryEq], represented⟩
-    · exact ⟨{ refined := published }, by simp only [ReceiveOpen.finish, preparedEq, entryEq, publish, bind_tc_ok],
-        result.live_represents cr entry target published token represented⟩
+    · exact ⟨{ refined := published }, by
+        simp only [ReceiveOpen.finish, preparedEq, entryEq, publish, bind_tc_ok],
+        result.live_represents cr entry target published token represented
+          (by simp only [skipped, represented.receiveSequence] at fits ⊢; omega)⟩
+  · have ordered : cacheSeqs published.control.receive_cache =
+        keepNewerSequences (entry.refined.control.receive_cache.len.val +
+            (target.val - entry.refined.control.receive_sequence.val - 1) - 50)
+          (cacheSeqs entry.refined.control.receive_cache) ++
+        (List.range (target.val - entry.refined.control.receive_sequence.val - 1)).map
+          (fun j => entry.refined.control.receive_sequence.val + j + 1) := by
+      rw [control, pendingFacts.cache_sequences cr entry target pending, pendingFacts.evictedCount]
+    have evicting := result.live_evicting cr entry target published ordered token represented
+      (by simp only [skipped, represented.receiveSequence] at fits ⊢; omega)
+    have count : (liveSurvivors token skipped.val).length = 50 - skipped.val := by
+      have total := evicting.room
+      have same : skipped.val = target.val - token.receiveSequence - 1 := by
+        simp only [skipped, represented.receiveSequence]
+      simp only [liveEvictingToken, liveFutureCache, List.length_append, List.length_reverse,
+        List.length_map, List.length_range] at total
+      rw [same]
+      omega
+    refine ⟨Ratchet.msgKeyAt cr token.receiveChain skipped.val, liveEvictingToken cr token target.val,
+      entryEq, contextEq, materialEq, sequenceEq,
+      Or.inr (.evict skipped targetEq (by omega) count), ?_⟩
+    rintro Output (_ | value)
+    · exact ⟨entry, by simp only [ReceiveOpen.finish, entryEq], represented⟩
+    · exact ⟨{ refined := published }, by
+        simp only [ReceiveOpen.finish, preparedEq, entryEq, publish, bind_tc_ok], evicting⟩
 
 /-- Every valid source preparation is either an actual no-callback rejection or an exact process opening after its real KDF prefix. -/
 theorem live_receive_prepare {AD PT CT Session Context : Type}
@@ -268,14 +551,13 @@ theorem live_receive_prepare {AD PT CT Session Context : Type}
         ReceiveKdfTrace execute effect (.ReceiveOpenRequested opened) count ∧
         LiveOpenRefines (withInterpreter cr execute) entry token target context opened material after := by
   by_cases future : entry.refined.control.receive_sequence.val < target.val
-  · by_cases capacity : entry.refined.control.receive_cache.len.val +
-        (target.val - entry.refined.control.receive_sequence.val - 1) ≤ 50
+  · by_cases gap : target.val - entry.refined.control.receive_sequence.val - 1 ≤ 50
     · obtain ⟨pending, opened, began, trace, prepared⟩ :=
-        relative_begin_receive_future_trace cr execute entry context target represented.valid future capacity
+        relative_begin_receive_future_trace cr execute entry context target represented.valid future gap
       obtain ⟨material, after, related⟩ := live_future_open
         (withInterpreter cr execute) entry token represented target context opened prepared
       exact Or.inr ⟨_, opened, _, material, after, began, trace, related⟩
-    · exact Or.inl (begin_receive_capacity_rejected entry target context future (by omega))
+    · exact Or.inl (begin_receive_gap_rejected entry target context (by omega))
   · obtain ⟨found, lookup⟩ := lookup_receive_key_total entry.refined.control target
     cases found with
     | none => exact Or.inl (begin_receive_old_missing entry target context (by omega) lookup)
@@ -479,7 +761,7 @@ inductive LiveStep {AD PT CT Session SendContext ReceiveContext SendOutput Recei
   | receive (token : LiveToken Session) (primitive : PrimitiveState)
       (target : Std.U64) (context : ReceiveContext) (material : ratchet.RatchetMaterial)
       (committed : LiveToken Session) (reply : Option ReceiveOutput) (after : PrimitiveState)
-      (prepared : LivePrepared cr token target.val material committed)
+      (prepared : LiveBranch cr token target.val material committed)
       (called : (reply, after) ∈ support ((opening material target.val context).run primitive)) :
       LiveStep cr sealing opening (token, primitive) (.inr (target, context)) reply
         ((match reply with | none => token | some _ => committed), after)
@@ -698,6 +980,12 @@ theorem live_sequence_one
     primitive (.inr (1#u64, context)) (some plaintext, (next, post)) actual
   cases step with
   | receive token primitive target context material committed reply post prepared called =>
+    rcases prepared with prepared | evicting
+    swap
+    · cases evicting with
+      | evict skipped sequence crowded count =>
+        simp only [liveInitialToken] at crowded
+        omega
     obtain ⟨materialEq, committedEq⟩ := live_prepared_one
       (withInterpreter cr execute) session kernel material committed prepared
     exact ⟨by simpa only [committedEq] using represented,
@@ -724,7 +1012,9 @@ theorem LiveStep.session {AD PT CT Session SendContext ReceiveContext SendOutput
     cases reply with
     | none => rfl
     | some value =>
-      cases prepared <;> rfl
+      rcases prepared with prepared | evicting
+      · cases prepared <;> rfl
+      · cases evicting; rfl
 
 /-- The immutable committed session payload survives every live continuation. -/
 theorem LiveTrace.session {AD PT CT Session SendContext ReceiveContext SendOutput ReceiveOutput PrimitiveState : Type}
@@ -821,6 +1111,14 @@ info: 'beaconcrypt_core.ratchet.concrete.RelativeFutureResult.live_represents' d
 -/
 #guard_msgs in
 #print axioms beaconcrypt_core.ratchet.concrete.RelativeFutureResult.live_represents
+
+/--
+info: 'beaconcrypt_core.ratchet.concrete.RelativeFutureResult.live_evicting' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms beaconcrypt_core.ratchet.concrete.RelativeFutureResult.live_evicting
 
 /--
 info: 'beaconcrypt_core.ratchet.concrete.live_cached_represents' depends on axioms: [propext, Classical.choice, Quot.sound]

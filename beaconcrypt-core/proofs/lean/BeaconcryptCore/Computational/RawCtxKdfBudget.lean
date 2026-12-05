@@ -37,15 +37,26 @@ theorem begin_remaining {Context : Type} (kernel : ConcreteRatchetKernel)
   · obtain ⟨prepared, hprepared⟩ := refined.prepare_cached_receive_total kernel.refined sequence
     cases prepared <;> simp [hprepared, RemainingBound]
   · obtain ⟨skipped, hskipped, hskippedval⟩ := control.uscalar_sub_eq_ok plan.derivations 1#u64 (by scalar_tac)
-    obtain ⟨empty, hempty⟩ := refined.refined_receive_slots_are_empty_ok kernel.refined
-      kernel.refined.control.receive_cache.len (UScalar.cast UScalarTy.U8 skipped)
-    cases empty <;> by_cases hgap : skipped > control.RATCHET_MAX_GAP <;>
-      simp only [hskipped, lift, control.RatchetState.receive_cache_len, hempty, hgap,
-        RatchetChain.as_bytes, SymmetricRatchetKdfRequest.new, refined.empty_material_slots,
-        bind_tc_ok, Bool.false_eq_true, ite_false, ite_true, RustM.ok.injEq, RemainingBound]
-    all_goals first | exact ⟨_, rfl, True.intro⟩ | skip
-    refine ⟨_, rfl, ?_⟩
-    scalar_tac
+    by_cases hgap : skipped > control.RATCHET_MAX_GAP
+    · simp only [hskipped, hgap, bind_tc_ok, ite_true]
+      exact ⟨_, rfl, True.intro⟩
+    · simp only [hskipped, hgap, bind_tc_ok, lift, control.capacity_eq_ok, ite_false]
+      split
+      · exact ⟨_, rfl, True.intro⟩
+      · obtain ⟨eviction, heviction⟩ := control.evict_oldest_receive_keys_ok
+          kernel.refined.control (UScalar.cast UScalarTy.U8 plan.evictions)
+        cases eviction with
+        | none => simp only [heviction, bind_tc_ok]; exact ⟨_, rfl, True.intro⟩
+        | some eviction =>
+            obtain ⟨vacant, hvacant⟩ := refined.future_receive_destinations_are_vacant_ok
+              kernel.refined eviction.kept (UScalar.cast UScalarTy.U8 skipped)
+            cases vacant <;> simp only [heviction, hvacant, bind_tc_ok, RatchetChain.as_bytes,
+              SymmetricRatchetKdfRequest.new, refined.empty_material_slots, Bool.false_eq_true,
+              ite_false, ite_true]
+            · exact ⟨_, rfl, True.intro⟩
+            · refine ⟨_, rfl, ?_⟩
+              simp only [RemainingBound]
+              scalar_tac
 
 /-- A malformed zero-count phase still makes its original one KDF request before rejecting. -/
 def kdfCost {Context : Type} : ReceiveEffect Context → Nat
@@ -64,14 +75,19 @@ theorem resume_small {Context : Type} (pending : ReceiveKdf Context)
     cases hseq : advanced.sequence <;> simp only [hadvanced, hseq, bind_tc_ok, receive_rejected]
     all_goals first | exact ⟨_, rfl, rfl⟩ | skip
     rename_i sequence
-    obtain ⟨stepped, hstepped⟩ := BeaconcryptCore.PanicFreedom.ratchet_step_from_response_ok response
-    obtain ⟨valid, hvalid⟩ := refined.pending_receive_is_valid_ok pending.entry.refined
-      { committed_control := advanced.state, final_receive_chain := stepped.chain,
-        staged_slots := pending.staged_slots, target_sequence := sequence,
-        target_material := stepped.material, first_slot := pending.first_slot, skipped := pending.skipped }
-      pending.target
-    simp only [hstepped, hvalid, bind_tc_ok]
-    repeat' first | exact ⟨_, rfl, rfl⟩ | split
+    by_cases htarget : sequence = pending.target
+    · rw [ite_eq_left htarget]
+      obtain ⟨stepped, hstepped⟩ := BeaconcryptCore.PanicFreedom.ratchet_step_from_response_ok response
+      obtain ⟨valid, hvalid⟩ := refined.pending_receive_is_valid_ok pending.entry.refined
+        { committed_control := advanced.state, final_receive_chain := stepped.chain,
+          staged_slots := pending.staged_slots, target_sequence := sequence,
+          target_material := stepped.material, first_slot := pending.first_slot,
+          skipped := pending.skipped, evicted := pending.evicted }
+        pending.target
+      simp only [hstepped, hvalid, bind_tc_ok]
+      repeat' first | exact ⟨_, rfl, rfl⟩ | split
+    · rw [ite_eq_right htarget]
+      exact ⟨_, rfl, rfl⟩
 
 /-- The actual callback allowance decreases by one across every typed KDF reply. -/
 theorem resume_cost {Context : Type} (pending : ReceiveKdf Context)

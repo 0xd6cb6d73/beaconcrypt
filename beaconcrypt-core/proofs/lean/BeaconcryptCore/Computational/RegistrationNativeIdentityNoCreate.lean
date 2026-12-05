@@ -229,7 +229,11 @@ private theorem authentication_after_safe (setup : Setup base KemSK) (wire : Reg
   cases reply with
   | fail error | div => exact abort_safe owner _
   | ok result => cases result with
-    | Err previous => exact abort_safe owner _
+    | Err previous => cases previous with
+      | Rejected _ =>
+          simp only [RegistrationNativeIdentityFinishSteps.afterAuthentication, seqRight_eq_bind]
+          exact bind_safe _ _ (modify_safe _) (fun _ => pure_safe _)
+      | Aborted _ => exact abort_safe owner _
     | Ok accepted =>
         exact bind_safe _ _ (program_safe _ (agreement_safe setup owner oneTime) _)
           (agreement_after_safe setup wire index owner)

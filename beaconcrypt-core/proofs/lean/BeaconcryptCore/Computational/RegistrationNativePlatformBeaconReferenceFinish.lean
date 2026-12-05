@@ -2,7 +2,7 @@
 import BeaconcryptCore.Computational.RegistrationNativePlatformBeaconPhase
 import BeaconcryptCore.Computational.RegistrationBeaconResponseMetadata
 
-/-! The corrected public reference finish consumes its owner before response authentication, then prepares a root reference and demands paired material. The actual source body is reconstructed on the same Native state and complete local environment, using the private scalar only in its interpreter. No earlier complete finish profile or analysis-ledger projection is used. -/
+/-! The corrected public reference finish consumes its owner before response authentication, then prepares a root reference and demands paired material. A response rejected before the pinned signature verifies restores the pending phase without a World call, as the native owner does (upstream c5ed42a8). The actual source body is reconstructed on the same Native state and complete local environment, using the private scalar only in its interpreter. No earlier complete finish profile or analysis-ledger projection is used. -/
 open OracleComp OracleSpec CoreModels Aeneas
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core
@@ -47,7 +47,8 @@ noncomputable def finish (setup : Setup base KemSK) (wire : RegistrationNativeWi
         match authenticated with
         | .fail error => RegistrationNativePlatformBeaconMaterialFrontend.abort effect owner *> pure (.fail error)
         | .div => RegistrationNativePlatformBeaconMaterialFrontend.abort effect owner *> pure .div
-        | .ok (.Err _) => RegistrationNativePlatformBeaconMaterialFrontend.abort effect owner *> pure (.ok none)
+        | .ok (.Err (.Rejected _)) => modify (fun current => { current with phase := .initSent pending oneTime }) *> pure (.ok none)
+        | .ok (.Err (.Aborted _)) => RegistrationNativePlatformBeaconMaterialFrontend.abort effect owner *> pure (.ok none)
         | .ok (.Ok accepted) => RegistrationNativePlatformBeaconPhase.phase setup wire owner oneTime accepted
   | _ => pure (.ok none)
 
@@ -122,9 +123,15 @@ theorem finish_source (setup : Setup base KemSK) (checks : Checks) (wire : Regis
               exact RegistrationNativePlatformBeaconContinuation.abort_owner_source setup checks wire representation created scalar credential
                 owner { owner with phase := .aborted aborted } env _ (before.1, (before.2.1, afterNative))
           | ok result => cases result with
-            | Err error =>
-                exact RegistrationNativePlatformBeaconContinuation.abort_owner_source setup checks wire representation created scalar credential
-                  owner { owner with phase := .aborted aborted } env _ (before.1, (before.2.1, afterNative))
+            | Err error => cases error with
+              | Rejected _ =>
+                  simp only [StateT.run_seqRight, StateT.run_modify, StateT.run_pure, map_pure, pure_bind, simulateQ_pure,
+                    RegistrationBeaconReferenceNativeCompletion.drop, Prod.map_def, id_eq,
+                    RegistrationNativePlatformBeaconContinuation.view]
+                  rfl
+              | Aborted _ =>
+                  exact RegistrationNativePlatformBeaconContinuation.abort_owner_source setup checks wire representation created scalar credential
+                    owner { owner with phase := .aborted aborted } env _ (before.1, (before.2.1, afterNative))
             | Ok accepted =>
                 have retained : RegistrationBeaconResponseMetadata.Retained pending accepted := by
                   cases packet with

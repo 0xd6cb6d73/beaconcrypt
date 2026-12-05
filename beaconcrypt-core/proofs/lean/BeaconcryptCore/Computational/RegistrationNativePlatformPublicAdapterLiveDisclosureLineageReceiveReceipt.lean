@@ -98,9 +98,9 @@ theorem plan (source : PqxdhJointKdfGame.FixedHkdfSha512NoSaltSource)
       by_cases past : target.val ≤ received.n
       · exact Or.inl (reject (refined.begin_receive_replay (RawCtxPositionedOwner.crypto source.crypto)
           receiveOrigin sent received entry target context past positive stored))
-      · by_cases capacity : entry.refined.control.receive_cache.len.val + (target.val - received.n - 1) ≤ 50
+      · by_cases gap : target.val - received.n - 1 ≤ 50
         · obtain ⟨pending, began, admitted⟩ := refined.begin_receive_future (RawCtxPositionedOwner.crypto source.crypto)
-            receiveOrigin sent received entry context target (by omega) capacity
+            receiveOrigin sent received entry context target (by omega) gap
           obtain ⟨opened, trace, ready⟩ := RawCtxMaterialPositions.future_positioned_prefix
             (RawCtxPositionedOwner.crypto source.crypto) (RawCtxSourceHkdf.response source.crypto)
             receiveOrigin sent received entry context target (target.val - received.n) 0 pending
@@ -118,8 +118,8 @@ theorem plan (source : PqxdhJointKdfGame.FixedHkdfSha512NoSaltSource)
           refine Or.inr ⟨opened, _, sourceTrace, saved, scope.2, scope.1, positive, ?_, selected⟩
           rw [RawCtxMaterialPositions.positionedRequests_length]
           omega
-        · exact Or.inl (reject (refined.begin_receive_capacity_rejected (RawCtxPositionedOwner.crypto source.crypto)
-            receiveOrigin sent received entry target context (by omega) (by omega)))
+        · exact Or.inl (reject (refined.begin_receive_gap_rejected (RawCtxPositionedOwner.crypto source.crypto)
+            receiveOrigin sent received entry target context (by omega)))
   · have zero : target = 0#u64 := UScalar.eq_of_val_eq (by simpa using Nat.eq_zero_of_not_pos positive)
     subst target
     exact Or.inl (reject (refined.begin_receive_zero (RawCtxPositionedOwner.crypto source.crypto)

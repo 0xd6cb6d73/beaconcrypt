@@ -114,7 +114,7 @@ private theorem old_bind {B : Type} (work : RegistrationNativeBeaconFrontend.M n
   funext past owners environment
   simp only [StateT.lift, StateT.monad_bind_def, StateT.bind, pure_apply, bind_assoc, pure_bind]
 
-noncomputable def terminal (index : Nat) (owner : Owner source) (reply : RustM (Option registration.CompletedBeacon)) :
+noncomputable def terminal (index : Nat) (owner : Owner source) (reply : RustM RegistrationNativeFinishFactor.Ending) :
     Logged (RustM (Option Pqxdh.Bytes)) := old (RegistrationNativeFinishFactor.terminal index owner reply)
 
 /-- The corrected root-aware agreement and first record retain their actual Stage tape through full abort or known-kernel installation, using the same intermediate root result. -/
@@ -125,7 +125,7 @@ theorem accepted (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : Re
       (n := n) (source := source) (E := E) (Auxiliary := Auxiliary) setup wire note index owner oneTime authenticated = (do
       let reply ← lift (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.accepted
         (n := n) (E := E) setup wire note owner oneTime authenticated)
-      terminal index owner reply) := by
+      terminal index owner (RegistrationNativeFinishFactor.Ending.ofResult reply)) := by
   unfold RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconLogged.afterAuthentication
     RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.accepted
   rw [lift_bind, ← agreement]
@@ -135,7 +135,7 @@ theorem accepted (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : Re
   cases agreed with
   | fail error | div =>
     simp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAgreement,
-      lift_pure, pure_bind, terminal, RegistrationNativeFinishFactor.terminal, seqRight_eq_bind, old_bind, old_pure]
+      lift_pure, pure_bind, terminal, RegistrationNativeFinishFactor.Ending.ofResult, RegistrationNativeFinishFactor.terminal, seqRight_eq_bind, old_bind, old_pure]
     rfl
   | ok phase => cases phase with
     | BeaconComplete completed =>
@@ -144,15 +144,15 @@ theorem accepted (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : Re
       intro opened
       cases opened with
       | fail error | div =>
-        simp only [RegistrationNativeFinishFactor.collapse, terminal, RegistrationNativeFinishFactor.terminal,
+        simp only [RegistrationNativeFinishFactor.collapse, terminal, RegistrationNativeFinishFactor.Ending.ofResult, RegistrationNativeFinishFactor.terminal,
           seqRight_eq_bind, old_bind, old_pure]
         rfl
       | ok result => cases result <;>
-        simp only [RegistrationNativeFinishFactor.collapse, terminal, RegistrationNativeFinishFactor.terminal,
+        simp only [RegistrationNativeFinishFactor.collapse, terminal, RegistrationNativeFinishFactor.Ending.ofResult, RegistrationNativeFinishFactor.terminal,
           seqRight_eq_bind, old_bind, old_pure] <;> rfl
     | _ =>
       simp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAgreement,
-        lift_pure, pure_bind, terminal, RegistrationNativeFinishFactor.terminal, seqRight_eq_bind, old_bind, old_pure]
+        lift_pure, pure_bind, terminal, RegistrationNativeFinishFactor.Ending.ofResult, RegistrationNativeFinishFactor.terminal, seqRight_eq_bind, old_bind, old_pure]
       rfl
 
 private theorem authentication_call (setup : PqxdhServerAuthExperiment.Setup base KemSK)
@@ -168,14 +168,16 @@ private theorem authentication_call (setup : PqxdhServerAuthExperiment.Setup bas
   rw [handlers, RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconPhaseCommutation.simulate_lift]
   exact base_lift _
 
-/-- Mandatory authentication and every rejected branch retain the same actual Stage factor and terminal installation or abort. -/
+/-- Restated for c5ed42a8: mandatory authentication, a pre-verification rejection (which writes the stored pending phase back) and every later failure retain the same actual Stage factor followed by the terminal action. -/
 theorem authentication (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (note : RegistrationNativePlatformPublicAdapterSourceTrace.Stage → Log) (index : Nat) (owner : Owner source)
-    (oneTime : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult) :
+    (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes) (phase : owner.phase = .initSent pending oneTime)
+    (reply : RustM RegistrationResponseExecutor.ResponseResult) :
     (match reply with
       | .fail error => old (RegistrationNativeBeaconFrontend.abort owner) *> pure (.fail error)
       | .div => old (RegistrationNativeBeaconFrontend.abort owner) *> pure .div
-      | .ok (.Err _) => old (RegistrationNativeBeaconFrontend.abort owner) *> pure (.ok none)
+      | .ok (.Err (.Rejected _)) => old (RegistrationNativeBeaconFrontend.updatePhase index (.initSent pending oneTime)) *> pure (.ok none)
+      | .ok (.Err (.Aborted _)) => old (RegistrationNativeBeaconFrontend.abort owner) *> pure (.ok none)
       | .ok (.Ok authenticated) => RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconLogged.afterAuthentication (n := n) (source := source) (E := E) (Auxiliary := Auxiliary) setup wire note index owner oneTime authenticated) = (do
       let actual ← lift (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication
         (n := n) (E := E) setup wire note owner oneTime reply)
@@ -185,22 +187,31 @@ theorem authentication (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wir
     simp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication,
       lift_pure, pure_bind, terminal, RegistrationNativeFinishFactor.terminal, seqRight_eq_bind, old_bind, old_pure]
   | ok result => cases result with
-    | Err control =>
+    | Err control => cases control with
+      | Rejected _ =>
+        simp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication,
+          lift_pure, pure_bind, terminal, RegistrationNativeFinishFactor.terminal, seqRight_eq_bind, old_bind, old_pure, phase]
+      | Aborted _ =>
+        simp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication,
+          lift_pure, pure_bind, terminal, RegistrationNativeFinishFactor.terminal, seqRight_eq_bind, old_bind, old_pure]
+    | Ok authenticated =>
+      dsimp only
+      rw [accepted setup wire note index owner oneTime authenticated]
       simp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication,
-        lift_pure, pure_bind, terminal, RegistrationNativeFinishFactor.terminal, seqRight_eq_bind, old_bind, old_pure]
-    | Ok authenticated => exact accepted setup wire note index owner oneTime authenticated
+        map_eq_bind_pure_comp, lift_bind, bind_assoc, Function.comp_apply, lift_pure, pure_bind]
 
-/-- The entire current raw authentication/agreement/first-record body, including all failures, is the same observed factor followed by its actual terminal action. -/
+/-- Restated for c5ed42a8: the entire current raw authentication/agreement/first-record body, including the pre-verification rejection and all failures, is the same observed factor followed by its actual terminal action. -/
 theorem body (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (note : RegistrationNativePlatformPublicAdapterSourceTrace.Stage → Log) (index : Nat) (owner : Owner source)
-    (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes)
+    (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes) (phase : owner.phase = .initSent pending oneTime)
     (packet : core.option.Option registration.ResponsePacket) :
     (do
       let reply ← old (simulateQ (RegistrationNativeBeaconFrontend.authentication setup source) (RegistrationResponseExecutor.begin pending packet))
       match reply with
       | .fail error => old (RegistrationNativeBeaconFrontend.abort owner) *> pure (.fail error)
       | .div => old (RegistrationNativeBeaconFrontend.abort owner) *> pure .div
-      | .ok (.Err _) => old (RegistrationNativeBeaconFrontend.abort owner) *> pure (.ok none)
+      | .ok (.Err (.Rejected _)) => old (RegistrationNativeBeaconFrontend.updatePhase index (.initSent pending oneTime)) *> pure (.ok none)
+      | .ok (.Err (.Aborted _)) => old (RegistrationNativeBeaconFrontend.abort owner) *> pure (.ok none)
       | .ok (.Ok authenticated) => RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconLogged.afterAuthentication (n := n) (source := source) (E := E) (Auxiliary := Auxiliary) setup wire note index owner oneTime authenticated) = (do
       let reply ← lift (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.body
         (n := n) (E := E) setup wire note pending packet owner oneTime)
@@ -210,7 +221,7 @@ theorem body (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : Regist
   simp only [bind_assoc]
   apply bind_congr
   intro reply
-  exact authentication setup wire note index owner oneTime reply
+  exact authentication setup wire note index owner pending oneTime phase reply
 
 private theorem modify_apply {T : Type} {m : Type → Type} [Monad m] (change : T → T) (before : T) :
     (modify change : StateT T m Unit) before = pure ((), change before) := rfl
@@ -250,7 +261,7 @@ theorem delayed_phase (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire
   have commutes := phase_commutes (E := E) (Auxiliary := Auxiliary) (Log := Log) index (.aborted (RegistrationResponse.abortedState pending))
     (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.body
       (n := n) (E := E) setup wire note pending packet owner oneTime)
-  have applied := congrArg (fun operation : Logged (RustM (Option registration.CompletedBeacon)) => operation >>= terminal index owner) commutes
+  have applied := congrArg (fun operation : Logged (RustM RegistrationNativeFinishFactor.Ending) => operation >>= terminal index owner) commutes
   simpa only [seqRight_eq_bind, bind_assoc, pure_bind] using applied
 
 private theorem old_get (past : List Log) (owners : RegistrationNativeBeaconFrontend.State source) :
@@ -272,7 +283,7 @@ theorem active_factor (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire
     (RegistrationNativeBeaconFrontend.State source)) >>= _).run past).run owners = _
   rw [StateT.run_bind, StateT.run_bind, old_get, pure_bind]
   simp only [selected, phase, RegistrationResponseNormal.aborted_exact]
-  have factored := body (n := n) (E := E) (Auxiliary := Auxiliary) setup wire note index owner pending oneTime
+  have factored := body (n := n) (E := E) (Auxiliary := Auxiliary) setup wire note index owner pending oneTime phase
     (match packet with | none => .None | some value => .Some value)
   have applied := congrArg (fun operation : Logged (RustM (Option Pqxdh.Bytes)) =>
     ((old (RegistrationNativeBeaconFrontend.updatePhase index (.aborted (RegistrationResponse.abortedState pending))) *> operation).run past).run owners) factored

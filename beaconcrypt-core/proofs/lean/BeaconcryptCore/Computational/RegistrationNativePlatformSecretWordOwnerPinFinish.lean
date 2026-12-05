@@ -163,9 +163,13 @@ theorem finish (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
         rw [seqRight_eq_bind]
         exact bind_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) _ _ (abort_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) _ owner) (fun _ => pure_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) _)
       | ok selected => cases selected with
-        | Err error =>
-          rw [seqRight_eq_bind]
-          exact bind_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) _ _ (abort_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) _ owner) (fun _ => pure_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) _)
+        | Err error => cases error with
+          | Rejected _ =>
+            simp only [seqRight_eq_bind]
+            exact bind_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) _ _ (phase_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) _) (fun _ => pure_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) _)
+          | Aborted _ =>
+            simp only [seqRight_eq_bind]
+            exact bind_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) _ _ (abort_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) _ owner) (fun _ => pure_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) _)
         | Ok accepted => exact agreement_keeps (owner.pin.binding.identity_public_key, owner.pin.binding.identity_key_id) setup wire owner oneTime accepted
 
 /-- The literal common-platform incoming wrapper retains every configured roster pin, with selected and ordinary preparation both covered. -/

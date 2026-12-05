@@ -101,8 +101,8 @@ noncomputable def active (coins : QueryImpl unifSpec (StateT P ProbComp))
     cases actual:sourceReply (raw,next) with
     | fail error | div => exact PUnit.unit
     | ok returned =>
-        have actualNormal : AdapterPublicFinishNormalized.output
-            {self with state:=.Aborted (RegistrationResponse.abortedState pending)} raw.1.1=.ok returned :=actual
+        have actualNormal : AdapterPublicFinishNormalized.outputEnding
+            {self with state:=.Aborted (RegistrationResponse.abortedState pending)} self pending raw.1.1=.ok returned :=actual
         have facts : AdapterPublicFinishEndpoint.bytes (.ok returned)=RegistrationNativeFinishTerminalTree.bytes raw.1.1 ∧
             (AdapterPublicFinishLifetime.finalState index owner (RegistrationResponse.abortedState pending) before.beacons raw).beacons[index]?=
               some (AdapterPublicFinishLifetime.ownerAfter owner (RegistrationResponse.abortedState pending) raw.1.1) ∧
@@ -127,9 +127,11 @@ noncomputable def active (coins : QueryImpl unifSpec (StateT P ProbComp))
         have matched:=material.phase
         cases outcome:raw.1.1 with
         | fail error | div=>simp only [AdapterPublicFinishLifetime.ownerAfter,outcome,AdapterPublicWrapperState.Phase,returnedState] at matched
-        | ok completed=>cases completed with
-          | none=>simp only [AdapterPublicFinishLifetime.ownerAfter,outcome,AdapterPublicWrapperState.Phase,returnedState] at matched
-          | some completed=>simp only [AdapterPublicFinishLifetime.ownerAfter,outcome,AdapterPublicWrapperState.Phase,returnedState] at matched
+        | ok ending=>cases ending with
+          | rejected=>simp only [AdapterPublicFinishLifetime.ownerAfter,outcome,AdapterPublicWrapperState.Phase,returnedState,phase] at matched
+          | finished completed=>cases completed with
+            | none=>simp only [AdapterPublicFinishLifetime.ownerAfter,outcome,AdapterPublicWrapperState.Phase,returnedState] at matched
+            | some completed=>simp only [AdapterPublicFinishLifetime.ownerAfter,outcome,AdapterPublicWrapperState.Phase,returnedState] at matched
   · intro raw supported
     exact RegistrationNativePlatformExtractedSdkAdaptiveFinish.normal view setup checks representation created wire index self owner
       pending prekey oneTime kem scalar stored before related selected phase (packet input) raw.1 coins previous raw.2 supported

@@ -42,7 +42,9 @@ private theorem projected_phase (target : Nat) (owner : RegistrationNativeBeacon
   dsimp only [RegistrationNativePlatformExtractedSdkFinish.nativeProjection]
   cases reply:raw.1.1 with
   | fail error | div=>exact ⟨_,rfl⟩
-  | ok optional=>cases optional <;>exact ⟨_,rfl⟩
+  | ok ending=>cases ending with
+    | rejected=>exact ⟨_,rfl⟩
+    | finished optional=>cases optional <;>exact ⟨_,rfl⟩
 
 private theorem projected_length (target : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
     (pending : registration.BeaconPending) (before : Native)
@@ -52,7 +54,9 @@ private theorem projected_length (target : Nat) (owner : RegistrationNativeBeaco
   dsimp only [RegistrationNativePlatformExtractedSdkFinish.nativeProjection]
   cases reply:raw.1.1 with
   | fail error | div=>exact List.length_set
-  | ok optional=>cases optional <;>exact List.length_set
+  | ok ending=>cases ending with
+    | rejected=>rfl
+    | finished optional=>cases optional <;>exact List.length_set
 
 variable [material : PublicWrapperPlatform.Material] [platform : PublicWrapperPlatform.Platform] [ed : AdapterInitEdPrimitive.Operations]
 def update (before : Objects (n:=n) (KemSK:=KemSK) (Platform:=Platform) (source:=source) R) (index : Nat)
@@ -123,7 +127,9 @@ noncomputable def put (wire : RegistrationNativeWire.Wire) (current : Native ×P
       have address:(AdapterPublicFinishLifetime.ownerAfter owner (RegistrationResponse.abortedState pending) raw.1.1.1).worldOwner=owner.worldOwner := by
         cases raw.1.1.1 with
         | fail error | div=>rfl
-        | ok optional=>cases optional <;>rfl
+        | ok ending=>cases ending with
+          | rejected=>rfl
+          | finished optional=>cases optional <;>rfl
       rw [address]
       exact active
     · have otherLookup:final.beacons[otherIndex]?=current.1.beacons[otherIndex]? := facts.2.2 otherIndex same

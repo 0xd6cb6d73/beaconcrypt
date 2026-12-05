@@ -59,25 +59,18 @@ theorem KernelRefines.begin_receive_replay
   simp only [bne_iff_ne] at hne
   exact hne (by omega)
 
-/-- Exceeding the retained-key budget rejects admission without changing the entry kernel. -/
-theorem KernelRefines.begin_receive_capacity_rejected
+/-- A target that would skip more than 50 keys is rejected at admission without changing the entry kernel. This is the only future rejection at admission: a full cache is resolved by evicting the oldest cached keys instead (`KernelRefines.begin_receive_future`). -/
+theorem KernelRefines.begin_receive_gap_rejected
     (cr : Ratchet.Crypto ratchet.RatchetChain ratchet.RatchetMaterial AD PT CT)
     (origin : ratchet.RatchetChain)
     (send : Ratchet.SendState ratchet.RatchetChain)
     (receive : Ratchet.RecvState ratchet.RatchetChain ratchet.RatchetMaterial)
     (entry : ConcreteRatchetKernel) (target : Std.U64) (context : Context)
     (h : KernelRefines cr origin send receive entry)
-    (hfuture : receive.n < target.val)
-    (hcapacity : 50 < entry.refined.control.receive_cache.len.val + (target.val - receive.n - 1)) :
+    (hgap : receive.n + 51 < target.val) :
     begin_receive entry target context = ok (ReceiveEffect.ReceiveRejected entry context) := by
-  have hplan : plan_receive_until entry.refined.control target =
-      ok { sequence := core.option.Option.None, derivations := 0#u64 } := by
-    by_cases hgap : receive.n + 51 < target.val
-    · exact plan_receive_until_reject_of_gap_gt _ _ (by simpa only [h.receiveControl.seq] using hgap)
-    · exact plan_receive_until_reject_of_cache_full _ _
-        (by simpa only [h.receiveControl.seq] using hfuture)
-        (by simpa only [h.receiveControl.seq] using Nat.le_of_not_gt hgap)
-        (by simpa only [h.receiveControl.seq] using hcapacity)
+  have hplan := plan_receive_until_reject_of_gap_gt entry.refined.control target
+    (by simpa only [h.receiveControl.seq] using hgap)
   simp only [begin_receive, hplan, bind_tc_ok, receive_rejected]
 
 end beaconcrypt_core.ratchet.concrete

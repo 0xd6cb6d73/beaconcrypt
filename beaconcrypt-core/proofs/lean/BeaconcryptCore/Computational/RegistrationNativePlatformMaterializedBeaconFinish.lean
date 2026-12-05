@@ -28,7 +28,7 @@ private noncomputable def factored (packet : Option registration.ResponsePacket)
     | .div => pure .div
     | .ok _ => do
         let prepared ← RegistrationBeaconReferenceCompiler.finishPreparation setup source packet
-        RegistrationNativePlatformBeaconContinuation.afterPrepared setup.source wire.frameWrite owner prepared
+        RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none)) (RegistrationNativePlatformBeaconContinuation.afterPrepared setup.source wire.frameWrite owner) prepared
   | _ => pure (.ok none)
 
 private theorem factor (packet : Option registration.ResponsePacket) (owner : SelectedOwner source)
@@ -49,13 +49,13 @@ private theorem factor (packet : Option registration.ResponsePacket) (owner : Se
           apply bind_congr
           intro authenticated
           cases authenticated with
-          | fail error | div =>
-              simp only [StateT.run_pure, pure_bind, RegistrationNativePlatformBeaconContinuation.afterPrepared]
+          | fail error | div => rfl
           | ok accepted => cases accepted with
-            | Err error => rfl
+            | Err error => cases error <;> rfl
             | Ok accepted =>
               simp only [RegistrationNativePlatformBeaconPhase.phase, StateT.run_bind, StateT.run_lift,
-                StateT.run_map, bind_pure_comp, bind_map_left]
+                StateT.run_map, bind_pure_comp, bind_map_left,
+            RegistrationBeaconReferenceCompiler.Preparation.after_ofResult]
 
 /-- Literal response authentication, agreement, root reference demand, first opening and assigned-ID installation preserve the whole current finishing result under private seed materialization. -/
 theorem finish_source (seeds : Seeds n) (packet : Option registration.ResponsePacket) (owner : SelectedOwner source)
@@ -76,8 +76,18 @@ theorem finish_source (seeds : Seeds n) (packet : Option registration.ResponsePa
           rw [RegistrationNativePlatformMaterializedBeaconFrontend.preparation_source]
           apply bind_congr
           rintro ⟨⟨prepared, current⟩, reached⟩
-          exact RegistrationNativePlatformMaterializedBeaconFrontend.afterPrepared_source setup.source wire.frameWrite
-            owner current prepared seeds reached
+          cases prepared with
+          | fail error =>
+              exact RegistrationNativePlatformMaterializedBeaconFrontend.afterPrepared_source setup.source wire.frameWrite
+                owner current (.fail error) seeds reached
+          | div =>
+              exact RegistrationNativePlatformMaterializedBeaconFrontend.afterPrepared_source setup.source wire.frameWrite
+                owner current .div seeds reached
+          | ok outcome => cases outcome with
+            | rejected => simp only [RegistrationBeaconReferenceCompiler.Preparation.after, StateT.run_pure, simulateQ_pure]
+            | finished ready =>
+                exact RegistrationNativePlatformMaterializedBeaconFrontend.afterPrepared_source setup.source wire.frameWrite
+                  owner current (.ok ready) seeds reached
 end BeaconcryptCore.Computational.RegistrationNativePlatformMaterializedBeaconFinish
 
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformMaterializedBeaconFinish.finish_source' depends on axioms: [propext,

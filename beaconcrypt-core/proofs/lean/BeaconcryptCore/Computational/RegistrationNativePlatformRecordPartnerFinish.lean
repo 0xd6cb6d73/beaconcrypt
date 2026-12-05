@@ -78,7 +78,7 @@ private theorem finish_close (setup : Setup base KemSK) (wire : RegistrationNati
         | .div => pure ((.div, owner), env)
         | .ok _ => do
             let reached ← close setup ownScalar (RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet) owner env
-            close setup ownScalar (afterPrepared setup.source wire.frameWrite owner reached.1.1) reached.1.2 reached.2
+            close setup ownScalar (RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none)) (afterPrepared setup.source wire.frameWrite owner) reached.1.1) reached.1.2 reached.2
       | _ => pure ((.ok none, owner), env) := by
   cases ownerPhase : owner.phase with
   | fresh | freshWithCoins _ | established _ | aborted _ =>
@@ -94,11 +94,14 @@ private theorem finish_close (setup : Setup base KemSK) (wire : RegistrationNati
           apply bind_congr
           intro accepted
           cases accepted with
-          | fail error | div => simp only [StateT.run_pure, simulateQ_pure, pure_bind, afterPrepared]
+          | fail error | div => simp only [StateT.run_pure, simulateQ_pure, pure_bind, RegistrationBeaconReferenceCompiler.Preparation.after, afterPrepared]
           | ok response => cases response with
-            | Err _ => simp only [StateT.run_pure, simulateQ_pure, pure_bind, afterPrepared]
+            | Err failure => cases failure with
+              | Rejected _ => simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, simulateQ_pure, pure_bind,
+                  RegistrationBeaconReferenceCompiler.Preparation.after]
+              | Aborted _ => simp only [StateT.run_pure, simulateQ_pure, pure_bind, RegistrationBeaconReferenceCompiler.Preparation.after, afterPrepared]
             | Ok authenticated =>
-                simp only [phase, StateT.run_bind, StateT.run_lift, StateT.run_map, bind_pure_comp, bind_map_left, simulateQ_bind, simulateQ_map]
+                simp only [phase, StateT.run_bind, StateT.run_lift, StateT.run_map, bind_pure_comp, bind_map_left, simulateQ_bind, simulateQ_map, RegistrationBeaconReferenceCompiler.Preparation.after_ofResult]
 
 
 private theorem no_added {A : Type} (before after added : List A)
@@ -161,7 +164,7 @@ theorem local_finish (wire : RegistrationNativeWire.Wire) (scalar : Option Pqxdh
           | fail error=>
               have ended := RegistrationNativePlatformSecretWordInstallBeaconComplete.abort setup scalar owner prepared.1.1.2 prepared.1.2
                 (.fail error) prepared.2.1 (((reply,afterOwner),afterEnv),afterPrivate.1)
-                (by simpa only [outcome,afterPrepared,close] using continuedFree)
+                (by simpa only [outcome,RegistrationBeaconReferenceCompiler.Preparation.after,afterPrepared,close] using continuedFree)
               have sameMessages : messages .beacon afterPrivate.1.events=messages .beacon before.2.1.events := by
                 have traceEq : afterPrivate.1=prepared.2.1 := ended.2
                 exact (congrArg (fun trace=>messages .beacon trace.events) traceEq).trans prefixEq
@@ -171,7 +174,7 @@ theorem local_finish (wire : RegistrationNativeWire.Wire) (scalar : Option Pqxdh
           | div=>
               have ended := RegistrationNativePlatformSecretWordInstallBeaconComplete.abort setup scalar owner prepared.1.1.2 prepared.1.2
                 .div prepared.2.1 (((reply,afterOwner),afterEnv),afterPrivate.1)
-                (by simpa only [outcome,afterPrepared,close] using continuedFree)
+                (by simpa only [outcome,RegistrationBeaconReferenceCompiler.Preparation.after,afterPrepared,close] using continuedFree)
               have sameMessages : messages .beacon afterPrivate.1.events=messages .beacon before.2.1.events := by
                 have traceEq : afterPrivate.1=prepared.2.1 := ended.2
                 exact (congrArg (fun trace=>messages .beacon trace.events) traceEq).trans prefixEq
@@ -179,36 +182,45 @@ theorem local_finish (wire : RegistrationNativeWire.Wire) (scalar : Option Pqxdh
               rw [empty] at member
               cases member
           | ok optional=>cases optional with
-            | none=>
-                have ended := RegistrationNativePlatformSecretWordInstallBeaconComplete.abort setup scalar owner prepared.1.1.2 prepared.1.2
-                  (.ok none) prepared.2.1 (((reply,afterOwner),afterEnv),afterPrivate.1)
-                  (by simpa only [outcome,afterPrepared,close] using continuedFree)
+            | rejected=>
+                simp only [outcome,RegistrationBeaconReferenceCompiler.Preparation.after] at continuedFree
                 have sameMessages : messages .beacon afterPrivate.1.events=messages .beacon before.2.1.events := by
-                  have traceEq : afterPrivate.1=prepared.2.1 := ended.2
+                  have traceEq : afterPrivate.1=prepared.2.1 := congrArg (fun result=>result.2) continuedFree
                   exact (congrArg (fun trace=>messages .beacon trace.events) traceEq).trans prefixEq
                 have empty := no_added _ _ added suffix sameMessages
                 rw [empty] at member
                 cases member
-            | some ready=>
-                have completed := RegistrationNativePlatformSecretWordInstallBeaconComplete.complete_all .beacon setup scalar setup.source wire.frameWrite
-                  owner prepared.1.1.2 ready prepared.1.2 prepared.2.1 (((reply,afterOwner),afterEnv),afterPrivate.1)
-                  (by simpa only [outcome,afterPrepared,close] using continuedFree)
-                rw [prefixEq] at completed
-                have addedEq := List.append_cancel_left (suffix.symm.trans completed)
-                have sameMessage : message=ready.reference := by
-                  rw [addedEq] at member
-                  split at member
-                  · exact List.mem_singleton.mp member
-                  · cases member
-                have readyAtom : ready.reference.kem=Word.atom := by rw [←sameMessage]; exact atom
-                have preparedAt : ((.ok (some ready),prepared.1.1.2),(prepared.1.2,prepared.2))∈support
-                    ((lower (scalarLocal setup actual scalar)
-                      ((RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet).run owner)).run before) := by
-                  rw [execute,support_map]
-                  exact ⟨prepared,possible,Prod.ext (Prod.ext outcome rfl) rfl⟩
-                exact RegistrationNativePlatformRecordPartnerFinishScalar.prepared_handle setup actual selected pairs publicKey challenge
-                  (fun state=>kem state.2) input (RegistrationNativePlatformLorSourceKemTrace.contract implementation kem input _ contract)
-                  scalar packet owner prepared.1.1.2 ready before (prepared.1.2,prepared.2) readyAtom preparedAt
+            | finished optional=>cases optional with
+              | none=>
+                  have ended := RegistrationNativePlatformSecretWordInstallBeaconComplete.abort setup scalar owner prepared.1.1.2 prepared.1.2
+                    (.ok none) prepared.2.1 (((reply,afterOwner),afterEnv),afterPrivate.1)
+                    (by simpa only [outcome,RegistrationBeaconReferenceCompiler.Preparation.after,afterPrepared,close] using continuedFree)
+                  have sameMessages : messages .beacon afterPrivate.1.events=messages .beacon before.2.1.events := by
+                    have traceEq : afterPrivate.1=prepared.2.1 := ended.2
+                    exact (congrArg (fun trace=>messages .beacon trace.events) traceEq).trans prefixEq
+                  have empty := no_added _ _ added suffix sameMessages
+                  rw [empty] at member
+                  cases member
+              | some ready=>
+                  have completed := RegistrationNativePlatformSecretWordInstallBeaconComplete.complete_all .beacon setup scalar setup.source wire.frameWrite
+                    owner prepared.1.1.2 ready prepared.1.2 prepared.2.1 (((reply,afterOwner),afterEnv),afterPrivate.1)
+                    (by simpa only [outcome,RegistrationBeaconReferenceCompiler.Preparation.after,afterPrepared,close] using continuedFree)
+                  rw [prefixEq] at completed
+                  have addedEq := List.append_cancel_left (suffix.symm.trans completed)
+                  have sameMessage : message=ready.reference := by
+                    rw [addedEq] at member
+                    split at member
+                    · exact List.mem_singleton.mp member
+                    · cases member
+                  have readyAtom : ready.reference.kem=Word.atom := by rw [←sameMessage]; exact atom
+                  have preparedAt : ((.ok (.finished (some ready)),prepared.1.1.2),(prepared.1.2,prepared.2))∈support
+                      ((lower (scalarLocal setup actual scalar)
+                        ((RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet).run owner)).run before) := by
+                    rw [execute,support_map]
+                    exact ⟨prepared,possible,Prod.ext (Prod.ext outcome rfl) rfl⟩
+                  exact RegistrationNativePlatformRecordPartnerFinishScalar.prepared_handle setup actual selected pairs publicKey challenge
+                    (fun state=>kem state.2) input (RegistrationNativePlatformLorSourceKemTrace.contract implementation kem input _ contract)
+                    scalar packet owner prepared.1.1.2 ready before (prepared.1.2,prepared.2) readyAtom preparedAt
 
 variable {Platform : Type}
 local notation "Front" => RegistrationNativePlatformSecretWordOrdinary.State source Platform

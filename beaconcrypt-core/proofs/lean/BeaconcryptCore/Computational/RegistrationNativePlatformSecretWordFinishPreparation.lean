@@ -25,7 +25,7 @@ noncomputable def program (setup : Setup base KemSK) (wire : RegistrationNativeW
       | .div => pure .div
       | .ok _ => do
           let ready ← RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet
-          RegistrationNativePlatformSecretWordFinish.afterPrepared setup.source wire.frameWrite owner ready
+          RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none)) (RegistrationNativePlatformSecretWordFinish.afterPrepared setup.source wire.frameWrite owner) ready
   | _ => pure (.ok none)
 
 /-- The complete corrected source uses the same exact preparation helper followed by the actual new material continuation. -/
@@ -46,14 +46,13 @@ theorem source (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
       apply bind_congr
       intro authenticated
       cases authenticated with
-      | fail error | div =>
-        simp only [StateT.run_pure, pure_bind, RegistrationNativePlatformSecretWordFinish.afterPrepared]
+      | fail error | div => rfl
       | ok value => cases value with
-        | Err previous =>
-          simp only [StateT.run_pure, pure_bind, RegistrationNativePlatformSecretWordFinish.afterPrepared]
+        | Err previous => cases previous <;> rfl
         | Ok authenticated =>
           simp only [RegistrationNativePlatformSecretWordFinish.phase, StateT.run_bind, StateT.run_lift,
-            StateT.run_map, bind_pure_comp, bind_map_left]
+            StateT.run_map, bind_pure_comp, bind_map_left,
+            RegistrationBeaconReferenceCompiler.Preparation.after_ofResult]
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordFinishPreparation
 

@@ -154,7 +154,12 @@ theorem finish (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Sour
         cases authenticated with
         | fail error | div => exact abort_pure_keeps owner _
         | ok answer => cases answer with
-          | Err previous => exact abort_pure_keeps owner _
+          | Err previous => cases previous with
+            | Rejected _ =>
+                rw [seqRight_eq_bind]
+                exact bind_keeps _ _ (phase_keeps index _
+                  (by simpa only [phase, PhaseCoherent] using prior owner (List.mem_of_getElem? found))) (fun _ => pure_keeps _)
+            | Aborted _ => exact abort_pure_keeps owner _
           | Ok accepted => exact after_keeps setup wire index owner oneTime accepted
 
 /-- The corrected complete nested source callback preserves coherence for every retained pending owner. -/

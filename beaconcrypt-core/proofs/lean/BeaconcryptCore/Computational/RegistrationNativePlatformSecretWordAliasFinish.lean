@@ -163,9 +163,13 @@ theorem finish (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
         rw [seqRight_eq_bind]
         exact bind_keeps (owner.kemHandle, owner.kemPublic) _ _ (abort_keeps (owner.kemHandle, owner.kemPublic) _ owner) (fun _ => pure_keeps (owner.kemHandle, owner.kemPublic) _)
       | ok selected => cases selected with
-        | Err error =>
-          rw [seqRight_eq_bind]
-          exact bind_keeps (owner.kemHandle, owner.kemPublic) _ _ (abort_keeps (owner.kemHandle, owner.kemPublic) _ owner) (fun _ => pure_keeps (owner.kemHandle, owner.kemPublic) _)
+        | Err error => cases error with
+          | Rejected _ =>
+            simp only [seqRight_eq_bind]
+            exact bind_keeps (owner.kemHandle, owner.kemPublic) _ _ (phase_keeps (owner.kemHandle, owner.kemPublic) _) (fun _ => pure_keeps (owner.kemHandle, owner.kemPublic) _)
+          | Aborted _ =>
+            simp only [seqRight_eq_bind]
+            exact bind_keeps (owner.kemHandle, owner.kemPublic) _ _ (abort_keeps (owner.kemHandle, owner.kemPublic) _ owner) (fun _ => pure_keeps (owner.kemHandle, owner.kemPublic) _)
         | Ok accepted => exact agreement_keeps (owner.kemHandle, owner.kemPublic) setup wire owner oneTime accepted
 
 /-- The literal common-platform incoming wrapper retains every roster handle and public key, with selected and ordinary preparation both covered. -/

@@ -35,25 +35,73 @@ theorem finish_rejected_view {A : Type} (direction : Direction) (position : Nat)
       (before.1, slotView direction position before.2)) :=
   rejected_local_view direction position owner reply owners environment before
 
-/-- Preserve the actual Rust authentication result: every negative branch aborts physically and success keeps the same saved active owner. -/
-noncomputable def erasedFinishChoice (owner : RegistrationNativeBeaconFrontend.Owner source)
+/-- The stored-phase write-back on the kept owner views: the current entry at `index` gets the view of the saved phase with every other coordinate kept. -/
+def finishRestoredOwners (index : Nat) (phase : RegistrationNativeBeaconFrontend.Phase)
+    (owners : List (OwnerViewType n source P)) : List (OwnerViewType n source P) :=
+  match owners[index]? with
+  | none => owners
+  | some owner => owners.set index (owner.1, owner.2.1, owner.2.2.1, owner.2.2.2.1,
+      owner.2.2.2.2.1, owner.2.2.2.2.2.1, owner.2.2.2.2.2.2.1, beaconPhaseView false phase,
+      owner.2.2.2.2.2.2.2.2)
+
+/-- An unfinished saved phase has the same view under every erasure flag, so the write-back commutes with the owner projection. -/
+theorem projected_owners_restored (direction : Direction) (position : Nat)
+    (before : Native n source P) (index : Nat) (phase : RegistrationNativeBeaconFrontend.Phase)
+    (unfinished : ∀ completed, phase ≠ .established completed)
+    (owners : RegistrationNativeBeaconFrontend.State source) :
+    projectedOwners direction position before (finishPhaseOwners index phase owners) =
+      finishRestoredOwners index phase (projectedOwners direction position before owners) := by
+  unfold finishPhaseOwners finishRestoredOwners projectedOwners
+  rw [List.getElem?_map]
+  cases selected : owners[index]? with
+  | none => simp only [Option.map_none]
+  | some current =>
+      simp only [Option.map_some, List.map_set]
+      simp only [beaconOwnerView]
+      rw [unfinished_phase_view phase unfinished _ false]
+
+/-- A pre-verification rejection on the kept views: the reply is returned and the saved phase is written back, with no World effect. -/
+noncomputable def erasedFinishRestored {A : Type} (index : Nat)
+    (owner : RegistrationNativeBeaconFrontend.Owner source) (reply : A) : FinishViewM n source P KemSK A :=
+  fun owners environment before => pure (((reply, finishRestoredOwners index owner.phase owners), environment), before)
+
+/-- The actual stored-phase write-back factors from the entering kept locals when the saved phase is unfinished. -/
+theorem finish_restored_view {A : Type} (direction : Direction) (position : Nat) (index : Nat)
+    (owner : RegistrationNativeBeaconFrontend.Owner source) (reply : A)
+    (unfinished : ∀ completed, owner.phase ≠ .established completed)
+    (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
+    (before : List (Option RegistrationNativePlatformPublicAdapterLiveFsCellService.CellService.Handle) × State n source P KemSK) :
+    projectFinishLocals direction position <$>
+      ((((restoredBase index owner reply).run owners).run environment).run before) =
+    ((((erasedFinishRestored index owner reply).run (projectedOwners direction position before.2.1.1 owners)).run environment).run
+      (before.1, slotView direction position before.2)) := by
+  rw [restored_base_run, map_pure]
+  change pure (projectFinishLocals direction position
+      (((reply, finishPhaseOwners index owner.phase owners), environment), before)) = _
+  simp only [projectFinishLocals, projected_owners_restored direction position before.2.1.1 index owner.phase unfinished owners]
+  rfl
+
+/-- Preserve the actual Rust authentication result: every failure, divergence and post-verification abort aborts physically, a pre-verification rejection writes the saved phase back, and success keeps the same saved active owner. -/
+noncomputable def erasedFinishChoice (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
     (oneTime : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult) :
     FinishViewM n source P KemSK (Prepared source) :=
   match reply with
   | .fail error => Prepared.finished <$> erasedFinishRejected owner (.fail error : RustM (Option Pqxdh.Bytes))
   | .div => Prepared.finished <$> erasedFinishRejected owner (.div : RustM (Option Pqxdh.Bytes))
-  | .ok (.Err _) => Prepared.finished <$> erasedFinishRejected owner (.ok none : RustM (Option Pqxdh.Bytes))
+  | .ok (.Err (.Rejected _)) => Prepared.finished <$> erasedFinishRestored index owner (.ok none : RustM (Option Pqxdh.Bytes))
+  | .ok (.Err (.Aborted _)) => Prepared.finished <$> erasedFinishRejected owner (.ok none : RustM (Option Pqxdh.Bytes))
   | .ok (.Ok authenticated) => pure (.authenticated owner oneTime authenticated)
 
-/-- Actual prepareChoice projects the SAME reached branch and locals, including charged rejection. -/
-theorem finish_choice_view (direction : Direction) (position : Nat)
+/-- Actual prepareChoice projects the SAME reached branch and locals, including charged rejection and, for an unfinished saved phase, the stored-phase write-back. -/
+theorem finish_choice_view (direction : Direction) (position : Nat) (index : Nat)
     (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
+    (unfinished : ∀ completed, owner.phase ≠ .established completed)
     (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
     (before : List (Option RegistrationNativePlatformPublicAdapterLiveFsCellService.CellService.Handle) × State n source P KemSK) :
     projectFinishLocals direction position <$>
-      ((((prepareChoice owner oneTime reply).run owners).run environment).run before) =
-    ((((erasedFinishChoice owner oneTime reply).run (projectedOwners direction position before.2.1.1 owners)).run environment).run
+      ((((prepareChoice index owner oneTime reply).run owners).run environment).run before) =
+    ((((erasedFinishChoice index owner oneTime reply).run (projectedOwners direction position before.2.1.1 owners)).run environment).run
       (before.1, slotView direction position before.2)) := by
   let change := fun result : ((RustM (Option Pqxdh.Bytes) × List (OwnerViewType n source P)) × Env) × ObservedViewType n source P KemSK =>
     ((((Prepared.finished result.1.1.1 : Prepared source), result.1.1.2), result.1.2), result.2)
@@ -69,9 +117,16 @@ theorem finish_choice_view (direction : Direction) (position : Nat)
   | ok value =>
       cases value with
       | Err error =>
-          have actual := congrArg (fun work => change <$> work)
-            (finish_rejected_view direction position owner (.ok none : RustM (Option Pqxdh.Bytes)) owners environment before)
-          simpa only [prepareChoice, erasedFinishChoice, StateT.run_map, Functor.map_map, change, projectFinishLocals] using actual
+          cases error with
+          | Rejected _ =>
+              have actual := congrArg (fun work => change <$> work)
+                (finish_restored_view direction position index owner (.ok none : RustM (Option Pqxdh.Bytes)) unfinished
+                  owners environment before)
+              simpa only [prepareChoice, erasedFinishChoice, StateT.run_map, Functor.map_map, change, projectFinishLocals] using actual
+          | Aborted _ =>
+              have actual := congrArg (fun work => change <$> work)
+                (finish_rejected_view direction position owner (.ok none : RustM (Option Pqxdh.Bytes)) owners environment before)
+              simpa only [prepareChoice, erasedFinishChoice, StateT.run_map, Functor.map_map, change, projectFinishLocals] using actual
       | Ok authenticated => rfl
 
 /-- Original active preparation from its projected list executes the same begin program and exact reached choice. -/
@@ -83,12 +138,13 @@ noncomputable def erasedFinishActive {I : Type} {base : OracleSpec I}
   let actual ← ((((simulateQ (erasedFinishAuthentication setup)
     (RegistrationResponseExecutor.begin pending (match packet with | none => .None | some value => .Some value))).run
       (finishAbortOwners index aborted owners)).run environment).run before)
-  ((((erasedFinishChoice owner oneTime actual.1.1.1).run actual.1.1.2).run actual.1.2).run actual.2)
+  ((((erasedFinishChoice index owner oneTime actual.1.1.1).run actual.1.1.2).run actual.1.2).run actual.2)
 
 /-- The complete active prefix uses the one actual authentication result and the same reached local/Word state. -/
 theorem finish_active_view {I : Type} {base : OracleSpec I}
     (setup : PqxdhServerAuthExperiment.Setup base KemSK) (direction : Direction) (position index : Nat)
     (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
+    (unfinished : ∀ completed, owner.phase ≠ .established completed)
     (pending : registration.BeaconPending) (aborted : pqxdh.BeaconAborted) (packet : Option registration.ResponsePacket)
     (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
     (before : List (Option RegistrationNativePlatformPublicAdapterLiveFsCellService.CellService.Handle) × State n source P KemSK) :
@@ -98,7 +154,7 @@ theorem finish_active_view {I : Type} {base : OracleSpec I}
       (projectedOwners direction position before.2.1.1 owners)).run environment).run
       (before.1, slotView direction position before.2)) := by
   let nextStep := fun result : ((RustM RegistrationResponseExecutor.ResponseResult × List (OwnerViewType n source P)) × Env) × ObservedViewType n source P KemSK =>
-    ((((erasedFinishChoice owner oneTime result.1.1.1).run result.1.1.2).run result.1.2).run result.2)
+    ((((erasedFinishChoice index owner oneTime result.1.1.1).run result.1.1.2).run result.1.2).run result.2)
   have lifted := congrArg (fun work => work >>= nextStep)
     (finish_prepare_authentication_view setup direction position index pending aborted packet owners environment before)
   calc
@@ -108,7 +164,7 @@ theorem finish_active_view {I : Type} {base : OracleSpec I}
       simp only [map_bind, bind_map_left]
       apply bind_congr_of_forall_mem_support
       intro result supported
-      exact finish_choice_view direction position owner oneTime result.1.1.1 result.1.1.2 result.1.2 result.2
+      exact finish_choice_view direction position index owner oneTime unfinished result.1.1.1 result.1.1.2 result.1.2 result.2
     _ = _ := by
       exact lifted
 
@@ -171,7 +227,8 @@ theorem finish_prepare_view {I : Type} {base : OracleSpec I}
       | div => rfl
       | ok value =>
         rw [saved]
-        exact finish_active_view setup direction position index owner oneTime pending value packet owners environment before
+        exact finish_active_view setup direction position index owner oneTime
+          (by rw [phase]; intro completed same; cases same) pending value packet owners environment before
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsIdealErasure
 

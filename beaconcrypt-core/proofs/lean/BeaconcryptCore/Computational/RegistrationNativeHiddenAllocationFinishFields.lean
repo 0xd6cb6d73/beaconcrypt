@@ -73,14 +73,25 @@ private theorem preparation_keeps (expected : Nat) (setup : Setup base KemSK)
         have rest : ∀ answer : RustM RegistrationResponseExecutor.ResponseResult, Keeps (n := n) (KemSK := KemSK) (Auxiliary := Auxiliary) (mlSource := mlSource) expected (match answer with
           | .fail error => pure (.fail error)
           | .div => pure .div
-          | .ok (.Err _) => pure (.ok none)
-          | .ok (.Ok authenticated) => StateT.lift (agreement (n := n) setup owner oneTime authenticated)) := by
+          | .ok (.Err (.Rejected _)) =>
+              modify (fun current => { current with phase := .initSent pending oneTime }) *> pure (.ok .rejected)
+          | .ok (.Err (.Aborted _)) => pure (.ok (.finished none))
+          | .ok (.Ok authenticated) =>
+              Preparation.ofResult <$> StateT.lift (agreement (n := n) setup owner oneTime authenticated)) := by
           intro answer
           cases answer with
           | fail error | div => exact pure_keeps expected _
           | ok reply => cases reply with
-            | Err error => exact pure_keeps expected _
-            | Ok authenticated => exact lift_keeps expected _
+            | Err error => cases error with
+              | Rejected _ =>
+                  dsimp only
+                  rw [seqRight_eq_bind]
+                  exact bind_keeps expected _ _ (phase_keeps expected _) (fun _ => pure_keeps expected _)
+              | Aborted _ => exact pure_keeps expected _
+            | Ok authenticated =>
+                dsimp only
+                rw [map_eq_bind_pure_comp]
+                exact bind_keeps expected _ _ (lift_keeps expected _) (fun _ => pure_keeps expected _)
         have unchanged := lift_keeps (n := n) (KemSK := KemSK) (Auxiliary := Auxiliary) (mlSource := mlSource) expected _
           { owner with phase := .aborted aborted } env accepted prior reached
         exact rest accepted.1.1 accepted.1.2 accepted.2 result unchanged continued
@@ -118,8 +129,10 @@ theorem finish_index (setup : Setup base KemSK) (packet : Option registration.Re
           cases prepared with
           | fail error | div => exact bind_keeps owner.worldOwner _ _ (abort_keeps owner.worldOwner owner) (fun _ => pure_keeps owner.worldOwner _)
           | ok reply => cases reply with
-            | none => exact bind_keeps owner.worldOwner _ _ (abort_keeps owner.worldOwner owner) (fun _ => pure_keeps owner.worldOwner _)
-            | some ready => exact complete_keeps owner.worldOwner setup.source owner ready)) owner env result rfl supported
+            | rejected => exact pure_keeps owner.worldOwner _
+            | finished reply => cases reply with
+              | none => exact bind_keeps owner.worldOwner _ _ (abort_keeps owner.worldOwner owner) (fun _ => pure_keeps owner.worldOwner _)
+              | some ready => exact complete_keeps owner.worldOwner setup.source owner ready)) owner env result rfl supported
 
 end BeaconcryptCore.Computational.RegistrationNativeHiddenAllocationFinishFields
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeHiddenAllocationFinishFields.finish_index' depends on axioms: [propext,

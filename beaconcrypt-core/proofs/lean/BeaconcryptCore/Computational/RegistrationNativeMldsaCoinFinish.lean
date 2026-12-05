@@ -540,13 +540,14 @@ private theorem fromAgreement_bound (wire : RegistrationNativeWire.Wire) (index 
           (abort_return setup checks representation created owner _) (by omega)
 
 private noncomputable def fromAuthentication (wire : RegistrationNativeWire.Wire) (index : Nat)
-    (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
+    (owner : RegistrationNativeBeaconFrontend.Owner source) (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (authenticated : RustM RegistrationResponseExecutor.ResponseResult) :
     RegistrationNativeBeaconFrontend.M n KemSK source RegistrationServerRoleBackend.State (RustM (Option Pqxdh.Bytes)) :=
   match authenticated with
   | .fail error => RegistrationNativeBeaconFrontend.abort owner *> pure (.fail error)
   | .div => RegistrationNativeBeaconFrontend.abort owner *> pure .div
-  | .ok (.Err _) => RegistrationNativeBeaconFrontend.abort owner *> pure (.ok none)
+  | .ok (.Err (.Rejected _)) => RegistrationNativeBeaconFrontend.updatePhase index (.initSent pending oneTime) *> pure (.ok none)
+  | .ok (.Err (.Aborted _)) => RegistrationNativeBeaconFrontend.abort owner *> pure (.ok none)
   | .ok (.Ok accepted) => do
       let agreed ← simulateQ (RegistrationNativeBeaconFrontend.agreement setup owner oneTime)
         (RegistrationAgreementExecutor.beacon accepted)
@@ -556,16 +557,23 @@ private theorem fromAuthentication_bound (qDecap : Nat)
     (bounded : ∀ secret ciphertext, (simulateQ (PqxdhInitializerSecrecy.kemAmbientImpl setup.baseImpl)
       (setup.kem.decaps secret ciphertext)).IsTotalQueryBound qDecap)
     (wire : RegistrationNativeWire.Wire) (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
-    (oneTime : PqxdhJointGapDh.ScalarBytes) (authenticated : RustM RegistrationResponseExecutor.ResponseResult) :
-    B (fromAuthentication setup wire index owner oneTime authenticated) (9 * qDecap + 64) := by
+    (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes)
+    (authenticated : RustM RegistrationResponseExecutor.ResponseResult) :
+    B (fromAuthentication setup wire index owner pending oneTime authenticated) (9 * qDecap + 64) := by
   cases authenticated with
   | fail error | div =>
       exact mono setup checks representation created _ 0 _
         (abort_return setup checks representation created owner _) (by omega)
   | ok result => cases result with
-    | Err aborted =>
-        exact mono setup checks representation created _ 0 _
-          (abort_return setup checks representation created owner _) (by omega)
+    | Err failure => cases failure with
+      | Rejected _ =>
+          simp only [fromAuthentication, seqRight_eq_bind]
+          exact mono setup checks representation created _ (0 + 0) _
+            (bind_bound setup checks representation created _ _ 0 0 (updatePhase setup checks representation created _ _)
+              (fun _ => pure_bound setup checks representation created _ _)) (by omega)
+      | Aborted _ =>
+          exact mono setup checks representation created _ 0 _
+            (abort_return setup checks representation created owner _) (by omega)
     | Ok accepted =>
       exact bind_bound setup checks representation created _ _ (9 * qDecap) 64
         (simulated setup checks representation created _ qDecap
@@ -598,11 +606,11 @@ private theorem finish (qDecap : Nat)
         intro unused
         change B ((simulateQ (RegistrationNativeBeaconFrontend.authentication setup source)
           (RegistrationResponseExecutor.begin pending (match packet with | none => .None | some value => .Some value))) >>=
-            fromAuthentication setup wire index owner oneTime) (128 + (9 * qDecap + 64))
+            fromAuthentication setup wire index owner pending oneTime) (128 + (9 * qDecap + 64))
         apply bind_bound setup checks representation created _ _ 128 (9 * qDecap + 64)
         · exact simulated_authentication setup checks representation created _ 2
             (RegistrationResponseHashBounds.begin_hash_bound pending _)
-        · exact fromAuthentication_bound setup checks representation created qDecap bounded wire index owner oneTime
+        · exact fromAuthentication_bound setup checks representation created qDecap bounded wire index owner pending oneTime
 
 private theorem source_lower
     (work : RegistrationNativeBeaconFrontend.M n KemSK source RegistrationServerRoleBackend.State Value)

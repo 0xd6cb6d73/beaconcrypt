@@ -274,11 +274,15 @@ private theorem finish_from_opening (setup : PqxdhServerAuthExperiment.Setup bas
           simp only [StateT.run] at aborting
           simpa only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure, bind_pure_comp, StateT.run_map, map_apply, Weighted, isQueryBound_map_iff] using aborting
         | ok result => cases result with
-          | Err error =>
-            apply weighted_mono _ _ (administrativeCost kind) _ ?_ (by unfold completeBill recordBill; omega)
-            have aborting := reference_abort (n := n) (KemSK := KemSK) owner afterOwner afterEnv qSign qKem kind
-            simp only [StateT.run] at aborting
-            simpa only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure, bind_pure_comp, StateT.run_map, map_apply, Weighted, isQueryBound_map_iff] using aborting
+          | Err error => cases error with
+            | Rejected _ =>
+              simp only [seqRight_eq_bind]
+              trivial
+            | Aborted _ =>
+              apply weighted_mono _ _ (administrativeCost kind) _ ?_ (by unfold completeBill recordBill; omega)
+              have aborting := reference_abort (n := n) (KemSK := KemSK) owner afterOwner afterEnv qSign qKem kind
+              simp only [StateT.run] at aborting
+              simpa only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure, bind_pure_comp, StateT.run_map, map_apply, Weighted, isQueryBound_map_iff] using aborting
           | Ok authenticated => exact phase_from_opening setup wire owner afterOwner oneTime authenticated afterEnv qSign qKem kind opening
 /-- The actual chosen-source opening, assigned installation and abort have their derived Env bill. -/
 theorem program_bound (crypto : PqxdhJointKdfGame.FixedHkdfSha512NoSaltSource) (writer : RawCtxMixedShared.Writer)

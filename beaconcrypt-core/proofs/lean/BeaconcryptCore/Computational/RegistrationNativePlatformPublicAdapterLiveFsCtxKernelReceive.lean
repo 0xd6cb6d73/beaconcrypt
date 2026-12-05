@@ -21,7 +21,7 @@ def mapKdf {Material Value Context : Type} (interpret : Material → Value)
     (pending : Kdf Send Receive Material Context) : Kdf Send Receive Value Context :=
   ⟨mapRefined interpret pending.entry, pending.context, pending.target, pending.working_control,
     mapArray (mapOption (mapCached interpret)) pending.staged_slots, pending.first_slot,
-    pending.skipped, pending.remaining, pending.request⟩
+    pending.skipped, pending.evicted, pending.remaining, pending.request⟩
 
 def mapEffect {Material Value Context : Type} (interpret : Material → Value) :
     Effect Send Receive Material Context → Effect Send Receive Value Context
@@ -34,12 +34,14 @@ private theorem pending_step_valid_map {Material Value Context : Type} (interpre
     (chain : Receive) (material : Material) (target : Std.U64) :
     pending_receive_is_valid (mapRefined interpret pending.entry)
       ⟨committed, chain, mapArray (mapOption (mapCached interpret)) pending.staged_slots,
-        target, interpret material, pending.first_slot, pending.skipped⟩ pending.target =
+        target, interpret material, pending.first_slot, pending.skipped, pending.evicted⟩ pending.target =
     pending_receive_is_valid pending.entry
-      ⟨committed, chain, pending.staged_slots, target, material, pending.first_slot, pending.skipped⟩
+      ⟨committed, chain, pending.staged_slots, target, material, pending.first_slot, pending.skipped,
+        pending.evicted⟩
         pending.target :=
   pending_valid_map interpret pending.entry
-    ⟨committed, chain, pending.staged_slots, target, material, pending.first_slot, pending.skipped⟩ pending.target
+    ⟨committed, chain, pending.staged_slots, target, material, pending.first_slot, pending.skipped,
+      pending.evicted⟩ pending.target
 
 private theorem update_cached_map {Material Value : Type} (interpret : Material → Value)
     (slots : Std.Array (core.option.Option (CachedReceiveKey Material)) 50#usize)
@@ -67,22 +69,50 @@ theorem resume_map {Material Value Context : Type} (interpret : Material → Val
   all_goals cases slot : advanced.slot
   all_goals simp only [map_branch, map_bind, rust_map_ok, mapEffect, mapKdf]
 
+/-- The future-destination vacancy check reads only the control length and slot presence. -/
+private theorem vacant_map {Material Value : Type} (interpret : Material → Value)
+    (entry : RefinedRatchet Send Receive Material) (first skipped : Std.U8) :
+    future_receive_destinations_are_vacant (mapRefined interpret entry) first skipped =
+      future_receive_destinations_are_vacant entry first skipped := by
+  simp only [future_receive_destinations_are_vacant, ↓empty_slots_map]
+  rfl
+
 /-- Source admission, rejection and initial request commute with arbitrary material interpretation. -/
 theorem begin_map {Material Value Context : Type} (interpret : Material → Value)
     (kernel : RefinedRatchet Send Receive Material) (target : Std.U64) (context : Context) :
     beginReceive (mapRefined interpret kernel) target context =
       mapEffect interpret <$> beginReceive kernel target context := by
-  simp only [beginReceive, ↓prepare_cached_map, ↓empty_slots_map, map_bind, bind_map_left,
+  simp only [beginReceive, ↓prepare_cached_map, ↓vacant_map, map_bind, bind_map_left,
     rejected, empty_material_map interpret, mapRefined]
   congr 1
   funext plan
   cases sequence : plan.sequence
-  all_goals simp only [map_branch, map_bind, rust_map_ok, mapEffect, mapKdf, mapRefined]
-  all_goals
-    congr 1
-    congr 1
-    funext prepared
-    cases prepared <;> simp only [rust_map_ok, mapEffect, mapOpening, mapPrepared, mapRefined]
+  · simp only [rust_map_ok, mapEffect, mapRefined]
+  · rename_i target
+    by_cases derived : plan.derivations = 0#u64
+    · simp only [derived, ite_true, map_bind]
+      congr 1
+      funext prepared
+      cases prepared <;> simp only [rust_map_ok, mapEffect, mapOpening, mapPrepared, mapRefined]
+    · simp only [derived, ite_false]
+      cases hs : plan.derivations - 1#u64 with
+      | ok skipped =>
+        simp only [bind_tc_ok, lift, ratchet.control.capacity_eq_ok]
+        split_ifs
+        · rfl
+        · rfl
+        · obtain ⟨found, he⟩ := ratchet.control.evict_oldest_receive_keys_ok kernel.control
+            (UScalar.cast UScalarTy.U8 plan.evictions)
+          simp only [he, bind_tc_ok]
+          cases found with
+          | none => rfl
+          | some eviction =>
+            obtain ⟨b, hv⟩ := future_receive_destinations_are_vacant_ok kernel eviction.kept
+              (UScalar.cast UScalarTy.U8 skipped)
+            simp only [hv, bind_tc_ok]
+            cases b <;> rfl
+      | fail e => rfl
+      | div => rfl
 
 /-- Exact source normalization commutes with any material interpretation. -/
 theorem normalResume_map {Material Value Context : Type} (interpret : Material → Value)

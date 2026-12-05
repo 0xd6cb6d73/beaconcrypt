@@ -52,6 +52,18 @@ private theorem after_authentication_fee (setup : PqxdhServerAuthExperiment.Setu
   exact PqxdhRecordLiftCtxProgramBounds.weighted_bind _ _ _ 0 64
     (prefix_agreement_program_fee qSign caps qEncap setup owner oneTime authenticated environment)
     (fun agreed => prefix_continuation_fee qSign caps qEncap setup wire index owner agreed.1 owners agreed.2)
+/-- The pre-verification rejection write-back (c5ed42a8) has no native fee. -/
+private theorem restored_fee (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source) (reply : Value)
+    (owners : RegistrationNativeBeaconFrontend.State source)
+    (environment : RegistrationWorldAgreementCompiler.EnvState Auxiliary) :
+    Weighted C (((RegistrationNativePlatformPublicAdapterArchivalWordWorldOnly.frontend
+      (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored index owner reply)
+      (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner reply)).run owners).run environment) 0 := by
+  apply prefix_world_fee qSign caps qEncap _ _ 0 owners environment
+  simp only [RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored, RegistrationNativeBeaconFrontend.updatePhase,
+    seqRight_eq_bind, StateT.run_bind, StateT.run_modify, pure_bind, StateT.run_pure, Weighted]
+  trivial
+
 private theorem choice_fee (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) (owners : RegistrationNativeBeaconFrontend.State source)
@@ -63,7 +75,11 @@ private theorem choice_fee (setup : PqxdhServerAuthExperiment.Setup base KemSK) 
   | ok result =>
     cases result with
     | Err previous =>
-      exact PqxdhRecordLiftCtxProgramBounds.weighted_mono _ _ 0 64 (rejected_fee qSign caps qEncap owner _ owners environment) (by omega)
+      cases previous with
+      | Rejected _ =>
+        exact PqxdhRecordLiftCtxProgramBounds.weighted_mono _ _ 0 64 (restored_fee qSign caps qEncap index owner _ owners environment) (by omega)
+      | Aborted _ =>
+        exact PqxdhRecordLiftCtxProgramBounds.weighted_mono _ _ 0 64 (rejected_fee qSign caps qEncap owner _ owners environment) (by omega)
     | Ok authenticated => exact after_authentication_fee qSign caps qEncap setup wire index owner oneTime authenticated owners environment
 private theorem active_fee (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)

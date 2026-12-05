@@ -41,12 +41,12 @@ theorem finish_prepare_authentication_class (kind : QueryClass) (setup : PqxdhSe
     (fun _ current localEnv actual => finish_response_class kind setup pending _ current localEnv actual)
     owners environment before
 
-/-- Every negative result performs the original physical abort, and success keeps its saved owner/scalar at zero CTX cost. -/
-theorem finish_prepare_choice_class (kind : QueryClass) (owner : RegistrationNativeBeaconFrontend.Owner source)
+/-- Every failure, divergence or post-verification abort performs the original physical abort, a pre-verification rejection only writes the stored phase back, and success keeps its saved owner/scalar, all at zero CTX cost. -/
+theorem finish_prepare_choice_class (kind : QueryClass) (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
     (oneTime : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
     (before : List (Option CellService.Handle) × State n source P KemSK) :
-    ((((Component.BeaconFinish.prepareChoice owner oneTime reply).run owners).run environment).run before).IsQueryBoundP
+    ((((Component.BeaconFinish.prepareChoice index owner oneTime reply).run owners).run environment).run before).IsQueryBoundP
       (servicePredicate kind) 0 := by
   cases reply with
   | fail error =>
@@ -56,9 +56,13 @@ theorem finish_prepare_choice_class (kind : QueryClass) (owner : RegistrationNat
     simpa only [Component.BeaconFinish.prepareChoice, StateT.run_map, isQueryBoundP_map_iff] using
       finish_rejected_class kind owner (.div : RustM (Option Pqxdh.Bytes)) owners environment before
   | ok result => cases result with
-    | Err aborted =>
-      simpa only [Component.BeaconFinish.prepareChoice, StateT.run_map, isQueryBoundP_map_iff] using
-        finish_rejected_class kind owner (.ok none : RustM (Option Pqxdh.Bytes)) owners environment before
+    | Err failure => cases failure with
+      | Rejected _ =>
+        simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, isQueryBoundP_map_iff]
+        exact isQueryBoundP_pure _ _ _
+      | Aborted _ =>
+        simpa only [Component.BeaconFinish.prepareChoice, StateT.run_map, isQueryBoundP_map_iff] using
+          finish_rejected_class kind owner (.ok none : RustM (Option Pqxdh.Bytes)) owners environment before
     | Ok authenticated => exact isQueryBoundP_pure _ _ _
 
 /-- The actual authentication result continues at its own complete reached state. -/
@@ -73,7 +77,7 @@ theorem finish_prepare_active_class (kind : QueryClass) (setup : PqxdhServerAuth
   simpa only [Nat.add_zero] using triple_bind_class_bound (servicePredicate kind) _ _
     (match kind with | .hash => 3 | _ => 0) 0
     (finish_prepare_authentication_class kind setup index pending aborted packet)
-    (fun reply => finish_prepare_choice_class kind owner oneTime reply) owners environment before
+    (fun reply => finish_prepare_choice_class kind index owner oneTime reply) owners environment before
 
 /-- Whole original preparation covers every absent owner, lifecycle, aborted-state and packet result with no caller admission premise. -/
 theorem finish_prepare_class (kind : QueryClass) (setup : PqxdhServerAuthExperiment.Setup base KemSK)

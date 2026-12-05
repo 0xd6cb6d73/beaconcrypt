@@ -61,7 +61,7 @@ private theorem finish_close (setup : Setup base KemSK) (wire : RegistrationNati
         | .div => pure ((.div,owner),env)
         | .ok _ => do
             let reached ← compile setup scalar (RegistrationBeaconReferenceCompiler.finishPreparation setup source packet) owner env
-            compile setup scalar (RegistrationNativePlatformBeaconContinuation.afterPrepared setup.source wire.frameWrite owner reached.1.1) reached.1.2 reached.2
+            compile setup scalar (RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none)) (RegistrationNativePlatformBeaconContinuation.afterPrepared setup.source wire.frameWrite owner) reached.1.1) reached.1.2 reached.2
       | _ => pure ((.ok none,owner),env) := by
   cases ownerPhase : owner.phase with
   | fresh | freshWithCoins _ | established _ | aborted _ =>
@@ -79,12 +79,15 @@ private theorem finish_close (setup : Setup base KemSK) (wire : RegistrationNati
       apply bind_congr
       intro accepted
       cases accepted with
-      | fail error | div => simp only [StateT.run_pure,simulateQ_pure,pure_bind,RegistrationNativePlatformBeaconContinuation.afterPrepared]
+      | fail error | div => simp only [StateT.run_pure,simulateQ_pure,pure_bind,RegistrationBeaconReferenceCompiler.Preparation.after, RegistrationNativePlatformBeaconContinuation.afterPrepared]
       | ok response => cases response with
-        | Err _ => simp only [StateT.run_pure,simulateQ_pure,pure_bind,RegistrationNativePlatformBeaconContinuation.afterPrepared]
+        | Err failure => cases failure with
+          | Rejected _ => simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, simulateQ_pure, pure_bind,
+              RegistrationBeaconReferenceCompiler.Preparation.after]
+          | Aborted _ => simp only [StateT.run_pure, simulateQ_pure, pure_bind, RegistrationBeaconReferenceCompiler.Preparation.after, RegistrationNativePlatformBeaconContinuation.afterPrepared]
         | Ok authenticated =>
           simp only [RegistrationNativePlatformBeaconPhase.phase,StateT.run_bind,StateT.run_lift,
-            StateT.run_map,bind_pure_comp,bind_map_left,simulateQ_bind,simulateQ_map]
+            StateT.run_map,bind_pure_comp,bind_map_left,simulateQ_bind,simulateQ_map, RegistrationBeaconReferenceCompiler.Preparation.after_ofResult]
 
 private theorem abort_handles (role : Role) (setup : Setup base KemSK) (scalar : Option PqxdhJointGapDh.ScalarBytes)
     (owner current : SelectedOwner source) (env : EnvState Auxiliary) (value : RustM (Option Pqxdh.Bytes))
@@ -136,19 +139,25 @@ theorem finish (role : Role) (setup : Setup base KemSK) (wire : RegistrationNati
       cases equal
       cases outcome : reached.1.1 with
       | fail error | div =>
-        simp only [outcome,RegistrationNativePlatformBeaconContinuation.afterPrepared] at continued
+        simp only [outcome,RegistrationBeaconReferenceCompiler.Preparation.after,RegistrationNativePlatformBeaconContinuation.afterPrepared] at continued
         have ended := abort_handles role setup scalar owner reached.1.2 reached.2 _ before result continued
         rw [ended.1,ended.2]
         simp [present]
       | ok preparedValue => cases preparedValue with
-        | none =>
-          simp only [outcome,RegistrationNativePlatformBeaconContinuation.afterPrepared] at continued
-          have ended := abort_handles role setup scalar owner reached.1.2 reached.2 (.ok none) before result continued
-          rw [ended.1,ended.2]
+        | rejected =>
+          simp only [outcome,RegistrationBeaconReferenceCompiler.Preparation.after,compile,StateT.run_pure,simulateQ_pure,
+            mem_support_pure_iff] at continued
+          subst result
           simp [present]
-        | some ready =>
-          exact complete role setup scalar wire.frameWrite owner reached.1.2 ready reached.2 before result
-            (by simpa only [outcome,RegistrationNativePlatformBeaconContinuation.afterPrepared] using continued)
+        | finished preparedValue => cases preparedValue with
+          | none =>
+            simp only [outcome,RegistrationBeaconReferenceCompiler.Preparation.after,RegistrationNativePlatformBeaconContinuation.afterPrepared] at continued
+            have ended := abort_handles role setup scalar owner reached.1.2 reached.2 (.ok none) before result continued
+            rw [ended.1,ended.2]
+            simp [present]
+          | some ready =>
+            exact complete role setup scalar wire.frameWrite owner reached.1.2 ready reached.2 before result
+              (by simpa only [outcome,RegistrationBeaconReferenceCompiler.Preparation.after,RegistrationNativePlatformBeaconContinuation.afterPrepared] using continued)
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformRecordPartnerBeaconFinishHandles
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformRecordPartnerBeaconFinishHandles.complete' depends on axioms: [propext,

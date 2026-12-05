@@ -117,7 +117,7 @@ theorem source (erased:commitment.CommitmentTranscript)
       cases reply with
       | fail error | div=>rfl
       | ok result=>cases result with
-        | Err control=>rfl
+        | Err control=>cases control <;>rfl
         | Ok authenticated=>exact accepted setup wire trusted note view model _ prekey oneTime kem authenticated
   | _=>rfl
 

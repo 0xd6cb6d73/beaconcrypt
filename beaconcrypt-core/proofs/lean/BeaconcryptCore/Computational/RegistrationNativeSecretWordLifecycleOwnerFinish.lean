@@ -85,11 +85,34 @@ private theorem after_keeps (setup : Setup base KemSK) (owner : SelectedOwner so
     | none => exact abort_return_keeps owner _
     | some ready => exact complete_keeps setup owner ready
 
+/-- The reference finish continuation after preparation keeps a terminal owner terminal on every branch, including the rejected one (which returns at once). -/
+theorem continuation_terminal (setup : Setup base KemSK) (owner current : SelectedOwner source)
+    (prepared : RustM (RegistrationBeaconReferenceCompiler.Preparation RegistrationBeaconReferenceRoot.Ready))
+    (env : EnvState RegistrationServerRoleBackend.State)
+    (result : (RustM (Option Pqxdh.Bytes) × SelectedOwner source) × EnvState RegistrationServerRoleBackend.State)
+    (valid : Terminal current.phase)
+    (supported : result ∈ support ((((match prepared with
+        | .fail error => RegistrationBeaconReferenceFinish.abort owner *> pure (.fail error)
+        | .div => RegistrationBeaconReferenceFinish.abort owner *> pure .div
+        | .ok .rejected => pure (.ok none)
+        | .ok (.finished none) => RegistrationBeaconReferenceFinish.abort owner *> pure (.ok none)
+        | .ok (.finished (some ready)) => RegistrationBeaconReferenceFinish.complete setup.source owner ready :
+          M n KemSK source (RustM (Option Pqxdh.Bytes)))).run current).run env)) :
+    Terminal result.1.2.phase := by
+  cases prepared with
+  | fail error | div => exact abort_return_keeps owner _ current env result valid supported
+  | ok outcome => cases outcome with
+    | rejected => exact pure_keeps _ current env result valid supported
+    | finished ready => cases ready with
+      | none => exact abort_return_keeps owner _ current env result valid supported
+      | some ready => exact complete_keeps setup owner ready current env result valid supported
+
 private theorem root_phase_keeps (setup : Setup base KemSK) (owner : SelectedOwner source)
     (oneTime : PqxdhJointGapDh.ScalarBytes) (authenticated : registration.AuthenticatedResponse) :
     Keeps (RegistrationBeaconReferenceNativePhase.phase setup owner oneTime authenticated : M n KemSK source (RustM (Option Pqxdh.Bytes))) :=
   bind_keeps _ _ (env_keeps _) (fun result => after_keeps setup owner result)
 
+/-- The continuation after authentication for an owner stored as `.initSent pending oneTime`; a pre-verification rejection writes that phase back (upstream c5ed42a8). -/
 private noncomputable def afterAuthentication (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Source)
     (owner : SelectedOwner source) (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (packet : Option registration.ResponsePacket) : M n KemSK source (RustM (Option Pqxdh.Bytes)) := do
@@ -99,20 +122,9 @@ private noncomputable def afterAuthentication (setup : Setup base KemSK) (source
   match authenticated with
   | .fail error => RegistrationBeaconReferenceFinish.abort owner *> pure (.fail error)
   | .div => RegistrationBeaconReferenceFinish.abort owner *> pure .div
-  | .ok (.Err _) => RegistrationBeaconReferenceFinish.abort owner *> pure (.ok none)
+  | .ok (.Err (.Rejected _)) => modify (fun current => { current with phase := .initSent pending oneTime }) *> pure (.ok none)
+  | .ok (.Err (.Aborted _)) => RegistrationBeaconReferenceFinish.abort owner *> pure (.ok none)
   | .ok (.Ok accepted) => RegistrationBeaconReferenceNativePhase.phase setup owner oneTime accepted
-
-private theorem after_keeps_terminal (setup : Setup base KemSK) (owner : SelectedOwner source)
-    (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes)
-    (packet : Option registration.ResponsePacket) :
-    Keeps (afterAuthentication (n := n) setup source owner pending oneTime packet) := by
-  apply bind_keeps _ _ (env_keeps _)
-  intro authenticated
-  cases authenticated with
-  | fail error | div => exact abort_return_keeps owner _
-  | ok result => cases result with
-    | Err error => exact abort_return_keeps owner _
-    | Ok accepted => exact root_phase_keeps setup owner oneTime accepted
 
 /-- Every finish from an already terminal actual owner remains terminal on all returned branches. -/
 theorem reference_terminal (setup : Setup base KemSK) (packet : Option registration.ResponsePacket)
@@ -121,21 +133,14 @@ theorem reference_terminal (setup : Setup base KemSK) (packet : Option registrat
     (valid : Terminal owner.phase) (supported : result ∈ support
       (((RegistrationBeaconReferenceFinish.finish (n := n) setup source packet).run owner).run env)) :
     Terminal result.1.2.phase := by
-  rw [RegistrationBeaconReferenceNativeFinish.reference_factor] at supported
-  have kept : Keeps (RegistrationBeaconReferenceNativeFinish.incoming (n := n) (KemSK := KemSK) setup source packet) := by
-    apply bind_keeps _ _ get_keeps
-    intro current
-    cases phase : current.phase <;> dsimp only
-    all_goals try { exact pure_keeps _ }
-    case initSent pending oneTime =>
-      cases moved : pending.aborted_state <;> dsimp only
-      all_goals try { exact pure_keeps _ }
-      case ok aborted =>
-        exact bind_keeps _ _ (phase_keeps (.aborted aborted) trivial) (fun _ =>
-          after_keeps_terminal setup current pending oneTime packet)
-  exact kept owner env result valid supported
+  cases phase : owner.phase <;> simp only [phase, Terminal] at valid
+  all_goals
+    simp only [RegistrationBeaconReferenceFinish.finish, StateT.run_bind, StateT.run_get,
+      pure_bind, phase, StateT.run_pure, mem_support_pure_iff] at supported
+    cases supported
+    simp only [phase, Terminal]
 
-/-- Passing the native aborted-state move irrevocably consumes InitSent before optional packet admission, including malformed None and every later crypto/open/install failure. -/
+/-- Restated for c5ed42a8: after the native aborted-state move, a finish either leaves InitSent irrevocably consumed (every failure after the pinned signature verifies, and every success), or rejects the response before verification and returns `.ok none` with the owner exactly as it was. -/
 theorem reference_consumes (setup : Setup base KemSK) (packet : Option registration.ResponsePacket)
     (owner : SelectedOwner source) (env : EnvState RegistrationServerRoleBackend.State)
     (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes) (aborted : pqxdh.BeaconAborted)
@@ -143,12 +148,37 @@ theorem reference_consumes (setup : Setup base KemSK) (packet : Option registrat
     (result : (RustM (Option Pqxdh.Bytes) × SelectedOwner source) × EnvState RegistrationServerRoleBackend.State)
     (supported : result ∈ support
       (((RegistrationBeaconReferenceFinish.finish (n := n) setup source packet).run owner).run env)) :
-    Terminal result.1.2.phase := by
+    Terminal result.1.2.phase ∨ (result.1.1 = .ok none ∧ result.1.2 = owner) := by
   rw [RegistrationBeaconReferenceNativeFinish.reference_factor] at supported
   simp only [RegistrationBeaconReferenceNativeFinish.incoming, StateT.run_bind, StateT.run_get,
     pure_bind, sent, moved, StateT.run_modify] at supported
-  exact (after_keeps_terminal setup owner pending oneTime packet)
-    { owner with phase := .aborted aborted } env result trivial supported
+  change result ∈ support (((afterAuthentication setup source owner pending oneTime packet).run
+    { owner with phase := .aborted aborted }).run env) at supported
+  simp only [afterAuthentication, StateT.run_bind, mem_support_bind_iff] at supported
+  obtain ⟨middle, reached, continued⟩ := supported
+  have unchanged : middle.1.2 = { owner with phase := .aborted aborted } := by
+    simp only [StateT.run_lift, StateT.run_map, bind_pure_comp, support_map] at reached
+    obtain ⟨_, _, equal⟩ := reached
+    rw [← equal]
+  rcases middle with ⟨⟨reply, current⟩, currentEnv⟩
+  dsimp only at unchanged continued
+  subst unchanged
+  have abortedTerminal : Terminal ({ owner with phase := .aborted aborted } : SelectedOwner source).phase := trivial
+  cases reply with
+  | fail error | div => exact .inl (abort_return_keeps owner _ _ _ result abortedTerminal continued)
+  | ok reply => cases reply with
+    | Err failure => cases failure with
+      | Rejected _ =>
+          simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind,
+            mem_support_pure_iff] at continued
+          subst continued
+          refine .inr ⟨rfl, ?_⟩
+          cases owner
+          simp only at sent
+          subst sent
+          rfl
+      | Aborted _ => exact .inl (abort_return_keeps owner _ _ _ result abortedTerminal continued)
+    | Ok accepted => exact .inl (root_phase_keeps setup owner oneTime accepted _ _ result abortedTerminal continued)
 
 end BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleOwnerFinish
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleOwnerFinish.reference_terminal' depends on axioms: [propext,
@@ -161,3 +191,8 @@ end BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleOwnerFini
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleOwnerFinish.reference_consumes
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleOwnerFinish.continuation_terminal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleOwnerFinish.continuation_terminal

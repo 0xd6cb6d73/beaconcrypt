@@ -3,7 +3,7 @@ import BeaconcryptCore.Computational.RegistrationNativePlatformBeaconReferenceFi
 import BeaconcryptCore.Computational.RegistrationNativeSecretWordCheckedOrdinaryAgreement
 import BeaconcryptCore.Computational.RegistrationNativeSecretWordCheckedBeaconAgreement
 import BeaconcryptCore.Computational.RegistrationNativeSecretWordCheckedMaterial
-/-! The symbolic corrected Beacon finish retains terminal-before-authentication order and the actual assigned-ID first-record/install program. Only preparation and material addresses carry an opaque word. The chosen material program uses solely its public descriptor, so its concrete source effects are retained unchanged. -/
+/-! The symbolic corrected Beacon finish retains terminal-before-authentication order and the actual assigned-ID first-record/install program. A rejection before the pinned signature verifies restores the pending phase without a World call (upstream c5ed42a8). Only preparation and material addresses carry an opaque word. The chosen material program uses solely its public descriptor, so its concrete source effects are retained unchanged. -/
 open OracleComp OracleSpec CoreModels Aeneas
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core
@@ -58,7 +58,8 @@ noncomputable def finish (setup : Setup base KemSK) (wire : RegistrationNativeWi
         match authenticated with
         | .fail error => RegistrationNativePlatformBeaconMaterialFrontend.abort effect owner *> pure (.fail error)
         | .div => RegistrationNativePlatformBeaconMaterialFrontend.abort effect owner *> pure .div
-        | .ok (.Err _) => RegistrationNativePlatformBeaconMaterialFrontend.abort effect owner *> pure (.ok none)
+        | .ok (.Err (.Rejected _)) => modify (fun current => { current with phase := .initSent pending oneTime }) *> pure (.ok none)
+        | .ok (.Err (.Aborted _)) => RegistrationNativePlatformBeaconMaterialFrontend.abort effect owner *> pure (.ok none)
         | .ok (.Ok accepted) => phase setup wire owner oneTime accepted
   | _ => pure (.ok none)
 
@@ -227,9 +228,12 @@ theorem finish_source (wire : RegistrationNativeWire.Wire) (source : Registratio
         simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure, simulateQ_bind, simulateQ_pure]
         rw [abort_source setup inside candidate seed scalar localScalar owner _ env]
       | ok accepted => cases accepted with
-        | Err previous =>
-          simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure, simulateQ_bind, simulateQ_pure]
-          rw [abort_source setup inside candidate seed scalar localScalar owner _ env]
+        | Err previous => cases previous with
+          | Rejected _ =>
+            simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind, simulateQ_pure]
+          | Aborted _ =>
+            simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure, simulateQ_bind, simulateQ_pure]
+            rw [abort_source setup inside candidate seed scalar localScalar owner _ env]
         | Ok accepted => exact phase_source setup inside candidate seed scalar localScalar wire owner _ oneTime accepted env
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordFinish

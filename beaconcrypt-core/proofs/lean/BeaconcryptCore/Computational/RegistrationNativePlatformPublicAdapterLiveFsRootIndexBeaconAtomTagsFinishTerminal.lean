@@ -72,6 +72,7 @@ private theorem choice_done (wire : RegistrationNativeWire.Wire) (index target :
     (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (checked : RustM RegistrationResponseExecutor.ResponseResult) (reply : RustM (Option Pqxdh.Bytes))
     (owners finalOwners : Owners) (environment finalEnv : Env) (before after : ModelState) (prior : NativeDone index owners)
+    (guard : index ≠ target ∨ reply ≠ .ok none)
     (called : (((reply, finalOwners), finalEnv), after) ∈ support ((simulateQ modelService
       (((RegistrationNativePlatformPublicAdapterArchivalWordBeaconFreeFinish.choice setup wire target owner oneTime checked).run owners).run environment)).run before)) :
     NativeDone index finalOwners := by
@@ -84,8 +85,18 @@ private theorem choice_done (wire : RegistrationNativeWire.Wire) (index target :
       (.div : RustM (Option Pqxdh.Bytes)) owners finalOwners environment finalEnv before after reply prior called
   | ok checked => cases checked with
     | Err previous =>
-      exact model_rejected_done setup ambient selected pairs publicKey challenge candidate root exposed index owner
-        (.ok none : RustM (Option Pqxdh.Bytes)) owners finalOwners environment finalEnv before after reply prior called
+      cases previous with
+      | Rejected _ =>
+        have reached := sourceSupport _ _ owners environment before after ((reply, finalOwners), finalEnv) called
+        rcases guard with different | success
+        · exact restored_done index target different owner (.ok none : RustM (Option Pqxdh.Bytes)) owners environment
+            ((reply, finalOwners), finalEnv) prior reached
+        · simp only [RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored, RegistrationNativeBeaconFrontend.updatePhase,
+            seqRight_eq_bind, StateT.run_bind, StateT.run_modify, pure_bind, StateT.run_pure, mem_support_pure_iff] at reached
+          exact (success (congrArg (fun result => result.1.1) reached)).elim
+      | Aborted _ =>
+        exact model_rejected_done setup ambient selected pairs publicKey challenge candidate root exposed index owner
+          (.ok none : RustM (Option Pqxdh.Bytes)) owners finalOwners environment finalEnv before after reply prior called
     | Ok authenticated =>
       exact after_authentication_done setup ambient selected pairs publicKey challenge candidate root exposed wire index target owner
         oneTime authenticated reply owners finalOwners environment finalEnv before after prior called
@@ -94,23 +105,31 @@ private theorem active_done (wire : RegistrationNativeWire.Wire) (index target :
     (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (pending : registration.BeaconPending) (aborted : pqxdh.BeaconAborted) (packet : Option registration.ResponsePacket)
     (reply : RustM (Option Pqxdh.Bytes)) (owners finalOwners : Owners) (environment finalEnv : Env) (before after : ModelState)
-    (prior : NativeDone index owners)
+    (prior : NativeDone index owners) (found : owners[target]? = some owner) (sent : owner.phase = .initSent pending oneTime)
     (called : (((reply, finalOwners), finalEnv), after) ∈ support ((simulateQ modelService
       (((RegistrationNativePlatformPublicAdapterArchivalWordBeaconFreeFinish.active setup wire target owner oneTime pending aborted packet).run owners).run environment)).run before)) :
     NativeDone index finalOwners := by
+  have different : index ≠ target := by
+    intro same
+    subst same
+    obtain ⟨earlier, present, terminal⟩ := prior
+    have equal : earlier = owner := Option.some.inj (present.symm.trans found)
+    subst equal
+    rw [sent] at terminal
+    exact terminal
   simp only [RegistrationNativePlatformPublicAdapterArchivalWordBeaconFreeFinish.active,
     StateT.run_bind, simulateQ_bind, mem_support_bind_iff] at called
   obtain ⟨⟨⟨⟨checked, checkedOwners⟩, checkedEnv⟩, middle⟩, prepared, continued⟩ := called
   have done := prepare_done setup index target pending aborted packet owners environment ((checked, checkedOwners), checkedEnv) prior
     (sourceSupport _ _ owners environment before middle ((checked, checkedOwners), checkedEnv) prepared)
   exact choice_done setup ambient selected pairs publicKey challenge candidate root exposed wire index target owner oneTime checked reply
-    checkedOwners finalOwners checkedEnv finalEnv middle after done continued
+    checkedOwners finalOwners checkedEnv finalEnv middle after done (.inl different) continued
 
 private theorem active_consumes (wire : RegistrationNativeWire.Wire) (index : Nat)
     (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (pending : registration.BeaconPending) (aborted : pqxdh.BeaconAborted) (packet : Option registration.ResponsePacket)
     (reply : RustM (Option Pqxdh.Bytes)) (owners finalOwners : Owners) (environment finalEnv : Env) (before after : ModelState)
-    (found : owners[index]? = some owner)
+    (found : owners[index]? = some owner) (success : reply ≠ .ok none)
     (called : (((reply, finalOwners), finalEnv), after) ∈ support ((simulateQ modelService
       (((RegistrationNativePlatformPublicAdapterArchivalWordBeaconFreeFinish.active setup wire index owner oneTime pending aborted packet).run owners).run environment)).run before)) :
     NativeDone index finalOwners := by
@@ -120,7 +139,7 @@ private theorem active_consumes (wire : RegistrationNativeWire.Wire) (index : Na
   have done := prepare_consumes setup index pending aborted packet owners owner found environment ((checked, checkedOwners), checkedEnv)
     (sourceSupport _ _ owners environment before middle ((checked, checkedOwners), checkedEnv) prepared)
   exact choice_done setup ambient selected pairs publicKey challenge candidate root exposed wire index index owner oneTime checked reply
-    checkedOwners finalOwners checkedEnv finalEnv middle after done continued
+    checkedOwners finalOwners checkedEnv finalEnv middle after done (.inr success) continued
 
 theorem finish_body_done (wire : RegistrationNativeWire.Wire) (index target : Nat) (packet : Option registration.ResponsePacket)
     (reply : RustM (Option Pqxdh.Bytes)) (owners finalOwners : Owners) (environment finalEnv : Env) (before after : ModelState)
@@ -151,7 +170,7 @@ theorem finish_body_done (wire : RegistrationNativeWire.Wire) (index target : Na
       | ok control =>
         simp only [phase, aborted] at called
         exact active_done setup ambient selected pairs publicKey challenge candidate root exposed wire index target owner oneTime pending control packet
-          reply owners finalOwners environment finalEnv before after prior called
+          reply owners finalOwners environment finalEnv before after prior found phase called
 
 theorem finish_body_consumes (wire : RegistrationNativeWire.Wire) (index : Nat) (packet : Option registration.ResponsePacket)
     (application : Pqxdh.Bytes) (owners finalOwners : Owners) (environment finalEnv : Env) (before after : ModelState)
@@ -172,7 +191,7 @@ theorem finish_body_consumes (wire : RegistrationNativeWire.Wire) (index : Nat) 
       | ok control =>
         simp only [phase, aborted] at called
         exact active_consumes setup ambient selected pairs publicKey challenge candidate root exposed wire index owner oneTime pending control packet
-          (.ok (some application)) owners finalOwners environment finalEnv before after found called
+          (.ok (some application)) owners finalOwners environment finalEnv before after found (fun same => by cases same) called
 
 theorem finish_body_refuses (wire : RegistrationNativeWire.Wire) (index : Nat) (packet : Option registration.ResponsePacket)
     (owners : Owners) (environment : Env) (prior : NativeDone index owners) :

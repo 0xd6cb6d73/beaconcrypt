@@ -159,11 +159,12 @@ noncomputable def finish (setup : Setup base KemSK) (wire : RegistrationNativeWi
         match authenticated with
         | .fail error => liftOld (RegistrationNativeBeaconFrontend.abort owner) *> pure (.fail error)
         | .div => liftOld (RegistrationNativeBeaconFrontend.abort owner) *> pure .div
-        | .ok (.Err _) => liftOld (RegistrationNativeBeaconFrontend.abort owner) *> pure (.ok none)
+        | .ok (.Err (.Rejected _)) => liftOld (RegistrationNativeBeaconFrontend.updatePhase index owner.phase *> pure (.ok none))
+        | .ok (.Err (.Aborted _)) => liftOld (RegistrationNativeBeaconFrontend.abort owner) *> pure (.ok none)
         | .ok (.Ok accepted) => afterAuthentication setup wire index owner oneTime accepted
     | _ => pure (.ok none)
 
-/-- The complete corrected Beacon Finish retains moved InitSent consumption, mandatory authentication, private root derivation, and actual assigned-ID installation through every failure branch. -/
+/-- The complete corrected Beacon Finish retains the early aborted phase, the restored InitSent after a pre-verification rejection, mandatory authentication, private root derivation, and actual assigned-ID installation through every failure branch. -/
 theorem finish_real (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (index : Nat) (packet : Option registration.ResponsePacket) :
     lower setup (finish (n := n) (source := source) (E := E) (Auxiliary := Auxiliary) setup wire index packet) =
@@ -193,7 +194,9 @@ theorem finish_real (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wi
         | fail error | div => simp only [lower_bind, ofOld_bind, liftOld_real, lower_pure, ofOld_pure]
         | ok outcome =>
           cases outcome with
-          | Err error => simp only [lower_bind, ofOld_bind, liftOld_real, lower_pure, ofOld_pure]
+          | Err error => cases error with
+            | Rejected _ => simp only [liftOld_real]
+            | Aborted _ => simp only [lower_bind, ofOld_bind, liftOld_real, lower_pure, ofOld_pure]
           | Ok accepted => exact afterAuthentication_real setup wire index owner oneTime accepted
 
 noncomputable def beacon

@@ -173,7 +173,9 @@ theorem finish (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
               cases authenticated with
               | fail error | div => exact bind_holds _ _ (abort_holds _) (fun _ => pure_holds _)
               | ok outcome => cases outcome with
-                | Err previous => exact bind_holds _ _ (abort_holds _) (fun _ => pure_holds _)
+                | Err previous => cases previous with
+                  | Rejected _ => exact bind_holds _ _ (phase_holds index _) (fun _ => pure_holds _)
+                  | Aborted _ => exact bind_holds _ _ (abort_holds _) (fun _ => pure_holds _)
                 | Ok accepted =>
                     apply bind_holds _ _ (simulate_holds _ (agreement_holds setup owner oneTime) _)
                     intro agreed

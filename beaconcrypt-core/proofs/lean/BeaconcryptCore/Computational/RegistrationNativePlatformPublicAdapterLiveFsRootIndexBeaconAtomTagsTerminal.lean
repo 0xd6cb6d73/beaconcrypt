@@ -117,6 +117,25 @@ theorem rejected_done (index : Nat) (owner : Owner source) (value : Value)
       M n KemSK source Auxiliary Value).run owners).run env)) : NativeDone index result.1.2 :=
   abort_return_keeps index owner value owners env result valid supported
 
+/-- A pre-verification rejection (c5ed42a8) writes back the stored phase of `target` only, so every other terminal owner position stays terminal. -/
+theorem restored_done (index target : Nat) (different : index ≠ target) (owner : Owner source) (value : Value)
+    (owners : RegistrationNativeBeaconFrontend.State source) (env : EnvState Auxiliary)
+    (result : (Value × RegistrationNativeBeaconFrontend.State source) × EnvState Auxiliary)
+    (valid : NativeDone index owners)
+    (supported : result ∈ support (((RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored target owner value :
+      M n KemSK source Auxiliary Value).run owners).run env)) : NativeDone index result.1.2 := by
+  simp only [RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored, RegistrationNativeBeaconFrontend.updatePhase,
+    seqRight_eq_bind, StateT.run_bind, StateT.run_modify, pure_bind, StateT.run_pure, mem_support_pure_iff] at supported
+  subst supported
+  obtain ⟨earlier, present, terminal⟩ := valid
+  cases found : owners[target]? with
+  | none =>
+    dsimp only
+    exact ⟨earlier, present, terminal⟩
+  | some current =>
+    dsimp only
+    exact ⟨earlier, by simpa only [List.getElem?_set_ne (Ne.symm different)] using present, terminal⟩
+
 theorem prepare_done (setup : Setup base KemSK) (index target : Nat)
     (pending : registration.BeaconPending) (aborted : pqxdh.BeaconAborted) (packet : Option registration.ResponsePacket)
     (owners : RegistrationNativeBeaconFrontend.State source) (env : EnvState Auxiliary)
@@ -168,3 +187,9 @@ end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsR
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.prepare_consumes
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.restored_done' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.restored_done

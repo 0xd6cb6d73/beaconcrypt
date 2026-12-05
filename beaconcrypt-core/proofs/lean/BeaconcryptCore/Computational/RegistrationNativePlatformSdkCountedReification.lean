@@ -56,7 +56,7 @@ theorem bundle_continuation (coins : QueryImpl unifSpec (StateT Platform ProbCom
 
 theorem finish_continuation (coins : QueryImpl unifSpec (StateT Platform ProbComp))
     (work : RustT ProbComp A) (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
-    (control : pqxdh.BeaconAborted) (reply : RustM (Option registration.CompletedBeacon))
+    (control : pqxdh.BeaconAborted) (reply : RustM RegistrationNativeFinishFactor.Ending)
     (owners : List (RegistrationNativeBeaconFrontend.Owner source))
     (environment : RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State)
     (before : Native) (previous : Platform) :

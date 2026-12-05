@@ -174,7 +174,8 @@ noncomputable def after (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wi
   match reply with
   | .fail error => pure (.fail error)
   | .div => pure .div
-  | .ok (.Err control) => pure (.ok (.None,{self with state:=.Aborted control}))
+  | .ok (.Err (.Rejected rejected)) => pure (.ok (.None,{self with state:=.InitSent rejected.pending prekey oneTime kem}))
+  | .ok (.Err (.Aborted control)) => pure (.ok (.None,{self with state:=.Aborted control}))
   | .ok (.Ok authenticated) => accepted setup wire trusted view model self prekey oneTime kem authenticated
 
 noncomputable def program (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
@@ -221,7 +222,7 @@ theorem source_program (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wir
           cases reply with
           | fail error | div => rfl
           | ok outcome => cases outcome with
-            | Err control => rfl
+            | Err control => cases control <;> rfl
             | Ok authenticated =>
                 exact accepted_source setup wire trusted erased parseEd verifyEd writer initial view model
                   _ prekey oneTime kem authenticated

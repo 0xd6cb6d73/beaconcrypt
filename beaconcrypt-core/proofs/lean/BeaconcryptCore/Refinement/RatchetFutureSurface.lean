@@ -42,9 +42,9 @@ theorem RelativeFuturePending.staged_excludes_target {AD PT CT : Type}
     (h : RelativeFuturePending cr entry target pending) :
     ∀ i, i < 50 → ∀ cached, pending.staged_slots.val[i]! = core.option.Option.Some cached → cached.sequence ≠ target := by
   exact h.staging.excludes_target cr entry.refined.receive_chain entry.refined.control.receive_sequence.val
-    entry.refined.control.receive_cache.len.val _ pending.staged_slots target (by have hf := h.future; omega)
+    pending.first_slot.val _ pending.staged_slots target (by have hf := h.future; omega)
 
-/-- The final structural cache relation clears every inactive material slot. -/
+/-- The final structural cache relation clears every inactive material slot; in particular every slot at or beyond the old cache length plus the skipped keys, since eviction only lowers the cache length. -/
 theorem RelativeFutureResult.empty_suffix {AD PT CT : Type}
     (cr : Ratchet.Crypto ratchet.RatchetChain ratchet.RatchetMaterial AD PT CT)
     (entry : ConcreteRatchetKernel) (target : Std.U64)
@@ -54,6 +54,6 @@ theorem RelativeFutureResult.empty_suffix {AD PT CT : Type}
     (hout : entry.refined.control.receive_cache.len.val +
       (target.val - entry.refined.control.receive_sequence.val - 1) ≤ i) :
     published.receive_slots.val[i]! = core.option.Option.None := by
-  exact h.valid.slots.empty i (by simpa only [h.length] using hout) hi
+  exact h.valid.slots.empty i (by rw [h.length]; omega) hi
 
 end beaconcrypt_core.ratchet.concrete

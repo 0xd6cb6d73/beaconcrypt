@@ -61,7 +61,7 @@ theorem same_execution (setup : PqxdhServerAuthExperiment.Setup base KemSK) (che
     ((RegistrationNativeExperiment.beacon setup checks representation created
       ((beaconcrypt_public_request.beacon.Beacon.Insts.BeaconcryptBeaconProviderBeacon.finish_registration
       (m := AdapterPublicWrapperRustT.RustT (M n KemSK source RegistrationServerRoleBackend.State)) self input).run)).run before =
-        (fun result => (AdapterPublicFinishNormalized.output {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} result.1.1, result.2)) <$>
+        (fun result => (AdapterPublicFinishNormalized.outputEnding {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} self pending result.1.1, result.2)) <$>
           RegistrationNativeFinishLifetime.tree setup checks representation created wire pending (packet input) owner scalar before) ∧
     ((RegistrationNativeExperiment.beacon setup checks representation created
       (RegistrationNativePlatformBeaconFinish.finish setup source wire index (packet input))).run before =
@@ -107,19 +107,28 @@ theorem accepted_normal (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wi
 omit material ed platform [PublicWrapperPlatform.CryptoOperations] localOps crypto in
 theorem body_normal (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (pending : registration.BeaconPending) (packet : core.option.Option registration.ResponsePacket)
-    (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes) (reply : RustM (Option registration.CompletedBeacon))
+    (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationNativeFinishFactor.Ending)
     (reached : reply ∈ support (RegistrationNativeFinishLowerErasure.body (n := n) setup wire pending packet owner scalar)) :
-    ∃ optional, reply = .ok optional := by
+    ∃ ending, reply = .ok ending := by
   simp only [RegistrationNativeFinishLowerErasure.body, mem_support_bind_iff] at reached
   obtain ⟨authenticated, called, continued⟩ := reached
   have actual := AdapterPublicFinishNormalized.simulation_support (AdapterPublicFinishFreeTree.authentication (source := source) setup) (RegistrationResponseExecutor.begin pending packet) called
   obtain ⟨result, normal⟩ := RegistrationResponseNormal.normal pending packet authenticated actual
   rw [normal] at continued
   cases result with
-  | Err rejected =>
-      simp only [RegistrationNativeFinishLowerErasure.afterAuthentication, support_pure, Set.mem_singleton_iff] at continued
-      exact ⟨none, continued⟩
-  | Ok accepted => exact accepted_normal setup wire owner scalar accepted reply continued
+  | Err failure => cases failure with
+    | Rejected rejected =>
+        simp only [RegistrationNativeFinishLowerErasure.afterAuthentication, support_pure, Set.mem_singleton_iff] at continued
+        exact ⟨_, continued⟩
+    | Aborted aborted =>
+        simp only [RegistrationNativeFinishLowerErasure.afterAuthentication, support_pure, Set.mem_singleton_iff] at continued
+        exact ⟨_, continued⟩
+  | Ok accepted =>
+      simp only [RegistrationNativeFinishLowerErasure.afterAuthentication, support_map] at continued
+      obtain ⟨inner, reachedInner, mapped⟩ := continued
+      obtain ⟨optional, normal⟩ := accepted_normal setup wire owner scalar accepted inner reachedInner
+      subst normal
+      exact ⟨_, mapped.symm⟩
 
 
 omit material ed platform [PublicWrapperPlatform.CryptoOperations] localOps crypto in
@@ -128,7 +137,7 @@ theorem interpreted_normal {Auxiliary : Type} (setup : PqxdhServerAuthExperiment
     (wire : RegistrationNativeWire.Wire) (pending : registration.BeaconPending) (packet : core.option.Option registration.ResponsePacket)
     (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes) (env : RegistrationWorldAgreementCompiler.EnvState Auxiliary)
     (before : RegistrationNativeExperiment.State n KemSK source)
-    (result : (RustM (Option registration.CompletedBeacon) × RegistrationWorldAgreementCompiler.EnvState Auxiliary) × RegistrationNativeExperiment.State n KemSK source)
+    (result : (RustM RegistrationNativeFinishFactor.Ending × RegistrationWorldAgreementCompiler.EnvState Auxiliary) × RegistrationNativeExperiment.State n KemSK source)
     (reached : result ∈ support ((simulateQ (RegistrationNativeExperiment.trusted setup checks representation created source)
       ((RegistrationNativeFinishFactor.body setup wire pending packet owner scalar).run env)).run before)) :
     ∃ optional, result.1.1 = .ok optional := by
@@ -143,15 +152,17 @@ theorem interpreted_normal {Auxiliary : Type} (setup : PqxdhServerAuthExperiment
   exact body_normal (n := n) setup wire pending packet owner scalar result.1.1 projected
 
 
-def ownerAfter (owner : Owner source) (control : pqxdh.BeaconAborted) (reply : RustM (Option registration.CompletedBeacon)) : Owner source :=
+/-- The native owner after Finish: unchanged after a pre-verification rejection, established after a completed record, aborted otherwise. -/
+def ownerAfter (owner : Owner source) (control : pqxdh.BeaconAborted) (reply : RustM RegistrationNativeFinishFactor.Ending) : Owner source :=
   match reply with
-  | .ok (some completed) => {owner with phase := .established ⟨completed.control, completed.binding, completed.application⟩}
+  | .ok .rejected => owner
+  | .ok (.finished (some completed)) => {owner with phase := .established ⟨completed.control, completed.binding, completed.application⟩}
   | _ => {owner with phase := .aborted control}
 
 def ReturnedMaterial (view : AdapterPublicWrapperState.MaterialView source KemSK) (joint : PqxdhJointIdentity.Primitives)
-    (self : beaconcrypt_public_wrapper.beacon.Beacon) (owner : Owner source) (control : pqxdh.BeaconAborted)
-    (index : Nat) (before : RegistrationNativeExperiment.State n KemSK source) (reply : RustM (Option registration.CompletedBeacon)) : Prop :=
-  match AdapterPublicFinishNormalized.output {self with state := .Aborted control} reply with
+    (self : beaconcrypt_public_wrapper.beacon.Beacon) (owner : Owner source) (pending : registration.BeaconPending) (control : pqxdh.BeaconAborted)
+    (index : Nat) (before : RegistrationNativeExperiment.State n KemSK source) (reply : RustM RegistrationNativeFinishFactor.Ending) : Prop :=
+  match AdapterPublicFinishNormalized.outputEnding {self with state := .Aborted control} self pending reply with
   | .ok (_, returned) => AdapterPublicWrapperState.Beacon view joint
       (RegistrationNativeFinishTerminalTree.after index owner control reply before).pool returned (ownerAfter owner control reply)
       (RegistrationNativeFinishTerminalTree.after index owner control reply before).server.world.world.1.owners[owner.worldOwner]?
@@ -161,33 +172,48 @@ omit platform [PublicWrapperPlatform.CryptoOperations] localOps crypto in
 theorem returned_material (view : AdapterPublicWrapperState.MaterialView source KemSK) (joint : PqxdhJointIdentity.Primitives)
     (originalPool : PqxdhLiveKemBirth.Pool KemSK) (self : beaconcrypt_public_wrapper.beacon.Beacon) (owner : Owner source)
     (world : Option PqxdhRecordLiftBeacon.Phase) (related : AdapterPublicWrapperState.Beacon view joint originalPool self owner world)
-    (pending : registration.BeaconPending) (scalar : PqxdhJointGapDh.ScalarBytes) (phase : owner.phase = .initSent pending scalar)
+    (pending : registration.BeaconPending) (prekey oneTime : beaconcrypt_crypto.crypto_kx.KeyPair)
+    (kem : beaconcrypt_crypto.crypto_kem.mlkem768.KeyPair) (stored : self.state = .InitSent pending prekey oneTime kem)
+    (scalar : PqxdhJointGapDh.ScalarBytes) (phase : owner.phase = .initSent pending scalar)
     (index : Nat) (before : RegistrationNativeExperiment.State n KemSK source)
     (ready : PqxdhRecordLiftWorld.BeaconReady before.server.world.world.1 owner.worldOwner)
-    (reply : RustM (Option registration.CompletedBeacon)) :
-    ReturnedMaterial view joint self owner (RegistrationResponse.abortedState pending) index before reply := by
+    (reply : RustM RegistrationNativeFinishFactor.Ending)
+    (frame : reply = .ok .rejected → before.pool = originalPool ∧ before.server.world.world.1.owners[owner.worldOwner]? = world) :
+    ReturnedMaterial view joint self owner pending (RegistrationResponse.abortedState pending) index before reply := by
   cases reply with
   | fail error | div => trivial
-  | ok optional => cases optional with
-    | none =>
-        exact AdapterPublicFinishEndpoint.aborted_material view joint originalPool self owner world related index
-          (RegistrationResponse.abortedState pending) before pending scalar phase ready
-    | some completed => exact AdapterPublicFinishEndpoint.installed_material view joint originalPool self owner world related index completed before ready
+  | ok ending => cases ending with
+    | rejected =>
+        obtain ⟨samePool, sameWorld⟩ := frame rfl
+        change AdapterPublicWrapperState.Beacon view joint before.pool (AdapterPublicFinishTree.restored self pending) owner
+          before.server.world.world.1.owners[owner.worldOwner]?
+        rw [AdapterPublicFinishTree.restored_self self pending prekey oneTime kem stored, samePool, sameWorld]
+        exact related
+    | finished optional => cases optional with
+      | none =>
+          exact AdapterPublicFinishEndpoint.aborted_material view joint originalPool self owner world related index
+            (RegistrationResponse.abortedState pending) before pending scalar phase ready
+      | some completed => exact AdapterPublicFinishEndpoint.installed_material view joint originalPool self owner world related index completed before ready
 
 omit material ed platform [PublicWrapperPlatform.CryptoOperations] localOps crypto in
 theorem selected_owner (index : Nat) (owner : Owner source) (control : pqxdh.BeaconAborted)
-    (reply : RustM (Option registration.CompletedBeacon)) (before : RegistrationNativeExperiment.State n KemSK source)
+    (reply : RustM RegistrationNativeFinishFactor.Ending) (before : RegistrationNativeExperiment.State n KemSK source)
     (selected : before.beacons[index]? = some owner) :
     (RegistrationNativeFinishTerminalTree.after index owner control reply before).beacons[index]? = some (ownerAfter owner control reply) := by
   cases reply with
   | fail error | div => exact RegistrationNativeFinishTerminal.aborted_owner index owner control before selected
-  | ok optional => cases optional with
-    | none => exact RegistrationNativeFinishTerminal.aborted_owner index owner control before selected
-    | some completed => exact RegistrationNativeFinishTerminal.installed_owner index owner completed before selected
+  | ok ending => cases ending with
+    | rejected =>
+        obtain ⟨within, _⟩ := List.getElem?_eq_some_iff.mp selected
+        simp only [RegistrationNativeFinishTerminalTree.after, RegistrationNativeFinishTerminalTree.restored,
+          RegistrationNativeFinishTerminal.setPhase, selected, List.getElem?_set_self within, ownerAfter]
+    | finished optional => cases optional with
+      | none => exact RegistrationNativeFinishTerminal.aborted_owner index owner control before selected
+      | some completed => exact RegistrationNativeFinishTerminal.installed_owner index owner completed before selected
 
 
 def finalState (index : Nat) (owner : Owner source) (control : pqxdh.BeaconAborted) (owners : List (Owner source))
-    (result : (RustM (Option registration.CompletedBeacon) × RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) × RegistrationNativeExperiment.State n KemSK source) :
+    (result : (RustM RegistrationNativeFinishFactor.Ending × RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) × RegistrationNativeExperiment.State n KemSK source) :
     RegistrationNativeExperiment.State n KemSK source :=
   RegistrationNativeFinishTerminalTree.after index owner control result.1.1
     (RegistrationNativeFinishTerminalTree.assemble owners result.1.2 result.2)
@@ -204,11 +230,11 @@ theorem reached_material (view : AdapterPublicWrapperState.MaterialView source K
     (related : AdapterPublicWrapperState.Beacon view setup.joint before.pool self owner before.server.world.world.1.owners[owner.worldOwner]?)
     (selected : before.beacons[index]? = some owner) (phase : owner.phase = .initSent pending scalar)
     (decoded : core.option.Option registration.ResponsePacket)
-    (result : (RustM (Option registration.CompletedBeacon) × RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) × RegistrationNativeExperiment.State n KemSK source)
+    (result : (RustM RegistrationNativeFinishFactor.Ending × RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) × RegistrationNativeExperiment.State n KemSK source)
     (reached : result ∈ support ((simulateQ (RegistrationNativeExperiment.trusted setup checks representation created source)
       ((RegistrationNativeFinishFactor.body setup wire pending decoded owner scalar).run (RegistrationWorldAgreementCompiler.erase before.server.world))).run before)) :
     ∃ returned : AdapterPublicFinishBody.Result,
-      AdapterPublicFinishNormalized.output {self with state := .Aborted (RegistrationResponse.abortedState pending)} result.1.1 = .ok returned ∧
+      AdapterPublicFinishNormalized.outputEnding {self with state := .Aborted (RegistrationResponse.abortedState pending)} self pending result.1.1 = .ok returned ∧
       AdapterPublicFinishEndpoint.bytes (.ok returned) = RegistrationNativeFinishTerminalTree.bytes result.1.1 ∧
       (finalState index owner (RegistrationResponse.abortedState pending) before.beacons result).beacons[index]? =
         some (ownerAfter owner (RegistrationResponse.abortedState pending) result.1.1) ∧
@@ -221,8 +247,18 @@ theorem reached_material (view : AdapterPublicWrapperState.MaterialView source K
     change result.2.server.world.world.1.owners[owner.worldOwner]? = some (.inactive .initSent)
     rw [stayed]
     exact AdapterPublicFinishWorld.initSent_ready view setup.joint before.pool self owner before.server.world.world.1 related pending prekey oneTime kem scalar stored phase
-  have material := returned_material view setup.joint before.pool self owner before.server.world.world.1.owners[owner.worldOwner]? related pending scalar phase index
-    (RegistrationNativeFinishTerminalTree.assemble before.beacons result.1.2 result.2) ready result.1.1
+  have frame : result.1.1 = .ok .rejected →
+      (RegistrationNativeFinishTerminalTree.assemble before.beacons result.1.2 result.2).pool = before.pool ∧
+      (RegistrationNativeFinishTerminalTree.assemble before.beacons result.1.2 result.2).server.world.world.1.owners[owner.worldOwner]? =
+        before.server.world.world.1.owners[owner.worldOwner]? := by
+    intro rejected
+    refine ⟨RegistrationNativeFinishBodySafety.rejected_pool setup checks representation created wire pending decoded owner scalar
+      (RegistrationWorldAgreementCompiler.erase before.server.world) before result reached rejected, ?_⟩
+    change result.2.server.world.world.1.owners[owner.worldOwner]? = _
+    rw [stayed]
+  have material := returned_material view setup.joint before.pool self owner before.server.world.world.1.owners[owner.worldOwner]? related pending
+    prekey oneTime kem stored scalar phase index
+    (RegistrationNativeFinishTerminalTree.assemble before.beacons result.1.2 result.2) ready result.1.1 frame
   have lookup := selected_owner index owner (RegistrationResponse.abortedState pending) result.1.1
     (RegistrationNativeFinishTerminalTree.assemble before.beacons result.1.2 result.2) selected
   obtain ⟨optional, normal⟩ := interpreted_normal setup checks representation created wire pending decoded owner scalar
@@ -230,6 +266,8 @@ theorem reached_material (view : AdapterPublicWrapperState.MaterialView source K
   unfold finalState
   rw [normal] at material lookup ⊢
   cases optional with
+  | rejected => exact ⟨(.None, AdapterPublicFinishTree.restored self pending), rfl, rfl, lookup, material⟩
+  | finished optional => cases optional with
   | none => exact ⟨(.None, {self with state := .Aborted (RegistrationResponse.abortedState pending)}), rfl, rfl, lookup, material⟩
   | some completed => exact ⟨(.Some completed.application, AdapterPublicFinishEndpoint.completedSelf {self with state := .Aborted (RegistrationResponse.abortedState pending)} completed), rfl, rfl, lookup, material⟩
 

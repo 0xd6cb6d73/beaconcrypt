@@ -84,6 +84,68 @@ theorem program_credit (counted : target.Domain → Prop) [DecidablePred counted
       have tail := ih middle.1.1 middle.1.2 middle.2 continued
       omega
 
+/-- Instrumenting a mapped program counts exactly the queries of the unmapped program. -/
+theorem monitor_map {Other : Type} (counted : target.Domain → Prop) [DecidablePred counted]
+    (observe : Value → Other) (work : OracleComp target Value) (before : Nat) (result : Other × Nat)
+    (supported : result ∈ support ((simulateQ (monitor counted) (observe <$> work)).run before)) :
+    ∃ inner : Value × Nat, inner ∈ support ((simulateQ (monitor counted) work).run before) ∧
+      result = (observe inner.1, inner.2) := by
+  rw [simulateQ_map, StateT.run_map, support_map] at supported
+  obtain ⟨inner, reached, equal⟩ := supported
+  exact ⟨inner, reached, equal.symm⟩
+
+/-- Path-wise transport of the counter through a query interpretation: if every source query is interpreted with at most one observed query, and none unless the source query is counted, then each observed path of the interpreted program is matched by a counted path of the source program with at least the same increment. -/
+theorem monitor_transport {μ : Type} {sourceSpec : OracleSpec μ}
+    (counted : sourceSpec.Domain → Prop) [DecidablePred counted]
+    (observed : target.Domain → Prop) [DecidablePred observed]
+    (impl : QueryImpl sourceSpec (OracleComp target))
+    (step : ∀ query, (impl query).IsQueryBoundP observed (if counted query then 1 else 0))
+    (work : OracleComp sourceSpec Value) (before start : Nat) (result : Value × Nat)
+    (supported : result ∈ support ((simulateQ (monitor observed) (simulateQ impl work)).run before)) :
+    ∃ count, (result.1, count) ∈ support ((simulateQ (monitor counted) work).run start) ∧
+      result.2 + start ≤ count + before := by
+  induction work using OracleComp.inductionOn generalizing before start result with
+  | pure value =>
+      simp only [simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at supported
+      subst supported
+      refine ⟨start, ?_, ?_⟩
+      · simp only [simulateQ_pure, StateT.run_pure, mem_support_pure_iff]
+      · dsimp only
+        omega
+  | query_bind query next ih =>
+      simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, mem_support_bind_iff] at supported
+      obtain ⟨middle, stepped, continued⟩ := supported
+      have spent := count_bound observed (impl query) _ (step query) before middle stepped
+      obtain ⟨count, reached, bound⟩ := ih middle.1 middle.2 (start + if counted query then 1 else 0) result continued
+      refine ⟨count, ?_, by omega⟩
+      simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, monitor_run, bind_map_left,
+        mem_support_bind_iff]
+      exact ⟨middle.1, mem_support_query query middle.1, reached⟩
+
+/-- Path-wise lifecycle credit: if every instrumented step path spends no more counter than the credit it consumes, the same holds for every adaptive client. -/
+theorem program_credit_paths (counted : target.Domain → Prop) [DecidablePred counted]
+    (implementation : QueryImpl spec (StateT Front (OracleComp target)))
+    (credit : Front → Nat)
+    (localPaths : ∀ query before count (middle : (spec.Range query × Front) × Nat),
+      middle ∈ support ((simulateQ (monitor counted) ((implementation query).run before)).run count) →
+        middle.2 + credit middle.1.2 ≤ count + credit before)
+    (work : OracleComp spec Value) (before : Front) (initialCount : Nat)
+    (result : (Value × Front) × Nat)
+    (supported : result ∈ support ((simulateQ (monitor counted)
+      ((simulateQ implementation work).run before)).run initialCount)) :
+    result.2 + credit result.1.2 ≤ initialCount + credit before := by
+  induction work using OracleComp.inductionOn generalizing before initialCount with
+  | pure value =>
+      simp only [simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at supported
+      cases supported
+      exact Nat.le_refl _
+  | query_bind query next ih =>
+      simp only [simulateQ_bind, simulateQ_spec_query, StateT.run_bind, mem_support_bind_iff] at supported
+      obtain ⟨middle, stepped, continued⟩ := supported
+      have spent := localPaths query before initialCount middle stepped
+      have tail := ih middle.1.1 middle.1.2 middle.2 continued
+      omega
+
 end BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.erased' depends on axioms: [propext,
  Quot.sound] -/
@@ -103,3 +165,17 @@ end BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.program_credit
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.monitor_map' depends on axioms: [propext,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.monitor_map
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.monitor_transport' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.monitor_transport
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.program_credit_paths' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.program_credit_paths

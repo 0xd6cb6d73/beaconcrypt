@@ -183,7 +183,11 @@ theorem finish_holds (setup : Setup base KemSK) (wire : RegistrationNativeWire.W
         cases authenticated with
         | fail error | div => exact abort_pure owner _
         | ok answer => cases answer with
-          | Err prior => exact abort_pure owner _
+          | Err prior => cases prior with
+            | Rejected _ =>
+                rw [seqRight_eq_bind]
+                exact bind_holds _ _ (phase_holds index _) (fun _ => pure_holds _)
+            | Aborted _ => exact abort_pure owner _
           | Ok accepted => exact after setup wire index owner oneTime accepted
 
 

@@ -22,14 +22,22 @@ attribute [local irreducible] RegistrationBeaconReferenceCompiler.agreement
   RegistrationNativeSecretWordBeaconCompiler.agreement native implementation
   RegistrationResponseExecutor.begin RegistrationAuthenticationCompiler.callbacks
 
-/-- Complete actual response preparation retains terminal-before-parse behavior and the entire reached source state. -/
+private theorem mapResult_ofResult (candidate : PqxdhKemIndCca.MlKemSharedSecret)
+    (result : RustM (Option RegistrationNativeSecretWordMessage.BeaconReady)) :
+    RegistrationBeaconReferenceCompiler.Preparation.mapResult (RegistrationNativeSecretWordMessage.BeaconReady.eval candidate)
+      (RegistrationBeaconReferenceCompiler.Preparation.ofResult result) =
+      RegistrationBeaconReferenceCompiler.Preparation.ofResult (RegistrationNativeSecretWordBeaconRoot.restore candidate result) := by
+  cases result <;> rfl
+
+/-- Restated for c5ed42a8: complete actual response preparation retains terminal-before-parse behavior, the pre-verification rejection and the entire reached source state; the ready word is relabelled by its candidate evaluation. -/
 theorem preparation (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Source)
     (inside : RegistrationNativeSuffixKeyPrf.Prefix → Bool) (candidate : PqxdhKemIndCca.MlKemSharedSecret)
     (seed : IdentitySeed) (scalar : ScalarBytes) (packet : Option registration.ResponsePacket)
     (owner : SelectedOwner source) (env : EnvState Auxiliary) :
     simulateQ (native (n := n) setup.source inside candidate (input setup.joint setup.dh seed scalar))
       (((RegistrationBeaconReferenceCompiler.finishPreparation setup source packet).run owner).run env) =
-      (fun result => ((RegistrationNativeSecretWordBeaconRoot.restore candidate result.1.1, result.1.2), result.2)) <$>
+      (fun result => ((RegistrationBeaconReferenceCompiler.Preparation.mapResult
+          (RegistrationNativeSecretWordMessage.BeaconReady.eval candidate) result.1.1, result.1.2), result.2)) <$>
         simulateQ (implementation setup.source inside candidate (input setup.joint setup.dh seed scalar))
           (((RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet).run owner).run env) := by
   simp only [RegistrationBeaconReferenceCompiler.finishPreparation,
@@ -49,14 +57,20 @@ theorem preparation (setup : Setup base KemSK) (source : RegistrationNativeMldsa
       apply bind_congr
       intro checked
       cases checked with
-      | fail error | div => simp only [StateT.run_pure, simulateQ_pure, map_pure, RegistrationNativeSecretWordBeaconRoot.restore]
+      | fail error | div => simp only [StateT.run_pure, simulateQ_pure, map_pure, RegistrationBeaconReferenceCompiler.Preparation.mapResult]
       | ok checked =>
           cases checked with
-          | Err error => simp only [StateT.run_pure, simulateQ_pure, map_pure, RegistrationNativeSecretWordBeaconRoot.restore, Option.map_none]
+          | Err error => cases error with
+            | Rejected _ =>
+                simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind, simulateQ_pure,
+                  map_pure, RegistrationBeaconReferenceCompiler.Preparation.mapResult]
+            | Aborted _ =>
+                simp only [StateT.run_pure, simulateQ_pure, map_pure, RegistrationBeaconReferenceCompiler.Preparation.mapResult,
+                  Option.map_none]
           | Ok authenticated =>
               simp only [StateT.run_lift, bind_pure_comp, StateT.run_map, simulateQ_map, Functor.map_map]
               rw [RegistrationNativeSecretWordCheckedBeaconAgreement.agreement setup inside candidate seed scalar owner oneTime authenticated env]
-              simp only [Functor.map_map, Prod.map, id_eq]
+              simp only [Functor.map_map, Prod.map, id_eq, mapResult_ofResult]
 end BeaconcryptCore.Computational.RegistrationNativeSecretWordCheckedBeaconPreparation
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordCheckedBeaconPreparation.preparation' depends on axioms: [propext,
  Classical.choice,

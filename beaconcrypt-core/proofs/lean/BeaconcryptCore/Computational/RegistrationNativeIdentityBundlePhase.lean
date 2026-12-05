@@ -223,20 +223,24 @@ private theorem finish_agreement (setup : Setup base KemSK) (wire : Registration
         exact bind_preserves _ _ (simulate_preserves _ (record_preserves setup wire) _) (finish_record index owner)
 
 private theorem finish_authentication (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
-    (index : Nat) (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
+    (index : Nat) (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes) (closed : ¬Eligible owner.phase)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) :
     Preserves (RegistrationNativePlatformIdentityFinishSteps.afterAuthentication (n := n) (Auxiliary := Auxiliary) setup wire index owner oneTime reply) := by
   cases reply with
   | fail error | div => exact abort_value owner _
   | ok result => cases result with
-    | Err previous => exact abort_value owner _
+    | Err previous => cases previous with
+      | Rejected _ =>
+          simp only [RegistrationNativePlatformIdentityFinishSteps.afterAuthentication, seqRight_eq_bind]
+          exact bind_preserves _ _ (phase_preserves index owner.phase closed) (fun _ => pure_preserves _)
+      | Aborted _ => exact abort_value owner _
     | Ok accepted =>
         exact bind_preserves _ _ (simulate_preserves _ (agreement_preserves setup owner oneTime) _)
           (finish_agreement setup wire index owner)
 
 private theorem finish_begin (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (index : Nat) (owner : Owner source) (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes)
-    (packet : Option registration.ResponsePacket) :
+    (closed : ¬Eligible owner.phase) (packet : Option registration.ResponsePacket) :
     Preserves (RegistrationNativePlatformIdentityFinishSteps.begin (n := n) (Auxiliary := Auxiliary) setup wire index owner pending oneTime packet) := by
   cases moved : pending.aborted_state with
   | fail error | div =>
@@ -245,14 +249,15 @@ private theorem finish_begin (setup : Setup base KemSK) (wire : RegistrationNati
   | ok aborted =>
       simp only [RegistrationNativePlatformIdentityFinishSteps.begin, moved]
       exact bind_preserves _ _ (phase_preserves index _ (by simp [Eligible])) (fun _ =>
-        bind_preserves _ _ (simulate_preserves _ (authentication_preserves setup) _) (finish_authentication setup wire index owner oneTime))
+        bind_preserves _ _ (simulate_preserves _ (authentication_preserves setup) _) (finish_authentication setup wire index owner oneTime closed))
 
 private theorem finish_start (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (index : Nat) (owner : Owner source) (packet : Option registration.ResponsePacket) :
     Preserves (RegistrationNativePlatformIdentityFinishRun.start (n := n) (Auxiliary := Auxiliary) setup wire index owner packet) := by
   cases phase : owner.phase with
   | initSent pending oneTime =>
-      simpa only [RegistrationNativePlatformIdentityFinishRun.start, phase] using finish_begin setup wire index owner pending oneTime packet
+      simpa only [RegistrationNativePlatformIdentityFinishRun.start, phase] using
+        finish_begin setup wire index owner pending oneTime (by simp only [phase, Eligible, not_false_eq_true]) packet
   | fresh | freshWithCoins scalar | established completed | aborted aborted =>
       simpa only [RegistrationNativePlatformIdentityFinishRun.start, phase] using
         (pure_preserves (n := n) (KemSK := KemSK) (Auxiliary := Auxiliary) (source := source) (.ok none : RustM (Option Pqxdh.Bytes)))

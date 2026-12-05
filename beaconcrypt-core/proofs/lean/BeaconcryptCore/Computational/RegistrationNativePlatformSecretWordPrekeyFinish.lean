@@ -163,9 +163,13 @@ theorem finish (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
         rw [seqRight_eq_bind]
         exact bind_keeps owner.prekeyPublic _ _ (abort_keeps owner.prekeyPublic _ owner) (fun _ => pure_keeps owner.prekeyPublic _)
       | ok selected => cases selected with
-        | Err error =>
-          rw [seqRight_eq_bind]
-          exact bind_keeps owner.prekeyPublic _ _ (abort_keeps owner.prekeyPublic _ owner) (fun _ => pure_keeps owner.prekeyPublic _)
+        | Err error => cases error with
+          | Rejected _ =>
+            simp only [seqRight_eq_bind]
+            exact bind_keeps owner.prekeyPublic _ _ (phase_keeps owner.prekeyPublic _) (fun _ => pure_keeps owner.prekeyPublic _)
+          | Aborted _ =>
+            simp only [seqRight_eq_bind]
+            exact bind_keeps owner.prekeyPublic _ _ (abort_keeps owner.prekeyPublic _ owner) (fun _ => pure_keeps owner.prekeyPublic _)
         | Ok accepted => exact agreement_keeps owner.prekeyPublic setup wire owner oneTime accepted
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordPrekeyFinish

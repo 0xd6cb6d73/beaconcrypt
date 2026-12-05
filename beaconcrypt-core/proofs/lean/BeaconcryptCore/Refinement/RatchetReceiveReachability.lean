@@ -31,9 +31,9 @@ theorem receiveRun_exists_reachable {AD PT CT Context Output : Type}
       send, receive, hkernel, hsend⟩
   have hpositive : 0 < target.val := by scalar_tac
   by_cases hfuture : receive.n < target.val
-  · by_cases hcapacity : entry.refined.control.receive_cache.len.val + (target.val - receive.n - 1) ≤ 50
+  · by_cases hgap : target.val - receive.n - 1 ≤ 50
     · obtain ⟨pending, opened, hbegin, htrace, hopen⟩ :=
-        hkernel.begin_receive_future_trace cr execute receiveOrigin send receive entry context target hfuture hcapacity
+        hkernel.begin_receive_future_trace cr execute receiveOrigin send receive entry context target hfuture hgap
       cases hreply : openReply opened with
       | none =>
           have hentry : opened.entry = entry := by obtain ⟨_, he, _, _, _⟩ := hopen; exact he
@@ -48,8 +48,8 @@ theorem receiveRun_exists_reachable {AD PT CT Context Output : Type}
             ⟨_, hbegin, htrace.complete (.opened opened _ _ (by simpa only [hreply] using hfinish))⟩,
             send, _, hpublication, hsend⟩
     · exact ⟨entry, .None,
-        ⟨_, hkernel.begin_receive_capacity_rejected (withInterpreter cr execute) receiveOrigin send receive
-          entry target context hfuture (by omega), .rejected entry context⟩,
+        ⟨_, hkernel.begin_receive_gap_rejected (withInterpreter cr execute) receiveOrigin send receive
+          entry target context (by omega), .rejected entry context⟩,
         send, receive, hkernel, hsend⟩
   · cases hlookup : List.lookup (target.val - 1) receive.skipped with
     | none =>

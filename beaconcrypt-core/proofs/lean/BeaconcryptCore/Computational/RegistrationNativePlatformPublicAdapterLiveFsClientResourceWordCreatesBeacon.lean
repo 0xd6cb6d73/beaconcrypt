@@ -118,7 +118,9 @@ private theorem choice_zero (setup : PqxdhServerAuthExperiment.Setup base KemSK)
   | fail error | div => exact world_zero _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment
   | ok result =>
     cases result with
-    | Err previous => exact world_zero _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment
+    | Err previous => cases previous with
+      | Rejected _ => exact world_zero _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner _) owners environment
+      | Aborted _ => exact world_zero _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment
     | Ok authenticated => exact afterAuthentication_zero setup wire index owner oneTime authenticated owners environment
 
 private theorem active_zero (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)

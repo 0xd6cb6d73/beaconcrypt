@@ -178,6 +178,18 @@ private theorem lookup_mapMaterial (skipped : List (Nat × ratchet.RatchetMateri
     simp only [List.map_cons, List.lookup_cons, ih]
     split <;> rfl
 
+/-- Evicting the oldest stored keys commutes with representing their materials as bytes: eviction depends only on the stored indices. -/
+private theorem evictOldest_mapMaterial (count : Nat) (skipped : List (Nat × ratchet.RatchetMaterial)) :
+    (Ratchet.evictOldest count skipped).map (fun p => (p.1, absMaterial p.2)) =
+      Ratchet.evictOldest count (skipped.map (fun p => (p.1, absMaterial p.2))) := by
+  unfold Ratchet.evictOldest
+  rw [List.filter_map]
+  congr 1
+  apply List.filter_congr
+  intro x _
+  simp only [Ratchet.olderCount, List.countP_map, Function.comp_def]
+  rfl
+
 /-- Both models return exactly the same plaintext or receive error, and every branch preserves the complete represented poststate. -/
 theorem recvStep_commutes (c : Pqxdh.Crypto) (execute : KdfInterpreter)
     (hlaw : KdfLaw c execute)
@@ -196,11 +208,12 @@ theorem recvStep_commutes (c : Pqxdh.Crypto) (execute : KdfInterpreter)
   | none =>
     simp only [Option.map_none]
     by_cases hlt : message.idx < receive.n <;> simp only [hlt, ite_true, ite_false]
-    by_cases hskip : Ratchet.maxSkip < message.idx - receive.n + receive.skipped.length <;>
+    by_cases hskip : Ratchet.maxSkip < message.idx - receive.n <;>
       simp only [hskip, ite_true, ite_false]
     cases (Pqxdh.ratchetCrypto c).dec
         (Ratchet.msgKeyAt (Pqxdh.ratchetCrypto c) (absChain receive.ck) (message.idx - receive.n)) ad message.ct <;>
-      simp only [chainAt_commutes c execute hlaw, List.map_append, skipKeys_commutes c execute hlaw]
+      simp only [chainAt_commutes c execute hlaw, List.map_append, skipKeys_commutes c execute hlaw,
+        evictOldest_mapMaterial]
 
 /-- The implementation's full kernel relation, followed by an exact byte representation of its origin, both chains and counters, and every live skipped key and nonce. The existential witnesses retain the soundness/completeness and empty-tail clauses of `KernelRefines`. -/
 def ByteKernelRefines (c : Pqxdh.Crypto) (execute : KdfInterpreter)

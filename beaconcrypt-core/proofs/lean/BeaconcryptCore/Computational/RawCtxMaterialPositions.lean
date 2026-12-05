@@ -5,7 +5,7 @@ import BeaconcryptCore.Refinement.RatchetReceiveIdeal
 /-!
 Actual extracted send and receive programs expose their material positions through a private log of the exact KDF request and actual response. The same fixed functional interpreter handles every derivation. Future admission records the chronological origin positions, including skipped material and the selected target; cached admission reads the stored material without another KDF call. Sending advances from its current origin position before the actual optional sealing result. No independent material table, injectivity, freshness or output-distribution premise is introduced.
 
-The complete opening and sealing callbacks retain arbitrary probabilistic effects and their entire primitive state. A failed future opening restores only the source kernel. A subsequent retry therefore recomputes the same positions and appends the repeated requests while passing the first opening's actual primitive poststate into the next opening. Successful cached/future publication and all send outcomes preserve the ordinary kernel/material relation without assuming that the callback implements an ideal decryption predicate. Source zero, replay, capacity and exhaustion branches remain included.
+The complete opening and sealing callbacks retain arbitrary probabilistic effects and their entire primitive state. A failed future opening restores only the source kernel. A subsequent retry therefore recomputes the same positions and appends the repeated requests while passing the first opening's actual primitive poststate into the next opening. Successful cached/future publication and all send outcomes preserve the ordinary kernel/material relation without assuming that the callback implements an ideal decryption predicate. Source zero, replay, gap and exhaustion branches remain included; a future receive whose skipped keys do not fit beside the cached ones evicts the oldest cached keys instead of rejecting.
 
 Erasing only the private KDF log gives the exact original interpreted program through every adaptive continuation and preserves every selective underlying-oracle cap. Concrete source handlers use the existing shared HKDF/CTX state and actual native capability adapters; byte projections identify complete 76-byte evaluations and key/nonce material at every original position. Actual initial source responses establish both role orientations and the starting relation for any supplied root. Initial roots need not be independent or uniform for these operational statements.
 
@@ -148,7 +148,7 @@ theorem future_positioned_prefix {AD PT CT Context : Type}
       rw [positionedRequests_succ, ← exactRequest]
       exact .step pending _ _ _ resumed trace
 
-/-- Future admission selects the actual target material and retains every skipped derivation, callback result and state. -/
+/-- Future admission selects the actual target material and retains every skipped derivation, callback result and state. It needs only the gap limit (at most 50 skipped keys), not room in the cache: a receive whose skipped keys do not fit beside the cached ones stages the eviction of the oldest cached keys and runs the same KDF prefix. -/
 theorem future_positioned_run {AD PT CT Context Plaintext PrimitiveState ι : Type} {base : OracleSpec ι}
     (cr : Ratchet.Crypto RatchetChain RatchetMaterial AD PT CT) (execute : KdfInterpreter)
     (origin : RatchetChain) (send : Ratchet.SendState RatchetChain)
@@ -156,7 +156,7 @@ theorem future_positioned_run {AD PT CT Context Plaintext PrimitiveState ι : Ty
     (entry : ConcreteRatchetKernel) (context : Context) (target : Std.U64)
     (refines : KernelRefines (withInterpreter cr execute) origin send receive entry)
     (future : receive.n < target.val)
-    (capacity : entry.refined.control.receive_cache.len.val + (target.val - receive.n - 1) ≤ 50)
+    (gap : target.val - receive.n - 1 ≤ 50)
     (opening : ReceiveOpen Context → StateT PrimitiveState (OracleComp base) (core.option.Option Plaintext)) :
     ∃ opened,
       FutureOpenRefines (withInterpreter cr execute) origin send receive entry context target opened ∧
@@ -170,7 +170,7 @@ theorem future_positioned_run {AD PT CT Context Plaintext PrimitiveState ι : Ty
                 (positionedRequests (withInterpreter cr execute) origin receive.n (target.val - receive.n)).map
                   (fun request => (request, execute request))))) := by
   obtain ⟨pending, started, refined⟩ := refines.begin_receive_future
-    (withInterpreter cr execute) origin send receive entry context target future capacity
+    (withInterpreter cr execute) origin send receive entry context target future gap
   obtain ⟨opened, trace, ready⟩ := future_positioned_prefix cr execute origin send receive entry context target
     (target.val - receive.n) 0 pending (by simpa only [Nat.sub_zero] using refined.remaining) refined
   have selected := ready.material_exact (withInterpreter cr execute) origin send receive entry context target opened
@@ -419,7 +419,7 @@ theorem retry_complete {Context Plaintext PrimitiveState ι : Type} {base : Orac
   | some plaintext => rfl
 
 
-/-- Actual future rejection and retry recompute identical origin positions without resetting the primitive state. -/
+/-- Actual future rejection and retry recompute identical origin positions without resetting the primitive state. Like `future_positioned_run`, it needs only the gap limit, so it also covers a receive that evicts the oldest cached keys. -/
 theorem future_retry {AD PT CT Context Plaintext PrimitiveState ι : Type} {base : OracleSpec ι}
     (cr : Ratchet.Crypto RatchetChain RatchetMaterial AD PT CT) (execute : KdfInterpreter)
     (origin : RatchetChain) (send : Ratchet.SendState RatchetChain)
@@ -427,7 +427,7 @@ theorem future_retry {AD PT CT Context Plaintext PrimitiveState ι : Type} {base
     (entry : ConcreteRatchetKernel) (context : Context) (target : Std.U64)
     (refines : KernelRefines (withInterpreter cr execute) origin send receive entry)
     (future : receive.n < target.val)
-    (capacity : entry.refined.control.receive_cache.len.val + (target.val - receive.n - 1) ≤ 50)
+    (gap : target.val - receive.n - 1 ≤ 50)
     (opening : ReceiveOpen Context → StateT PrimitiveState (OracleComp base) (core.option.Option Plaintext)) :
     ∃ opened,
       opened.material = ok (.Some (Ratchet.msgKeyAt (withInterpreter cr execute) origin (target.val - 1))) ∧
@@ -444,7 +444,7 @@ theorem future_retry {AD PT CT Context Plaintext PrimitiveState ι : Type} {base
           | .Some plaintext => pure (RawCtxOwnerOracle.finish opened (.Some plaintext),
               (first.2, history ++ requests))) := by
   obtain ⟨opened, hscoped, material, exactRun⟩ := future_positioned_run cr execute origin send receive
-    entry context target refines future capacity opening
+    entry context target refines future gap opening
   have saved : opened.entry = entry := hscoped.choose_spec.1
   exact ⟨opened, material, fun state history => retry_complete execute opening entry target context
     opened saved _ exactRun state history⟩
@@ -535,9 +535,9 @@ theorem receive_preserves_positions {AD PT CT Context Plaintext PrimitiveState �
     by_cases past : target.val ≤ receive.n
     · exact False.elim (rejected (refines.begin_receive_replay (withInterpreter cr execute)
         origin send receive entry target context past positive stored))
-    by_cases capacity : entry.refined.control.receive_cache.len.val + (target.val - receive.n - 1) ≤ 50
+    by_cases gap : target.val - receive.n - 1 ≤ 50
     · obtain ⟨opened, hscoped, _, exactRun⟩ := future_positioned_run cr execute origin send receive
-        entry context target refines (by omega) capacity opening
+        entry context target refines (by omega) gap opening
       rw [show state = (state.1, state.2) from rfl, exactRun, mem_support_bind_iff] at present
       obtain ⟨reply, _, returned⟩ := present
       simp only [mem_support_pure_iff] at returned
@@ -548,8 +548,8 @@ theorem receive_preserves_positions {AD PT CT Context Plaintext PrimitiveState �
       | some plaintext =>
         exact ⟨_, future_finish_positioned (withInterpreter cr execute) origin send receive
           entry context target opened hscoped plaintext⟩
-    · exact False.elim (rejected (refines.begin_receive_capacity_rejected (withInterpreter cr execute)
-        origin send receive entry target context (by omega) (by omega)))
+    · exact False.elim (rejected (refines.begin_receive_gap_rejected (withInterpreter cr execute)
+        origin send receive entry target context (by omega)))
 
 
 /-- Every supported source send preserves both directional material relations, including exhausted and failed seals. -/

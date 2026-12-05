@@ -46,7 +46,7 @@ local notation "localImplementation" => localImpl (n := n) setup wire route sign
 theorem preparation_handle (scalar : Option PqxdhJointGapDh.ScalarBytes) (packet : Option registration.ResponsePacket)
     (owner afterOwner : SelectedOwner source) (ready : BeaconReady) (before after : Auxiliary n KemSK)
     (atom : ready.reference.kem = Word.atom)
-    (supported : ((.ok (some ready), afterOwner), after) ∈ support
+    (supported : ((.ok (.finished (some ready)), afterOwner), after) ∈ support
       ((lower (withScalar setup localImplementation scalar)
         ((RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet).run owner)).run before)) :
     owner.kemHandle = selected ∧ RegistrationNativeSecretWordOwnerCredit.canFinish owner.phase = true := by
@@ -71,18 +71,31 @@ theorem preparation_handle (scalar : Option PqxdhJointGapDh.ScalarBytes) (packet
               cases supported
           | ok reply => cases reply with
             | Err error =>
-                simp only [checked, lower, StateT.run] at supported
-                cases supported
+                cases error with
+                | Rejected _ =>
+                    simp only [checked, lower, StateT.run, seqRight_eq_bind, StateT.run_bind, StateT.run_modify,
+                      StateT.run_pure, pure_bind] at supported
+                    cases supported
+                | Aborted _ =>
+                    simp only [checked, lower, StateT.run] at supported
+                    cases supported
             | Ok authenticated =>
                 simp only [checked, lower, StateT.run, state_lift_apply, state_map_apply, simulateQ_map,
                   Functor.map_map, support_map] at supported
                 obtain ⟨reached, possible, equal⟩ := supported
+                have outcome := congrArg (fun result => result.1.1) equal
+                have shape : reached.1.1 = .ok (some ready) := by
+                  revert outcome
+                  rcases reached with ⟨⟨replied, _⟩, _⟩
+                  cases replied with
+                  | fail error | div => intro impossible; cases impossible
+                  | ok value => intro same; cases same; rfl
                 have actual : (.ok (some ready), after) ∈ support
                     ((lower (withScalar setup localImplementation scalar)
                       (RegistrationNativeSecretWordBeaconCompiler.agreement setup owner oneTime authenticated)).run accepted.2) := by
                   simp only [lower, StateT.run, support_map]
                   refine ⟨reached, possible, ?_⟩
-                  exact Prod.ext (congrArg (fun result => result.1.1) equal) (congrArg (fun result => result.2) equal)
+                  exact Prod.ext shape (congrArg (fun result => result.2) equal)
                 exact ⟨RegistrationNativeSecretWordAtomOwnerAgreement.agreement_handle setup wire route sign input inside
                   selected pairs publicKey challenge outer owner oneTime authenticated scalar ready accepted.2 after atom actual,
                   by simp only [RegistrationNativeSecretWordOwnerCredit.canFinish, moved]⟩
@@ -94,7 +107,7 @@ theorem preparation_owner (owners : RegistrationNativePublicOwners.State source)
     (found : owners[index]? = some owner) (packet : Option registration.ResponsePacket)
     (afterOwner : SelectedOwner source) (ready : BeaconReady) (before after : Auxiliary n KemSK)
     (atom : ready.reference.kem = Word.atom)
-    (supported : ((.ok (some ready), afterOwner), after) ∈ support
+    (supported : ((.ok (.finished (some ready)), afterOwner), after) ∈ support
       ((lower (withScalar setup localImplementation owner.scalar)
         ((RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet).run owner.view)).run before)) :
     index = selected ∧ RegistrationNativeSecretWordOwnerCredit.canFinish owner.view.phase = true := by

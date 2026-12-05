@@ -10,7 +10,7 @@ set_option autoImplicit false
 set_option backward.isDefEq.respectTransparency false
 namespace BeaconcryptCore.Computational.RegistrationNativeSecretWordTargetOwnerAuth
 open BeaconcryptCore.Refinement.RegistrationResponse
-open RegistrationResponseExecutor (begin continueResult)
+open RegistrationResponseExecutor (begin continueRejected adResult adResult_map_ok)
 
 private theorem packet_field (pending : registration.BeaconPending) (packet : registration.ResponsePacket)
     (authenticated : registration.AuthenticatedResponse)
@@ -18,7 +18,7 @@ private theorem packet_field (pending : registration.BeaconPending) (packet : re
     authenticated.packet = packet := by
   obtain ⟨hashState, started, _samePending, samePacket, _parts, requested, _bytes⟩ :=
     begin_response_some_exact pending packet
-  simp only [begin, started, continueResult, RegistrationAuthenticationExecutor.continueWith,
+  simp only [begin, started, continueRejected, RegistrationAuthenticationExecutor.continueWith,
     requested, mem_support_bind_iff] at supported
   obtain ⟨digest, _queried, supported⟩ := supported
   cases digest with
@@ -43,12 +43,12 @@ private theorem packet_field (pending : registration.BeaconPending) (packet : re
           cases adDigest with
           | none =>
               rw [response_ad_hash_none_exact] at supported
-              simp only [mem_support_pure_iff] at supported
+              simp only [adResult_map_ok, adResult, mem_support_pure_iff] at supported
               cases supported
           | some adDigest =>
               obtain ⟨acceptedResult, acceptedRun, _control, acceptedPacket, _properties⟩ :=
                 response_ad_hash_some_exact adState adDigest
-              simp only [acceptedRun, mem_support_pure_iff, RustM.ok.injEq,
+              simp only [acceptedRun, adResult_map_ok, adResult, mem_support_pure_iff, RustM.ok.injEq,
                 core.result.Result.Ok.injEq] at supported
               subst authenticated
               exact acceptedPacket.trans (adPacket.trans (packetSame.trans samePacket))

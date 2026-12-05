@@ -108,11 +108,11 @@ theorem agreement (scalar : Option PqxdhJointGapDh.ScalarBytes)
 theorem preparation (scalar : Option PqxdhJointGapDh.ScalarBytes) (packet : Option registration.ResponsePacket)
     (owner : RegistrationBeaconReferenceCompiler.SelectedOwner source) (env : RegistrationWorldAgreementCompiler.EnvState Auxiliary)
     (before : RegistrationNativeSecretWordFrontendTrace.State × Private)
-    (result : ((RustM (Option BeaconReady) × RegistrationBeaconReferenceCompiler.SelectedOwner source) ×
+    (result : ((RustM (RegistrationBeaconReferenceCompiler.Preparation BeaconReady) × RegistrationBeaconReferenceCompiler.SelectedOwner source) ×
       RegistrationWorldAgreementCompiler.EnvState Auxiliary) × (RegistrationNativeSecretWordFrontendTrace.State × Private))
     (supported : result∈support ((simulateQ (scalarLocal setup actual scalar)
       (((RegistrationNativeSecretWordBeaconCompiler.finishPreparation (n := n) setup source packet).run owner).run env)).run before))
-    (ready : BeaconReady) (success : result.1.1.1=.ok (some ready)) : Prepared ready.reference result.2.1 := by
+    (ready : BeaconReady) (success : result.1.1.1=.ok (.finished (some ready))) : Prepared ready.reference result.2.1 := by
   simp only [RegistrationNativeSecretWordBeaconCompiler.finishPreparation,StateT.run_bind,StateT.run_get,pure_bind] at supported
   cases phase : owner.phase with
   | fresh | freshWithCoins _ | established _ | aborted _=>
@@ -137,14 +137,27 @@ theorem preparation (scalar : Option PqxdhJointGapDh.ScalarBytes) (packet : Opti
         cases success
       | ok response=>cases response with
         | Err previous=>
-          simp only [acceptedOutcome,StateT.run_pure,simulateQ_pure,StateT.run_pure,mem_support_pure_iff] at continued
-          cases continued
-          cases success
+          cases previous with
+          | Rejected _=>
+            simp only [acceptedOutcome,seqRight_eq_bind,StateT.run_bind,StateT.run_modify,pure_bind,StateT.run_pure,simulateQ_pure,
+              mem_support_pure_iff] at continued
+            cases continued
+            cases success
+          | Aborted _=>
+            simp only [acceptedOutcome,StateT.run_pure,simulateQ_pure,StateT.run_pure,mem_support_pure_iff] at continued
+            cases continued
+            cases success
         | Ok authenticated=>
-          simp only [acceptedOutcome,StateT.run_lift,bind_pure_comp,simulateQ_map,StateT.run_map,support_map] at continued
+          simp only [acceptedOutcome,StateT.run_lift,bind_pure_comp,simulateQ_map,StateT.run_map,Functor.map_map,support_map] at continued
           obtain ⟨finished,called,equal⟩ := continued
           cases equal
-          exact agreement setup implementation input echo scalar owner oneTime authenticated env accepted.2 finished called ready success
+          have shape : finished.1.1=.ok (some ready) := by
+            revert success
+            rcases finished with ⟨⟨value,_⟩,_⟩
+            cases value with
+            | fail error | div => intro impossible; cases impossible
+            | ok value => intro same; cases same; rfl
+          exact agreement setup implementation input echo scalar owner oneTime authenticated env accepted.2 finished called ready shape
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformLorSourceBeaconPreparedTrace
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformLorSourceBeaconPreparedTrace.query' depends on axioms: [propext,

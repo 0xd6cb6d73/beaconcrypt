@@ -79,7 +79,7 @@ theorem preparation_owner (front : RegistrationNativeSecretWordMessage.State sou
     (aligned : RegistrationNativeSecretWordTargetAlignment.Aligned front.beacons before.2.2.kem.1.keys)
     (found : front.beacons[index]? = some owner) (packet : Option registration.ResponsePacket)
     (word : ready.reference.kem = Word.atom)
-    (supported : ((.ok (some ready), afterOwner), after) ∈ support
+    (supported : ((.ok (.finished (some ready)), afterOwner), after) ∈ support
       ((lower owner.scalar ((RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet).run owner.view)).run before)) :
     index = selected ∧ RegistrationNativeSecretWordOwnerCredit.canFinish owner.view.phase = true := by
   have actual := Set.mem_image_of_mem (Prod.map id drop) supported
@@ -92,10 +92,24 @@ private theorem map_apply {Private Value Result : Type} {m : Type → Type} [Mon
     (observe : Value → Result) (work : StateT Private m Value) (before : Private) :
     (observe <$> work) before = Prod.map observe id <$> work before := StateT.run_map observe work before
 
+/-- Lowering keeps the source value and environment of every reached result. -/
+private theorem lower_support (scalar : Option PqxdhJointGapDh.ScalarBytes)
+    (work : StateT Environment (OracleComp (RegistrationNativeSecretWordInterface.LocalSpec n KemSK)) Value)
+    (before : State n KemSK) (result : Value × State n KemSK)
+    (supported : result ∈ support ((lower scalar work).run before)) :
+    (result.1, result.2.1) ∈ support (work.run before.1) := by
+  have traced := RegistrationNativeSecretWordAtomOwnerSource.trace_support setup wire route sign input inside provider outer
+    scalar work before result supported
+  have dropped : (result.1, result.2.1) ∈ support ((simulateQ RegistrationNativeSecretWordFrontendTrace.handler
+      (simulateQ (RegistrationNativeSecretWordAtomOwnerSource.routing setup scalar) (work.run before.1))).run' before.2.1) := by
+    rw [StateT.run'_eq, support_map]
+    exact ⟨_, traced, rfl⟩
+  exact PqxdhDeploymentEnvironment.support_simulateQ_subset _ _ (OracleComp.support_simulateQ_run'_subset _ _ _ dropped)
+
 attribute [local irreducible] RegistrationNativeSecretWordAtomOwnerSource.lower
   RegistrationNativeSecretWordTargetSource.implementation RegistrationNativeSecretWordInterpreter.handler
 
-/-- The same retained owner can fund an atom attempt only when its actual terminal gate spends the selected owner's single credit. -/
+/-- Restated for c5ed42a8: the same retained owner can fund an atom attempt only when its actual terminal gate spends the selected owner's single credit, and the atom count is unchanged on every path that does not end with the owner terminal (a rejected response attempts no atom). -/
 theorem local_finish (front : RegistrationNativeSecretWordMessage.State source)
     (index : Nat) (owner : RegistrationNativePublicOwners.Owner source)
     (packet : Option registration.ResponsePacket) (before : State n KemSK)
@@ -105,22 +119,22 @@ theorem local_finish (front : RegistrationNativeSecretWordMessage.State source)
     (supported : result ∈ support
       ((lower owner.scalar ((RegistrationNativeSecretWordBeaconCompiler.finish setup source packet).run owner.view)).run before)) :
     count .beacon result.2.2.1 ≤ count .beacon before.2.1 +
-      RegistrationNativeSecretWordOwnerCredit.cost selected (.inr (.finish index packet)) front := by
+      RegistrationNativeSecretWordOwnerCredit.cost selected (.inr (.finish index packet)) front ∧
+    (count .beacon result.2.2.1 ≤ count .beacon before.2.1 ∨
+      RegistrationNativeSecretWordLifecycleOwnerPhase.Terminal result.1.2.phase) := by
   simp only [RegistrationNativeSecretWordBeaconCompiler.finish, StateT.run_bind, StateT.run_get, pure_bind] at supported
   cases phase : owner.view.phase with
   | fresh | freshWithCoins _ | established _ | aborted _ =>
       simp only [phase, RegistrationNativeSecretWordAtomOwnerSource.lower_pure, StateT.run_pure, mem_support_pure_iff] at supported
       cases supported
-      dsimp only
-      omega
+      exact ⟨by dsimp only; omega, .inl (by dsimp only; omega)⟩
   | initSent pending oneTime =>
       simp only [phase] at supported
       cases moved : pending.aborted_state with
       | fail error | div =>
           simp only [moved, RegistrationNativeSecretWordAtomOwnerSource.lower_pure, StateT.run_pure, mem_support_pure_iff] at supported
           cases supported
-          dsimp only
-          omega
+          exact ⟨by dsimp only; omega, .inl (by dsimp only; omega)⟩
       | ok aborted =>
           simp only [moved, StateT.run_bind] at supported
           rw [RegistrationNativeSecretWordAtomOwnerSource.lower_bind, StateT.run_bind, mem_support_bind_iff] at supported
@@ -131,6 +145,23 @@ theorem local_finish (front : RegistrationNativeSecretWordMessage.State source)
             (RegistrationNativeSecretWordAtomOwnerInstallPrefix.preparation_free .beacon setup source packet owner.view before.1)
             preparationAt
           dsimp only at prepCount
+          have second : count .beacon result.2.2.1 ≤ count .beacon before.2.1 ∨
+              RegistrationNativeSecretWordLifecycleOwnerPhase.Terminal result.1.2.phase := by
+            have prepSource := lower_support setup wire route sign input inside selected pairs publicKey challenge outer owner.scalar
+              _ before _ preparationAt
+            rcases RegistrationNativeSecretWordOwnerCreditFinish.preparation_consumes setup packet owner.view before.1
+                pending oneTime aborted phase moved _ prepSource with terminal | ⟨rejected, _⟩
+            · right
+              exact RegistrationNativeSecretWordOwnerCreditFinish.continuation_terminal setup owner.view current prepared middle.1
+                (result.1, result.2.1) terminal
+                (lower_support setup wire route sign input inside selected pairs publicKey challenge outer owner.scalar _ middle result continued)
+            · left
+              dsimp only at rejected
+              subst rejected
+              have last := free setup wire route sign input inside selected pairs publicKey challenge outer .beacon owner.scalar
+                _ middle result (by simp only [RegistrationBeaconReferenceCompiler.Preparation.after]; trivial) continued
+              omega
+          refine ⟨?_, second⟩
           cases prepared with
           | fail error | div =>
               have last := free setup wire route sign input inside selected pairs publicKey challenge outer .beacon owner.scalar
@@ -139,29 +170,34 @@ theorem local_finish (front : RegistrationNativeSecretWordMessage.State source)
                     (RegistrationNativeSecretWordAtomOwnerInstallPrefix.abort_free .beacon (KemSK := KemSK) owner.view current middle.1)) continued
               omega
           | ok prepared => cases prepared with
-            | none =>
+            | rejected =>
                 have last := free setup wire route sign input inside selected pairs publicKey challenge outer .beacon owner.scalar
-                  _ middle result (by
-                    simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
-                      (RegistrationNativeSecretWordAtomOwnerInstallPrefix.abort_free .beacon (KemSK := KemSK) owner.view current middle.1)) continued
+                  _ middle result (by simp only [RegistrationBeaconReferenceCompiler.Preparation.after]; trivial) continued
                 omega
-            | some ready =>
-                have last := complete setup wire route sign input inside selected pairs publicKey challenge outer owner.scalar
-                  owner.view current ready middle result continued
-                by_cases word : ready.reference.kem = Word.atom
-                · have eligible := preparation_owner setup wire route sign input inside selected pairs publicKey challenge outer
-                    front index owner before current ready middle aligned found packet word preparationAt
-                  have paid : RegistrationNativeSecretWordOwnerCredit.cost selected (.inr (.finish index packet)) front = 1 := by
-                    simp only [RegistrationNativeSecretWordOwnerCredit.cost, ite_eq_left eligible.1, found, ite_eq_left eligible.2]
-                  simp only [atom, word] at last
+            | finished prepared => cases prepared with
+              | none =>
+                  have last := free setup wire route sign input inside selected pairs publicKey challenge outer .beacon owner.scalar
+                    _ middle result (by
+                      simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
+                        (RegistrationNativeSecretWordAtomOwnerInstallPrefix.abort_free .beacon (KemSK := KemSK) owner.view current middle.1)) continued
                   omega
-                · have noCharge : atom (some ready.reference) = 0 := by
-                    unfold atom
-                    cases actual : ready.reference.kem with
-                    | atom => exact (word actual).elim
-                    | literal secret => simp only [actual]
-                  rw [noCharge] at last
-                  omega
+              | some ready =>
+                  have last := complete setup wire route sign input inside selected pairs publicKey challenge outer owner.scalar
+                    owner.view current ready middle result continued
+                  by_cases word : ready.reference.kem = Word.atom
+                  · have eligible := preparation_owner setup wire route sign input inside selected pairs publicKey challenge outer
+                      front index owner before current ready middle aligned found packet word preparationAt
+                    have paid : RegistrationNativeSecretWordOwnerCredit.cost selected (.inr (.finish index packet)) front = 1 := by
+                      simp only [RegistrationNativeSecretWordOwnerCredit.cost, ite_eq_left eligible.1, found, ite_eq_left eligible.2]
+                    simp only [atom, word] at last
+                    omega
+                  · have noCharge : atom (some ready.reference) = 0 := by
+                      unfold atom
+                      cases actual : ready.reference.kem with
+                      | atom => exact (word actual).elim
+                      | literal secret => simp only [actual]
+                    rw [noCharge] at last
+                    omega
 
 private theorem owners_present (front : RegistrationNativeSecretWordMessage.State source)
     (index : Nat) (packet : Option registration.ResponsePacket)
@@ -180,7 +216,7 @@ private theorem owners_present (front : RegistrationNativeSecretWordMessage.Stat
       Functor.map_map]
   all_goals rfl
 
-/-- The actual mixed roster finish funds at most the selected owner's one terminal credit, with the original chronological trace and complete source state retained. -/
+/-- Restated for c5ed42a8: the actual mixed roster finish funds at most the selected owner's one terminal credit, with the original chronological trace and complete source state retained; a finish that changes the atom count leaves its owner position terminal. -/
 theorem owners (front : RegistrationNativeSecretWordMessage.State source)
     (index : Nat) (packet : Option registration.ResponsePacket)
     (before : RegistrationNativeSecretWordFrontendTrace.State × RegistrationNativeSecretWordInterpreter.State n KemSK)
@@ -192,23 +228,27 @@ theorem owners (front : RegistrationNativeSecretWordMessage.State source)
         (simulateQ (RegistrationNativeSecretWordInterface.liftLocal false)
           (((RegistrationNativeSecretWordOwners.finish setup source index packet).run front.beacons).run front.environment))).run before)) :
     count .beacon result.2.1 ≤ count .beacon before.1 +
-      RegistrationNativeSecretWordOwnerCredit.cost selected (.inr (.finish index packet)) front := by
+      RegistrationNativeSecretWordOwnerCredit.cost selected (.inr (.finish index packet)) front ∧
+    (count .beacon result.2.1 ≤ count .beacon before.1 ∨
+      RegistrationNativeSecretWordLifecycleOwnerPhase.Done index result.1.1.2) := by
   cases found : front.beacons[index]? with
   | none =>
       simp only [RegistrationNativeSecretWordOwners.finish, StateT.run, found, simulateQ_pure,
         ] at supported
       cases supported
-      dsimp only
-      omega
+      exact ⟨by dsimp only; omega, .inl (by dsimp only; omega)⟩
   | some owner =>
       rw [owners_present setup wire route sign input inside selected pairs publicKey challenge outer front index packet before owner found,
         support_map] at supported
       obtain ⟨reached, actual, equal⟩ := supported
       have bounded := local_finish setup wire route sign input inside selected pairs publicKey challenge outer front index owner
         packet (front.environment, before) reached aligned found actual
-      have sameTrace := congrArg (fun result => result.2.1) equal
-      rw [← sameTrace]
-      exact bounded
+      obtain ⟨bound, changed⟩ := bounded
+      subst equal
+      refine ⟨bound, ?_⟩
+      rcases changed with same | terminal
+      · exact .inl same
+      · exact .inr ⟨{ owner with view := reached.1.2 }, List.getElem?_set_self (List.getElem?_eq_some_iff.mp found).1, terminal⟩
 
 end BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomOwnerCount
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomOwnerCount.free' depends on axioms: [propext,

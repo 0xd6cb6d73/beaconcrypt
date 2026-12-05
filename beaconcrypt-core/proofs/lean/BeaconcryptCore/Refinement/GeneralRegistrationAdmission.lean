@@ -432,14 +432,13 @@ theorem initial_registration_prepares_every_admitted_target {AD PT CT Context : 
     exact ⟨published, hfinish,
       hpublished.registration_prefix (withInterpreter cr execute) entry target published hzero hempty hpositive⟩
 
-/-- Every initial target above 51 rejects before either KDF or authenticated opening. -/
+/-- Every initial target above 51 rejects before either KDF or authenticated opening. The gap limit alone forces this rejection, so the cache need not be empty: since cache eviction, a full cache no longer causes rejection, and the empty-cache premise was dropped. -/
 theorem initial_registration_rejects_above_51 {Context : Type}
     (entry : ConcreteRatchetKernel) (target : Std.U64) (context : Context)
     (hzero : entry.refined.control.receive_sequence.val = 0)
-    (hempty : entry.refined.control.receive_cache.len.val = 0)
     (hlarge : 51 < target.val) :
     begin_receive entry target context = ok (ReceiveEffect.ReceiveRejected entry context) :=
-  begin_receive_capacity_rejected entry target context (by omega) (by omega)
+  begin_receive_gap_rejected entry target context (by omega)
 
 /-- Sequence zero rejects from every structurally valid empty initial cache. -/
 theorem initial_registration_rejects_zero {Context : Type}

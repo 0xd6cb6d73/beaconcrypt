@@ -202,7 +202,7 @@ noncomputable def runFrontend {Value : Type} (slot : Option (Slot n))
       (quiet _ _))
 
 /-- Mirror of `EntryCallbacksFinish.choiceTail` (`…EntryCallbacksFinish.lean:56`). -/
-noncomputable def choiceTail (owner : Owner mlSource) (oneTime : PqxdhJointGapDh.ScalarBytes)
+noncomputable def choiceTail (index : Nat) (owner : Owner mlSource) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) :
     StateT (Tail n mlSource KemSK P) (Env n) (Prepared mlSource) :=
   match reply with
@@ -212,7 +212,10 @@ noncomputable def choiceTail (owner : Owner mlSource) (oneTime : PqxdhJointGapDh
   | .div => Prepared.finished <$>
       runFrontend none (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected owner (.div : RustM (Option Pqxdh.Bytes)))
         (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _)
-  | .ok (.Err _) => Prepared.finished <$>
+  | .ok (.Err (.Rejected _)) => Prepared.finished <$>
+      runFrontend none (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored index owner (.ok none : RustM (Option Pqxdh.Bytes)))
+        (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner _)
+  | .ok (.Err (.Aborted _)) => Prepared.finished <$>
       runFrontend none (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected owner (.ok none : RustM (Option Pqxdh.Bytes)))
         (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _)
   | .ok (.Ok authenticated) => pure (.authenticated owner oneTime authenticated)
@@ -225,7 +228,7 @@ noncomputable def activeTail (setup : PqxdhServerAuthExperiment.Setup base KemSK
   let reply ← runFrontend none
     (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.prepare setup index pending aborted packet)
     (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.prefix_quiet setup index pending aborted packet)
-  choiceTail owner oneTime reply
+  choiceTail index owner oneTime reply
 
 /-- Mirror of `EntryCallbacksFinish.prepareTail` (`…EntryCallbacksFinish.lean:81`): owner lookup, InitSent phase check and the active prefix. -/
 noncomputable def prepareTail (setup : PqxdhServerAuthExperiment.Setup base KemSK)

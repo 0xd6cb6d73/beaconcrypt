@@ -52,44 +52,82 @@ theorem receiveOne_from_counters {Context Plaintext : Type}
   simp_scalar [control.RATCHET_MAX_GAP]
   simp only [ite_eq_right (by decide : ¬1#u64 ≤ 0#u64),
     show UScalar.cast .U64 0#u8 = 0#u64 from rfl,
-    show UScalar.cast .U8 1#u64 = 1#u8 from rfl,
-    show UScalar.cast .U8 0#u64 = 0#u8 from rfl,
     show (1#u64 - 0#u64 : RustM _) = ok 1#u64 from by rfl,
     show (1#u64 - 1#u64 : RustM _) = ok 0#u64 from by rfl,
+    lift, bind_tc_ok, ite_eq_right (by decide : ¬50#u64 < 0#u64)]
+  have cap64 : UScalar.cast UScalarTy.U64 (UScalar.cast UScalarTy.Usize 50#u64) = 50#u64 := by
+    apply UScalar.eq_of_val_eq; simp_scalar
+  simp only [control.capacity_eq_ok, cap64, bind_tc_ok,
     show (50#u64 - 0#u64 : RustM _) = ok 50#u64 from by rfl,
-    lift, bind_tc_ok, ite_eq_right (by decide : ¬50#u64 < 0#u64),
-    ite_eq_right (by decide : (1#u64) ≠ 0#u64)]
-  simp only [control.RatchetState.receive_cache_len, bind_tc_ok,
-    refined_receive_slots_are_empty, refined_receive_slots_are_empty_loop, loop.eq_def,
-    refined_receive_slots_are_empty_loop.body,
-    ite_eq_right (by decide : ¬0#u8 > 0#u8), ite_true,
-    RatchetChain.as_bytes, SymmetricRatchetKdfRequest.new, ReceiveKdf.resume,
-    ite_eq_right (by decide : (1#u8) ≠ 0#u8), control.advance_receive_target]
+    ite_eq_right (by decide : ¬50#u64 < 0#u64),
+    show UScalar.cast .U8 0#u64 = 0#u8 from rfl, show UScalar.cast .U8 1#u64 = 1#u8 from rfl]
+  have evictEmpty : control.evict_oldest_receive_keys
+      { send_sequence := 0#u64, receive_sequence := 0#u64,
+        receive_cache := { entries := Array.repeat 50#usize 0#u64, len := 0#u8 } } 0#u8 =
+      ok (.Some
+        { state :=
+            { send_sequence := 0#u64, receive_sequence := 0#u64,
+              receive_cache := { entries := Array.repeat 50#usize 0#u64, len := 0#u8 } },
+          sources := Array.repeat 50#usize 0#u8, kept := 0#u8 }) := by
+    simp only [control.evict_oldest_receive_keys, control.retain_newer_receive_keys,
+      control.retain_newer_receive_keys_loop, lift, control.capacity_eq_ok, bind_tc_ok,
+      ite_eq_right (by scalar_tac : ¬UScalar.cast UScalarTy.Usize 0#u8 > UScalar.cast UScalarTy.Usize 50#u64),
+      ite_eq_right (by decide : ¬0#u8 > 0#u8)]
+    rw [loop.eq_def]
+    simp only [control.retain_newer_receive_keys_loop.body, ite_eq_right (by decide : ¬0#u8 > 0#u8),
+      bind_tc_ok, show (0#u8 - 0#u8 : RustM _) = ok 0#u8 from rfl, ite_true]
+  have vacantEmpty : ∀ (send receive : RatchetChain)
+      (slots : Std.Array (core.option.Option (CachedReceiveKey RatchetMaterial)) 50#usize),
+      future_receive_destinations_are_vacant
+        { control :=
+            { send_sequence := 0#u64, receive_sequence := 0#u64,
+              receive_cache := { entries := Array.repeat 50#usize 0#u64, len := 0#u8 } },
+          send_chain := send, receive_chain := receive, receive_slots := slots } 0#u8 0#u8 = ok true := by
+    intro send receive slots
+    simp only [future_receive_destinations_are_vacant, control.RatchetState.receive_cache_len, lift,
+      control.capacity_eq_ok, bind_tc_ok,
+      show (UScalar.cast UScalarTy.Usize 0#u8 + UScalar.cast UScalarTy.Usize 0#u8 : RustM _) = ok 0#usize from
+        (control.uscalar_add_eq_ok _ _ (by scalar_tac)).elim
+          (fun z hz => hz.1.trans (congrArg ok (by have := hz.2; scalar_tac))),
+      ite_eq_right (by scalar_tac : ¬0#usize > UScalar.cast UScalarTy.Usize 50#u64),
+      ite_eq_left (by scalar_tac : 0#usize ≤ UScalar.cast UScalarTy.Usize 0#u8)]
+  simp only [ite_eq_right (by decide : (1#u64) ≠ 0#u64), show (1#u64 - 1#u64 : RustM _) = ok 0#u64 from by rfl,
+    bind_tc_ok, ite_eq_right (by decide : ¬50#u64 < 0#u64), evictEmpty,
+    show UScalar.cast .U8 0#u64 = 0#u8 from rfl, vacantEmpty, ite_true]
+  simp only [bind_tc_ok, RatchetChain.as_bytes, SymmetricRatchetKdfRequest.new, ReceiveKdf.resume,
+    ite_eq_right (by decide : (1#u8) ≠ 0#u8), ite_true, control.advance_receive_target]
   simp only [ite_eq_right (by decide : 0#u64 ≠ core.num.U64.MAX),
     show (0#u64 + 1#u64 : RustM _) = ok 1#u64 from rfl,
     bind_tc_ok, ite_true, decoded, pending_receive_is_valid,
     control.RatchetState.impl.receive_sequence, control.RatchetState.impl.send_sequence,
-    control.RatchetState.receive_cache_len]
-  simp only [ite_eq_right (by decide : ¬1#u64 ≤ 0#u64),
-    show UScalar.cast .U64 0#u8 = 0#u64 from rfl,
+    control.RatchetState.receive_cache_len, evictEmpty,
+    ite_eq_right (by decide : ¬1#u64 ≤ 0#u64), ite_eq_right (by decide : ¬0#u8 > 0#u8)]
+  have lookupNone : control.lookup_receive_key
+      { send_sequence := 0#u64, receive_sequence := 1#u64,
+        receive_cache := { entries := Array.repeat 50#usize 0#u64, len := 0#u8 } } 1#u64 =
+      ok core.option.Option.None :=
+    control.lookup_receive_key_of_not_mem _ 1#u64 (by simp [control.RatchetState.Wf, control.SequenceCache.Wf])
+      (by simp [control.cacheSeqs])
+  have prefixTrue : receive_control_prefix_matches
+      { send_sequence := 0#u64, receive_sequence := 0#u64,
+        receive_cache := { entries := Array.repeat 50#usize 0#u64, len := 0#u8 } }
+      { send_sequence := 0#u64, receive_sequence := 1#u64,
+        receive_cache := { entries := Array.repeat 50#usize 0#u64, len := 0#u8 } } 0#u8 0#u8 = ok true := by
+    simp only [receive_control_prefix_matches, receive_control_prefix_matches_loop]
+    rw [loop.eq_def]
+    simp only [receive_control_prefix_matches_loop.body, ite_eq_right (by decide : ¬0#u8 > 0#u8)]
+  simp only [show UScalar.cast .U64 0#u8 = 0#u64 from rfl,
     show UScalar.cast .Usize 0#u8 = 0#usize from by scalar_tac,
     show (1#u64 - 0#u64 : RustM _) = ok 1#u64 from rfl,
     show (0#u64 + 1#u64 : RustM _) = ok 1#u64 from rfl,
     show (0#usize + 0#usize : RustM _) = ok 0#usize from
       (control.uscalar_add_eq_ok 0#usize 0#usize (by scalar_tac)).elim
         (fun z hz => hz.1.trans (congrArg ok (by have := hz.2; scalar_tac))),
-    lift, bind_tc_ok, ite_true, control.lookup_receive_key_unfold,
-    control.lookup_receive_key_loop, loop.eq_def, control.lookup_receive_key_loop.body,
-    ite_eq_right (by decide : ¬0#u8 < 0#u8), core.option.Option.is_some,
+    lift, bind_tc_ok, ite_true, lookupNone, prefixTrue, core.option.Option.is_some,
     Bool.false_eq_true, ite_false,
     control.capacity_eq_ok,
     ite_eq_right (by decide : ¬0#usize > UScalar.cast .Usize 50#u64),
-    receive_control_prefix_matches, receive_control_prefix_matches_loop,
-    receive_control_prefix_matches_loop.body,
-    ite_eq_left (by scalar_tac : 0#usize < UScalar.cast .Usize 50#u64),
-    ite_eq_left (by decide : 50#u8 > 0#u8),
-    ite_eq_right (by scalar_tac : ¬0#usize ≥ UScalar.cast .Usize 50#u64),
-    ite_eq_left (by decide : 0#u8 ≥ 0#u8)]
+    ite_eq_left (by scalar_tac : 0#usize < UScalar.cast .Usize 50#u64)]
   rw [control.array_index_eq_ok _ _ (by scalar_tac)]
   simp only [Array.make, show (0#usize).val = 0 from by scalar_tac,
     List.getElem_cons_zero, bind_tc_ok, Bool.false_eq_true, ite_false,

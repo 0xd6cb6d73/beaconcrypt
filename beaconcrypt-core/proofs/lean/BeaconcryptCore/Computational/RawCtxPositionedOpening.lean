@@ -1,7 +1,7 @@
 import BeaconcryptCore.Computational.RawCtxReceiveConsumption
 
 /-!
-Every reached source opening, before its optional reply is known, uses the material at the original directional origin and decoded sequence minus one. The exact source zero, cached, replay, future and capacity branches give a finite KDF prefix ending in rejection or that selected opening. All skipped/current requests use the same fixed functional KDF response; no independent key table, byte injectivity, successful plaintext or decryption-correctness premise is introduced.
+Every reached source opening, before its optional reply is known, uses the material at the original directional origin and decoded sequence minus one. The exact source zero, cached, replay, future (including the eviction of the oldest cached keys) and gap branches give a finite KDF prefix ending in rejection or that selected opening. All skipped/current requests use the same fixed functional KDF response; no independent key table, byte injectivity, successful plaintext or decryption-correctness premise is introduced.
 
 Scoped handler congruence preserves the complete interpreted computation, actual optional reply, source finish and whole primitive state. Log erasure removes only private proof history. The existing owner adapter retains missing-material rejection and constructs the actual decrypted metadata, while raw lifting keeps the original bytes, decoder result, sender/shape checks and immutable associated data. The concrete source handler derives its KDF law from the existing functional implementation. Its position-based callback wrapper reconstructs the same material from the original chain and actual sequence before invoking that identical opening, so the final source equality needs no assumed opening equality or successful-result premise. Failed hashes/openings retain their exact cache effects.
 
@@ -74,9 +74,9 @@ theorem receive_prefix {AD PT CT Context : Type}
     by_cases past : target.val ≤ receive.n
     · exact rejected (refines.begin_receive_replay (withInterpreter cr execute)
         origin send receive entry target context past positive stored)
-    by_cases capacity : entry.refined.control.receive_cache.len.val + (target.val - receive.n - 1) ≤ 50
+    by_cases gap : target.val - receive.n - 1 ≤ 50
     · obtain ⟨pending, started, refined⟩ := refines.begin_receive_future
-        (withInterpreter cr execute) origin send receive entry context target (by omega) capacity
+        (withInterpreter cr execute) origin send receive entry context target (by omega) gap
       obtain ⟨opened, trace, ready⟩ := future_positioned_prefix cr execute origin send receive entry context target
         (target.val - receive.n) 0 pending (by simpa only [Nat.sub_zero] using refined.remaining) refined
       have began : RawCtxOwnerOracle.begin entry target context = .ReceiveKdfRequested pending :=
@@ -85,8 +85,8 @@ theorem receive_prefix {AD PT CT Context : Type}
       simpa only [refines.receiveControl.chain, Ratchet.msgKeyAt_chainAt,
         show receive.n + (target.val - receive.n - 1) = target.val - 1 by omega] using
         ready.material_exact (withInterpreter cr execute) origin send receive entry context target opened
-    · exact rejected (refines.begin_receive_capacity_rejected (withInterpreter cr execute)
-        origin send receive entry target context (by omega) (by omega))
+    · exact rejected (refines.begin_receive_gap_rejected (withInterpreter cr execute)
+        origin send receive entry target context (by omega))
 
 /-- Opening implementations need agree only on the actual selected material, target and context; complete states and failure effects remain. -/
 theorem receive_positioned_congr {AD PT CT Context Plaintext PrimitiveState ι : Type} {base : OracleSpec ι}

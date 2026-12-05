@@ -241,7 +241,8 @@ private noncomputable def finished (setup : Setup base KemSK) (source : Registra
       match authenticated with
       | .fail error => abort owner *> pure (.fail error)
       | .div => abort owner *> pure .div
-      | .ok (.Err _) => abort owner *> pure (.ok none)
+      | .ok (.Err (.Rejected _)) => updatePhase index (.initSent pending oneTime) *> pure (.ok none)
+      | .ok (.Err (.Aborted _)) => abort owner *> pure (.ok none)
       | .ok (.Ok accepted) => do
           let agreed ← simulateQ (agreement setup owner oneTime) (RegistrationAgreementExecutor.beacon accepted)
           match agreed with
@@ -266,7 +267,7 @@ private noncomputable def finished (setup : Setup base KemSK) (source : Registra
 private theorem finished_keeps (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Source)
     (wire : RegistrationNativeWire.Wire) (index : Nat) (owner : Owner source)
     (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes)
-    (packet : Option registration.ResponsePacket) :
+    (packet : Option registration.ResponsePacket) (valid : PhaseCoherent (.initSent pending oneTime)) :
     Keeps (finished (n := n) (Auxiliary := Auxiliary) setup source wire index owner pending oneTime packet) := by
   unfold finished
   cases pending.aborted_state with
@@ -280,7 +281,11 @@ private theorem finished_keeps (setup : Setup base KemSK) (source : Registration
       cases authenticated with
       | fail error | div => exact abort_pure_keeps owner _
       | ok answer => cases answer with
-        | Err previous => exact abort_pure_keeps owner _
+        | Err previous => cases previous with
+          | Rejected _ =>
+              rw [seqRight_eq_bind]
+              exact bind_keeps _ _ (phase_keeps index (.initSent pending oneTime) valid) (fun _ => pure_keeps _)
+          | Aborted _ => exact abort_pure_keeps owner _
         | Ok accepted =>
             apply bind_keeps _ _ (simulate_keeps _ (agreement_keeps setup owner oneTime) _)
             intro agreed
@@ -320,7 +325,8 @@ theorem finish_keeps (setup : Setup base KemSK) (wire : RegistrationNativeWire.W
       cases phase : owner.phase <;> simp only [phase] at supported
       all_goals first
         | (simp only [StateT.run_pure, support_pure, Set.mem_singleton_iff] at supported; cases supported; exact prior)
-        | exact (finished_keeps setup source wire index owner _ _ packet) owners env result prior supported
+        | exact (finished_keeps setup source wire index owner _ _ packet
+            (by simpa only [phase, PhaseCoherent] using prior owner (List.mem_of_getElem? found))) owners env result prior supported
 
 /-- Lookup of any retained InitSent owner recovers actual pending control/server-pin coherence. -/
 theorem pending (owners : State source) (valid : Holds owners) (index : Nat) (owner : Owner source)

@@ -48,11 +48,11 @@ private noncomputable def direct (sharedTag : RootOutput) (hmac : HmacSha512)
     (pending : registration.BeaconPending) (packet : registration.ResponsePacket)
     (owner : RegistrationNativeBeaconFrontend.Owner control) (oneTime : PqxdhJointGapDh.ScalarBytes) :
     RegistrationNativeBeaconFrontend.M n Unit control RegistrationServerRoleBackend.State
-      (RustM (Option registration.CompletedBeacon)) := do
+      (RustM RegistrationNativeFinishFactor.Ending) := do
   let authenticated ← simulateQ (RegistrationNativeBeaconFrontend.authentication (taggedSetup sharedTag hmac) control)
     (RegistrationResponseExecutor.begin pending (.Some packet))
   match authenticated with
-  | .ok (.Ok accepted) =>
+  | .ok (.Ok accepted) => RegistrationNativeFinishFactor.Ending.ofResult <$> (do
     let agreed ← simulateQ (RegistrationNativeBeaconFrontend.agreement (taggedSetup sharedTag hmac) owner oneTime)
       (RegistrationAgreementExecutor.beacon accepted)
     match agreed with
@@ -61,10 +61,18 @@ private noncomputable def direct (sharedTag : RootOutput) (hmac : HmacSha512)
         (RegistrationBeaconRecordExecutor.begin capability)
     | .fail error => pure (.fail error)
     | .div => pure .div
-    | .ok _ => pure (.ok none)
+    | .ok _ => pure (.ok none))
   | .fail error => pure (.fail error)
   | .div => pure .div
-  | .ok (.Err _) => pure (.ok none)
+  | .ok (.Err (.Rejected _)) => pure (.ok .rejected)
+  | .ok (.Err (.Aborted _)) => pure (.ok (.finished none))
+
+private theorem lift_map {A B : Type} (change : A → B)
+    (work : RegistrationNativeBeaconPhaseCommutation.Lower n Unit RegistrationServerRoleBackend.State A) :
+    RegistrationNativeBeaconPhaseCommutation.lift (source := control) (change <$> work) =
+      change <$> RegistrationNativeBeaconPhaseCommutation.lift (source := control) work := by
+  rw [map_eq_bind_pure_comp, map_eq_bind_pure_comp, RegistrationNativeBeaconPhaseCommutation.lift_bind]
+  congr 1
 
 private theorem body_direct (sharedTag : RootOutput) (hmac : HmacSha512)
     (pending : registration.BeaconPending) (packet : registration.ResponsePacket)
@@ -86,9 +94,13 @@ private theorem body_direct (sharedTag : RootOutput) (hmac : HmacSha512)
   cases authenticated with
   | fail error | div => simp only [RegistrationNativeFinishFactor.afterAuthentication, RegistrationNativeBeaconPhaseCommutation.lift_pure]
   | ok result => cases result with
-    | Err aborted => simp only [RegistrationNativeFinishFactor.afterAuthentication, RegistrationNativeBeaconPhaseCommutation.lift_pure]
+    | Err failure =>
+      cases failure <;> simp only [RegistrationNativeFinishFactor.afterAuthentication, RegistrationNativeBeaconPhaseCommutation.lift_pure]
     | Ok accepted =>
-      simp only [RegistrationNativeFinishFactor.afterAuthentication, RegistrationNativeFinishFactor.accepted,
+      simp only [RegistrationNativeFinishFactor.afterAuthentication]
+      rw [lift_map]
+      congr 1
+      simp only [RegistrationNativeFinishFactor.accepted,
         RegistrationNativeBeaconPhaseCommutation.lift_bind, ← RegistrationNativeBeaconPhaseCommutation.simulate_lift, ← agreement]
       congr 1
       funext agreed
@@ -140,7 +152,7 @@ private theorem direct_phases (sharedTag : RootOutput) (hmac : HmacSha512) (crea
     (pending : registration.BeaconPending) (packet : registration.ResponsePacket)
     (owner : RegistrationNativeBeaconFrontend.Owner control) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (before after : Local) (completed : registration.CompletedBeacon)
-    (supported : (.ok (some completed), after) ∈ support ((RegistrationNativeMldsaShared.lower (taggedSetup sharedTag hmac) checks
+    (supported : (.ok (.finished (some completed)), after) ∈ support ((RegistrationNativeMldsaShared.lower (taggedSetup sharedTag hmac) checks
       (taggedRepresentation sharedTag hmac) created (direct sharedTag hmac pending packet owner oneTime)).run before)) :
     ∃ (digest : CtxRomAuth.CtxDigest) (authAt : Local) (capability : agreement.BeaconAgreement) (agreeAt recordAfter : Local)
       (reply : RustM RegistrationBeaconRecordExecutor.Result),
@@ -164,6 +176,18 @@ private theorem direct_phases (sharedTag : RootOutput) (hmac : HmacSha512) (crea
   obtain ⟨digest, authEq⟩ := authentication_shape sharedTag hmac created pending packet before authAt authReply authCalled
   subst authEq
   dsimp only at following
+  rw [lower_map, StateT.run_map, support_map] at following
+  obtain ⟨⟨inner, innerAt⟩, innerCalled, innerSame⟩ := following
+  have innerReply : RegistrationNativeFinishFactor.Ending.ofResult inner = .ok (.finished (some completed)) :=
+    congrArg Prod.fst innerSame
+  have innerState : innerAt = after := congrArg Prod.snd innerSame
+  have innerEq : inner = .ok (some completed) := by
+    revert innerReply
+    cases inner with
+    | fail error | div => intro impossible; cases impossible
+    | ok value => intro same; cases same; rfl
+  rw [innerEq, innerState] at innerCalled
+  have following := innerCalled
   rw [RegistrationNativeResponseAuthentication.lower_bind] at following
   simp only [StateT.run_bind, mem_support_bind_iff] at following
   obtain ⟨⟨agreeReply, agreeAt⟩, agreeCalled, remaining⟩ := following
@@ -225,13 +249,15 @@ theorem finish_residual (sharedTag : RootOutput) (hmac : HmacSha512) (bounds : P
     reached.1.2 ext.receipt.found ext.receipt.phase ext.receipt.ready, support_map] at nativeSupported
   obtain ⟨bodyResult, bodyCalled, postEq⟩ := nativeSupported
   have replyEq : RegistrationNativeFinishTerminalTree.bytes bodyResult.1.1 = after.1.1 := congrArg Prod.fst postEq
-  obtain ⟨completed, returned⟩ : ∃ completed, bodyResult.1.1 = .ok (some completed) := by
+  obtain ⟨completed, returned⟩ : ∃ completed, bodyResult.1.1 = .ok (.finished (some completed)) := by
     rw [appReply] at replyEq
     revert replyEq
     cases bodyResult.1.1 with
     | ok value => cases value with
-      | none => simp [RegistrationNativeFinishTerminalTree.bytes]
-      | some completed => exact fun _ => ⟨completed, rfl⟩
+      | rejected => simp [RegistrationNativeFinishTerminalTree.bytes]
+      | finished value => cases value with
+        | none => simp [RegistrationNativeFinishTerminalTree.bytes]
+        | some completed => exact fun _ => ⟨completed, rfl⟩
     | fail error => simp [RegistrationNativeFinishTerminalTree.bytes]
     | div => simp [RegistrationNativeFinishTerminalTree.bytes]
   let initial : Local := (reached.1.2.beacons, (RegistrationWorldAgreementCompiler.erase reached.1.2.server.world, reached.1.2))
@@ -241,7 +267,7 @@ theorem finish_residual (sharedTag : RootOutput) (hmac : HmacSha512) (bounds : P
           ext.receipt.owner ext.receipt.oneTime)).run initial) := by
     rw [← body_direct]
     change (bodyResult.1.1, (reached.1.2.beacons, (bodyResult.1.2, bodyResult.2))) ∈ support
-      ((fun inner : ((RustM (Option registration.CompletedBeacon) × Owners) × Env) × Native =>
+      ((fun inner : ((RustM RegistrationNativeFinishFactor.Ending × Owners) × Env) × Native =>
         (inner.1.1.1, (inner.1.1.2, (inner.1.2, inner.2)))) <$>
         (simulateQ (RegistrationNativeExperiment.trusted (taggedSetup sharedTag hmac) checks
           (taggedRepresentation sharedTag hmac) created control)
@@ -298,7 +324,7 @@ theorem finish_residual (sharedTag : RootOutput) (hmac : HmacSha512) (bounds : P
     rw [bodyOwners]
     exact ext.receipt.ready
   have frame := RegistrationNativePlatformSdkServerFrame.finish_after 0 ext.receipt.owner
-    (RegistrationResponse.abortedState ext.receipt.pending) (.ok (some completed)) reached.1.2.beacons bodyResult.1.2 bodyResult.2
+    (RegistrationResponse.abortedState ext.receipt.pending) (.ok (.finished (some completed))) reached.1.2.beacons bodyResult.1.2 bodyResult.2
   have bodyFrame := RegistrationNativePlatformSdkServerFrame.finish_tree (taggedSetup sharedTag hmac) checks
     (taggedRepresentation sharedTag hmac) created wire ext.receipt.pending (some (RegistrationNativeWire.responsePacket ext.receipt.response))
     ext.receipt.owner ext.receipt.oneTime reached.1.2 bodyResult bodyCalled

@@ -61,19 +61,22 @@ theorem finish (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Sour
       intro reached
       cases accepted : reached.1.1 with
       | fail error | div =>
-          simp only [RegistrationNativeSecretWordBeaconRoot.restore, seqRight_eq_bind, StateT.run_bind,
+          simp only [RegistrationBeaconReferenceCompiler.Preparation.mapResult, seqRight_eq_bind, StateT.run_bind,
             StateT.run_pure, simulateQ_bind, simulateQ_pure]
           rw [abort setup inside candidate seed scalar owner reached.1.2 reached.2]
       | ok ready =>
           cases ready with
-          | none =>
-              simp only [RegistrationNativeSecretWordBeaconRoot.restore, Option.map_none, seqRight_eq_bind,
-                StateT.run_bind, StateT.run_pure, simulateQ_bind, simulateQ_pure]
-              rw [abort setup inside candidate seed scalar owner reached.1.2 reached.2]
-          | some ready =>
-              simp only [RegistrationNativeSecretWordBeaconRoot.restore, Option.map_some]
-              exact RegistrationNativeSecretWordCheckedBeaconMaterial.complete setup.source inside candidate
-                setup.joint setup.dh seed scalar setup.source owner reached.1.2 ready reached.2
+          | rejected =>
+              simp only [RegistrationBeaconReferenceCompiler.Preparation.mapResult, StateT.run_pure, simulateQ_pure]
+          | finished ready => cases ready with
+            | none =>
+                simp only [RegistrationBeaconReferenceCompiler.Preparation.mapResult, Option.map_none, seqRight_eq_bind,
+                  StateT.run_bind, StateT.run_pure, simulateQ_bind, simulateQ_pure]
+                rw [abort setup inside candidate seed scalar owner reached.1.2 reached.2]
+            | some ready =>
+                simp only [RegistrationBeaconReferenceCompiler.Preparation.mapResult, Option.map_some]
+                exact RegistrationNativeSecretWordCheckedBeaconMaterial.complete setup.source inside candidate
+                  setup.joint setup.dh seed scalar setup.source owner reached.1.2 ready reached.2
 end BeaconcryptCore.Computational.RegistrationNativeSecretWordCheckedBeaconFinish
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordCheckedBeaconFinish.abort' depends on axioms: [propext,
  Classical.choice,

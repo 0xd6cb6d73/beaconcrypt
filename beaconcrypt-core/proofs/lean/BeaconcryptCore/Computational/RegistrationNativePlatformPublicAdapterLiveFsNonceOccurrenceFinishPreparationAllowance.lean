@@ -108,32 +108,41 @@ theorem finish_prepare_authentication_physical_frame (setup : PqxdhServerAuthExp
   simp only [Component.BeaconFinish.prepareAuthentication, StateT.run_bind, phaseRun, pure_bind] at supported
   exact finish_authentication_program_physical_frame setup _ _ _ _ result supported
 
-private theorem finish_prepare_choice_allowance (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
+private theorem finish_prepare_choice_allowance {index : Nat} (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
     (before : List (Option CellService.Handle) × State n source P KemSK)
     (result : ((Prepared source × RegistrationNativeBeaconFrontend.State source) × Env) ×
       (List (Option CellService.Handle) × State n source P KemSK))
-    (supported : result ∈ support (Component.BeaconFinish.prepareChoice owner scalar reply owners environment before)) :
+    (supported : result ∈ support (Component.BeaconFinish.prepareChoice index owner scalar reply owners environment before)) :
     recordAllowance direction ordinal result.2.2.1.1.server.world.world ≤
       recordAllowance direction ordinal before.2.1.1.server.world.world := by
   cases reply with
   | fail error =>
-    change result ∈ support ((((Component.BeaconFinish.prepareChoice owner scalar (.fail error)).run owners).run environment).run before) at supported
+    change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar (.fail error)).run owners).run environment).run before) at supported
     simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
     obtain ⟨actual, entered, rfl⟩ := supported
     exact finish_rejected_allowance direction ordinal owner _ owners environment before actual entered
   | div =>
-    change result ∈ support ((((Component.BeaconFinish.prepareChoice owner scalar .div).run owners).run environment).run before) at supported
+    change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar .div).run owners).run environment).run before) at supported
     simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
     obtain ⟨actual, entered, rfl⟩ := supported
     exact finish_rejected_allowance direction ordinal owner _ owners environment before actual entered
   | ok outcome => cases outcome with
-    | Err previous =>
-      change result ∈ support ((((Component.BeaconFinish.prepareChoice owner scalar (.ok (.Err previous))).run owners).run environment).run before) at supported
-      simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
-      obtain ⟨actual, entered, rfl⟩ := supported
-      exact finish_rejected_allowance direction ordinal owner _ owners environment before actual entered
+    | Err failure =>
+      cases failure with
+      | Rejected rejected =>
+        change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar (.ok (.Err (.Rejected rejected)))).run owners).run environment).run before) at supported
+        simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
+        obtain ⟨actual, entered, rfl⟩ := supported
+        rw [Component.BeaconFinish.restored_base_run, support_pure, Set.mem_singleton_iff] at entered
+        subst actual
+        exact Nat.le_refl _
+      | Aborted abortedFailure =>
+        change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar (.ok (.Err (.Aborted abortedFailure)))).run owners).run environment).run before) at supported
+        simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
+        obtain ⟨actual, entered, rfl⟩ := supported
+        exact finish_rejected_allowance direction ordinal owner _ owners environment before actual entered
     | Ok authenticated => exact finish_prepare_pure_allowance direction ordinal _ owners environment before result supported
 
 /-- The actual authentication-result continuation cannot increase physical sender allowance, including rejection. -/

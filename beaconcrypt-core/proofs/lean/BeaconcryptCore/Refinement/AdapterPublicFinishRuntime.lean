@@ -57,7 +57,7 @@ theorem active (setup : PqxdhServerAuthExperiment.Setup base KemSK) (checks : Pq
     ((RegistrationNativePlatformExperiment.liftNative (coins (Platform := Platform)) (RegistrationNativeExperiment.beacon setup checks representation created
       ((beaconcrypt_public_request.beacon.Beacon.Insts.BeaconcryptBeaconProviderBeacon.finish_registration
       (m := AdapterPublicWrapperRustT.RustT (M n KemSK source RegistrationServerRoleBackend.State)) self input).run))).run before =
-        (fun result => (AdapterPublicFinishNormalized.output {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} result.1.1, result.2)) <$>
+        (fun result => (AdapterPublicFinishNormalized.outputEnding {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} self pending result.1.1, result.2)) <$>
           simulateQ (coins (Platform := Platform)) (RegistrationNativeFinishLifetime.tree setup checks representation created (RegistrationNativePlatformOrdinaryExperiment.canonicalWire RegistrationNativeConcreteCodec.wire) pending (AdapterPublicFinishLifetime.packet input) owner scalar before)) ∧
     ((simulateQ (RegistrationNativePlatformOrdinaryExperiment.handler setup checks RegistrationNativeConcreteCodec.wire route representation created source credential
       sealView failure allocation reserveRegistration reservePeer reserveFrame erased helper runtimeWriter)

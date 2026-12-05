@@ -161,8 +161,11 @@ theorem authentication (wire : RegistrationNativeWire.Wire) (note : Registration
   cases reply with
   | fail error | div => rfl
   | ok result => cases result with
-    | Err control => rfl
-    | Ok authenticated => exact accepted setup wire note owner oneTime authenticated before
+    | Err control => cases control <;> rfl
+    | Ok authenticated =>
+        simp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication,
+          RegistrationNativePlatformPublicAdapterFinishLoggedFactor.afterAuthentication, StateT.run_map, simulateQ_map]
+        rw [accepted setup wire note owner oneTime authenticated before]
 
 /-- The complete root-aware observed raw Finish body has the literal existing source Stage tree, including every authentication/root/record outcome and all environment journals. -/
 theorem body (wire : RegistrationNativeWire.Wire) (note : RegistrationNativePlatformPublicAdapterSourceTrace.Stage → Log)

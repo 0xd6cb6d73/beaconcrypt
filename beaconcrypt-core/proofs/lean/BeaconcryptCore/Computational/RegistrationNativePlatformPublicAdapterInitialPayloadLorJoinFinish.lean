@@ -320,23 +320,25 @@ private theorem source_frame (mldsa : RegistrationNativeMldsa.Source) (packet : 
           (RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrameMaterial.abort_frame _ owner)
           (fun _ => RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrame.pure_frame _)
       | ok result => cases result with
-        | none =>
-          exact RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrame.bind_frame _ _
-            (RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrameMaterial.abort_frame _ owner)
-            (fun _ => RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrame.pure_frame _)
-        | some ready =>
-          simp only [RegistrationNativePlatformBeaconContinuation.afterPrepared]
-          unfold RegistrationNativePlatformBeaconMaterialFrontend.complete
-          apply RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrame.bind_frame _ _
-            (RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrame.external_frame _)
-          intro found
-          cases found with
+        | rejected => exact RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrame.pure_frame _
+        | finished result => cases result with
           | none =>
             exact RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrame.bind_frame _ _
               (RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrameMaterial.abort_frame _ owner)
               (fun _ => RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrame.pure_frame _)
-          | some choice =>
-            exact RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrameMaterial.chosen_frame _ _ _ owner ready choice
+          | some ready =>
+            simp only [RegistrationBeaconReferenceCompiler.Preparation.after, RegistrationNativePlatformBeaconContinuation.afterPrepared]
+            unfold RegistrationNativePlatformBeaconMaterialFrontend.complete
+            apply RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrame.bind_frame _ _
+              (RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrame.external_frame _)
+            intro found
+            cases found with
+            | none =>
+              exact RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrame.bind_frame _ _
+                (RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrameMaterial.abort_frame _ owner)
+                (fun _ => RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrame.pure_frame _)
+            | some choice =>
+              exact RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrameMaterial.chosen_frame _ _ _ owner ready choice
 
 /-- The tracked Finish run, observed through `localView`, is invariant under erasing the fine record-request journal of its start environment. -/
 private theorem erase_start (ordinaryScalar : Option PqxdhJointGapDh.ScalarBytes) (mldsa : RegistrationNativeMldsa.Source)
@@ -386,7 +388,17 @@ private theorem finish_source (key : CtxRomAuth.CtxKey) (ordinaryScalar : Option
       rw [prefix_source setup wire route seed scalar candidate provider bwire sign key ordinaryScalar mldsa packet current env before]
       apply bind_congr
       rintro ⟨⟨⟨answer, nextOwner⟩, nextEnv⟩, reached⟩
-      exact after_source setup wire route seed scalar candidate provider bwire sign ordinaryScalar current nextOwner answer nextEnv reached
+      cases answer with
+      | fail error =>
+        exact after_source setup wire route seed scalar candidate provider bwire sign ordinaryScalar current nextOwner (.fail error) nextEnv reached
+      | div =>
+        exact after_source setup wire route seed scalar candidate provider bwire sign ordinaryScalar current nextOwner .div nextEnv reached
+      | ok outcome => cases outcome with
+        | rejected =>
+          simp only [RegistrationBeaconReferenceCompiler.Preparation.after, StateT.run_pure, simulateQ_pure, map_pure, Prod.map_apply]
+          rfl
+        | finished ready =>
+          exact after_source setup wire route seed scalar candidate provider bwire sign ordinaryScalar current nextOwner (.ok ready) nextEnv reached
 
 end Core
 

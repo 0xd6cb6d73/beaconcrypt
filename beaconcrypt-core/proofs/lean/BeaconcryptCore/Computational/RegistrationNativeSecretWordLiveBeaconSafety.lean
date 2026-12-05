@@ -144,14 +144,16 @@ theorem finish (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
           | fail error => exact abort_safe setup wire route sign input inside provider ownScalar owner current currentEnv (RustM.fail error : RustM (Option Pqxdh.Bytes)) context validAfter
           | div => exact abort_safe setup wire route sign input inside provider ownScalar owner current currentEnv (RustM.div : RustM (Option Pqxdh.Bytes)) context validAfter
           | ok reply => cases reply with
-            | none => exact abort_safe setup wire route sign input inside provider ownScalar owner current currentEnv (RustM.ok (none : Option Pqxdh.Bytes)) context validAfter
-            | some ready =>
-                have receipt := RegistrationNativeSecretWordLiveBeaconPreparation.finish setup wire route sign input inside provider
-                  ownScalar source packet owner current ready env currentEnv before context supported
-                have completed := RegistrationNativeSecretWordLiveBeaconCaps.complete setup wire route sign input inside provider
-                  ownScalar owner current ready currentEnv context validAfter receipt
-                cases ownScalar <;>
-                  simpa only [close, routing, QueryImpl.simulateQ_compose] using completed
+            | rejected => exact pure_safe setup wire route sign input inside provider _ context validAfter
+            | finished reply => cases reply with
+              | none => exact abort_safe setup wire route sign input inside provider ownScalar owner current currentEnv (RustM.ok (none : Option Pqxdh.Bytes)) context validAfter
+              | some ready =>
+                  have receipt := RegistrationNativeSecretWordLiveBeaconPreparation.finish setup wire route sign input inside provider
+                    ownScalar source packet owner current ready env currentEnv before context supported
+                  have completed := RegistrationNativeSecretWordLiveBeaconCaps.complete setup wire route sign input inside provider
+                    ownScalar owner current ready currentEnv context validAfter receipt
+                  cases ownScalar <;>
+                    simpa only [close, routing, QueryImpl.simulateQ_compose] using completed
 
 private theorem map_safe (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (route : RawCtxServerRouting.SenderDecoder)

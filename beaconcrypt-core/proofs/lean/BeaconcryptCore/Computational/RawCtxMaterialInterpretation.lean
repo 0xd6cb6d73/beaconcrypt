@@ -1,4 +1,5 @@
 import BeaconcryptCore.Computational.RawCtxMaterialPositions
+import BeaconcryptCore.Computational.RawCtxLoopMap
 
 /-!
 # Noninjective source material interpretation
@@ -11,6 +12,7 @@ open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core ratchet ratchet.refined ratchet.control
 set_option autoImplicit false
 namespace BeaconcryptCore.Computational.RawCtxMaterialInterpretation
+open RawCtxLoopMap
 
 /-- Interpret private material payloads without changing slot presence or source sequence tags. -/
 def mapCached {Material Value : Type} (interpret : Material → Value) (cached : CachedReceiveKey Material) :
@@ -273,14 +275,120 @@ theorem publish_future_slots_map {SendChain ReceiveChain Material Value : Type}
     simp_all only [mapRefined]
   rw [stateEquality, remainingEquality]
 
+/-- One step of the compaction loop moves or skips whole entries, so it commutes with an arbitrary payload interpretation of the live and compacted slot arrays. -/
+private theorem compact_body_map {SendChain ReceiveChain Material Value : Type}
+    (interpret : Material → Value) (sources : Std.Array Std.U8 50#usize)
+    (state : RefinedRatchet SendChain ReceiveChain Material)
+    (compacted : Std.Array (core.option.Option (CachedReceiveKey Material)) 50#usize)
+    (slot left : Std.U8) :
+    compact_receive_slots_loop.body sources (mapRefined interpret state)
+        (mapArray (mapOption (mapCached interpret)) compacted) slot left =
+      mapFlow (fun y : RefinedRatchet SendChain ReceiveChain Material ×
+          Std.Array (core.option.Option (CachedReceiveKey Material)) 50#usize × Std.U8 × Std.U8 =>
+          (mapRefined interpret y.1, mapArray (mapOption (mapCached interpret)) y.2.1, y.2.2.1, y.2.2.2))
+        (fun v : RefinedRatchet SendChain ReceiveChain Material ×
+          Std.Array (core.option.Option (CachedReceiveKey Material)) 50#usize =>
+          (mapRefined interpret v.1, mapArray (mapOption (mapCached interpret)) v.2)) <$>
+        compact_receive_slots_loop.body sources state compacted slot left := by
+  by_cases active : left > 0#u8
+  · simp only [compact_receive_slots_loop.body, active, ite_true, lift, capacity_eq_ok, bind_tc_ok]
+    rw [map_bind]
+    by_cases inside : UScalar.cast UScalarTy.Usize slot < UScalar.cast UScalarTy.Usize 50#u64
+    · simp only [inside, ite_true]
+      cases hi : Array.index_usize sources (UScalar.cast UScalarTy.Usize slot) with
+      | ok i1 =>
+        simp only [bind_tc_ok]
+        by_cases sin : UScalar.cast UScalarTy.Usize i1 < UScalar.cast UScalarTy.Usize 50#u64
+        · simp only [sin, ite_true, Array.index_mut_usize, mapRefined, mapArray_index, bind_map_left,
+            bind_assoc, option_take, bind_tc_ok]
+          cases hs : Array.index_usize state.receive_slots (UScalar.cast UScalarTy.Usize i1) with
+          | ok o =>
+            simp only [bind_tc_ok]
+            cases hm : massert (UScalar.cast UScalarTy.Usize slot < 50#usize) with
+            | ok u =>
+              simp only [bind_tc_ok]
+              cases hx : Array.index_usize compacted (UScalar.cast UScalarTy.Usize slot) with
+              | ok x =>
+                simp only [bind_tc_ok, uncurry_apply_pair]
+                rw [← mapArray_set, mapArray_update]
+                cases hu : Std.Array.update (compacted.set (UScalar.cast UScalarTy.Usize slot) x)
+                    (UScalar.cast UScalarTy.Usize slot) o with
+                | ok a =>
+                  simp only [rust_map_ok, bind_tc_ok]
+                  have cleared := mapArray_set (mapOption (mapCached interpret)) state.receive_slots
+                    (UScalar.cast UScalarTy.Usize i1) core.option.Option.None
+                  simp only [mapOption] at cleared
+                  rw [← cleared]
+                  cases slot + 1#u8 <;> cases left - 1#u8 <;> rfl
+                | fail e => rfl
+                | div => rfl
+              | fail e => rfl
+              | div => rfl
+            | fail e => rfl
+            | div => rfl
+          | fail e => rfl
+          | div => rfl
+        · simp only [sin, ite_false, bind_tc_ok]
+          cases slot + 1#u8 <;> cases left - 1#u8 <;> rfl
+      | fail e => rfl
+      | div => rfl
+    · simp only [inside, ite_false, bind_tc_ok]
+      cases slot + 1#u8 <;> cases left - 1#u8 <;> rfl
+  · simp only [compact_receive_slots_loop.body, active, ite_false]
+    rfl
+
+/-- The whole compaction loop commutes with an arbitrary payload interpretation, for every source map and window, including malformed ones. -/
+private theorem compact_loop_map {SendChain ReceiveChain Material Value : Type}
+    (interpret : Material → Value) (sources : Std.Array Std.U8 50#usize)
+    (state : RefinedRatchet SendChain ReceiveChain Material)
+    (compacted : Std.Array (core.option.Option (CachedReceiveKey Material)) 50#usize)
+    (slot left : Std.U8) :
+    compact_receive_slots_loop (mapRefined interpret state) sources
+        (mapArray (mapOption (mapCached interpret)) compacted) slot left =
+      (fun v => (mapRefined interpret v.1, mapArray (mapOption (mapCached interpret)) v.2)) <$>
+        compact_receive_slots_loop state sources compacted slot left := by
+  rw [compact_receive_slots_loop, compact_receive_slots_loop]
+  refine loop_map _ _ (fun x => (mapRefined interpret x.1,
+      mapArray (mapOption (mapCached interpret)) x.2.1, x.2.2.1, x.2.2.2))
+    (fun v : RefinedRatchet SendChain ReceiveChain Material ×
+        Std.Array (core.option.Option (CachedReceiveKey Material)) 50#usize =>
+      (mapRefined interpret v.1, mapArray (mapOption (mapCached interpret)) v.2))
+    (fun x => x.2.2.2.val) ?_ ?_ (state, compacted, slot, left)
+  · intro x
+    obtain ⟨s, c, sl, le⟩ := x
+    exact compact_body_map interpret sources s c sl le
+  · intro x y h
+    obtain ⟨s, c, sl, le⟩ := x
+    exact compact_body_decrease sources s c sl le y h
+
+/-- Slot compaction moves whole entries, so it commutes with an arbitrary payload interpretation. -/
+private theorem compact_map {SendChain ReceiveChain Material Value : Type}
+    (interpret : Material → Value) (state : RefinedRatchet SendChain ReceiveChain Material)
+    (sources : Std.Array Std.U8 50#usize) (kept : Std.U8) :
+    compact_receive_slots (mapRefined interpret state) sources kept =
+      mapRefined interpret <$> compact_receive_slots state sources kept := by
+  have empty : empty_material_slots Value =
+      mapArray (mapOption (mapCached interpret)) <$> empty_material_slots Material := rfl
+  rw [compact_receive_slots, compact_receive_slots, empty, bind_map_left, map_bind]
+  congr 1
+  funext compacted
+  rw [compact_loop_map, bind_map_left, map_bind]
+  congr 1
+
+/-- Interpretation keeps the source control. -/
+private theorem mapRefined_control {SendChain ReceiveChain Material Value : Type}
+    (interpret : Material → Value) (state : RefinedRatchet SendChain ReceiveChain Material) :
+    (mapRefined interpret state).control = state.control := rfl
+
 /-- Pending interpretation retains all source control, chains, tags, and window coordinates. -/
 def mapPending {ReceiveChain Material Value : Type} (interpret : Material → Value)
     (pending : PendingReceive ReceiveChain Material) : PendingReceive ReceiveChain Value :=
   ⟨pending.committed_control, pending.final_receive_chain,
     mapArray (mapOption (mapCached interpret)) pending.staged_slots,
-    pending.target_sequence, interpret pending.target_material, pending.first_slot, pending.skipped⟩
+    pending.target_sequence, interpret pending.target_material, pending.first_slot, pending.skipped,
+    pending.evicted⟩
 
-/-- Full future publication commutes whenever the actual source window is admitted. -/
+/-- Full future publication commutes whenever the actual source window is admitted, with or without the eviction of the oldest cached keys: eviction reads only the source control, and compaction moves whole entries. -/
 theorem publish_future_map_bounded {SendChain ReceiveChain Material Value : Type}
     (interpret : Material → Value) (state : RefinedRatchet SendChain ReceiveChain Material)
     (pending : PendingReceive ReceiveChain Material)
@@ -290,16 +398,34 @@ theorem publish_future_map_bounded {SendChain ReceiveChain Material Value : Type
   obtain ⟨available, subtraction, availableValue⟩ :=
     uscalar_sub_eq_ok (UScalar.cast UScalarTy.Usize 50#u64)
       (UScalar.cast UScalarTy.Usize pending.first_slot) (by scalar_tac)
-  simp only [publish_future_receive, mapPending, mapRefined, lift, capacity_eq_ok, bind_tc_ok,
+  simp only [publish_future_receive, mapPending, mapRefined_control, lift, capacity_eq_ok, bind_tc_ok,
     ite_eq_right (by scalar_tac : ¬UScalar.cast UScalarTy.Usize pending.first_slot >
       UScalar.cast UScalarTy.Usize 50#u64), subtraction,
     ite_eq_right (by scalar_tac : ¬UScalar.cast UScalarTy.Usize pending.skipped > available)]
-  change (publish_future_receive_slots (mapRefined interpret state)
-      (mapArray (mapOption (mapCached interpret)) pending.staged_slots)
-      pending.first_slot pending.skipped >>= _) = _
-  rw [publish_future_slots_map interpret state pending.staged_slots pending.first_slot pending.skipped bounded,
-    bind_map_left, map_bind]
-  congr 1
+  by_cases evicting : pending.evicted > 0#u8
+  · simp only [evicting, ite_true]
+    cases evicted : evict_oldest_receive_keys state.control pending.evicted with
+    | ok found =>
+      simp only [bind_tc_ok]
+      cases found with
+      | none => rfl
+      | some eviction =>
+        by_cases kept : eviction.kept = pending.first_slot
+        · simp only [kept, ite_true]
+          rw [compact_map, bind_map_left, map_bind]
+          congr 1
+          funext compacted
+          rw [publish_future_slots_map interpret compacted pending.staged_slots pending.first_slot
+            pending.skipped bounded, bind_map_left, map_bind]
+          congr 1
+        · simp only [kept, ite_false]
+          rfl
+    | fail e => rfl
+    | div => rfl
+  · simp only [evicting, ite_false]
+    rw [publish_future_slots_map interpret state pending.staged_slots pending.first_slot pending.skipped
+      bounded, bind_map_left, map_bind]
+    congr 1
 
 
 /-- A malformed publication window returns the original state before copying any material. -/
@@ -362,24 +488,33 @@ theorem pending_slots_body_map {SendChain ReceiveChain Material Value : Type}
         slot expected left =
       pending_receive_slots_are_valid_loop.body state pending slot expected left := by
   simp only [pending_receive_slots_are_valid_loop.body, mapRefined, mapPending, mapArray_index,
-    bind_map_left, option_is_some_map, option_as_ref, bind_tc_ok]
-  congr 1
-  congr 1
-  funext index
-  congr 1
-  funext capacity
-  congr 1
-  congr 1
-  funext entry
-  congr 1
-  funext occupied
-  cases occupied with
-  | true => rfl
-  | false =>
-    simp only [Bool.false_eq_true, ite_false]
-    congr 1
-    funext staged
-    cases staged <;> rfl
+    bind_map_left, option_is_some_map, option_as_ref, bind_tc_ok, lift]
+  cases staged : Array.index_usize pending.staged_slots (UScalar.cast UScalarTy.Usize slot) with
+  | ok entry => cases entry <;> rfl
+  | fail e => rfl
+  | div => rfl
+
+/-- The live-slot tag check reads only slot presence and sequence tags. -/
+private theorem match_control_body_map {SendChain ReceiveChain Material Value : Type}
+    (interpret : Material → Value) (state : RefinedRatchet SendChain ReceiveChain Material)
+    (slot left : Std.U8) :
+    refined_receive_slots_match_control_loop.body (mapRefined interpret state) slot left =
+      refined_receive_slots_match_control_loop.body state slot left := by
+  simp only [refined_receive_slots_match_control_loop.body, mapRefined, mapArray_index,
+    bind_map_left, option_as_ref, bind_tc_ok, lift]
+  cases live : Array.index_usize state.receive_slots (UScalar.cast UScalarTy.Usize slot) with
+  | ok entry => cases entry <;> rfl
+  | fail e => rfl
+  | div => rfl
+
+/-- The complete live-slot tag check is the same source Boolean computation for all windows. -/
+private theorem match_control_map {SendChain ReceiveChain Material Value : Type}
+    (interpret : Material → Value) (state : RefinedRatchet SendChain ReceiveChain Material)
+    (slot left : Std.U8) :
+    refined_receive_slots_match_control (mapRefined interpret state) slot left =
+      refined_receive_slots_match_control state slot left := by
+  simp only [refined_receive_slots_match_control, refined_receive_slots_match_control_loop,
+    match_control_body_map]
 
 /-- The complete pending-slot loop is the same source Boolean computation for all indices. -/
 theorem pending_slots_map {SendChain ReceiveChain Material Value : Type}
@@ -395,8 +530,8 @@ theorem pending_valid_map {SendChain ReceiveChain Material Value : Type}
     (pending : PendingReceive ReceiveChain Material) (requested : Std.U64) :
     pending_receive_is_valid (mapRefined interpret state) (mapPending interpret pending) requested =
       pending_receive_is_valid state pending requested := by
-  simp only [pending_receive_is_valid, ↓pending_slots_map, mapRefined, mapPending,
-    mapArray_index, bind_map_left, option_is_some_map]
+  simp only [pending_receive_is_valid, ↓pending_slots_map, ↓match_control_map, mapRefined,
+    mapPending, mapArray_index, bind_map_left, option_is_some_map]
 
 /-- Source initialization creates the same fifty empty slots under every interpretation. -/
 theorem empty_material_map {Material Value : Type} (interpret : Material → Value) :

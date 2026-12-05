@@ -39,7 +39,7 @@ noncomputable def complete (source : PqxdhJointKdfGame.FixedHkdfSha512NoSaltSour
       modify fun current => { current with phase := .established completed }
       pure (.ok (some (TranscriptAuthParts.absSlice completed.application)))
 
-/-- The actual move-to-aborted gate precedes the optional decoded packet. Native root preparation precedes the sole material demand. -/
+/-- The actual move-to-aborted gate precedes the optional decoded packet. Native root preparation precedes the sole material demand. A rejected response (upstream c5ed42a8) has already restored the pending phase inside the preparation and makes no World call; every later failure aborts the owner. -/
 noncomputable def finish (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Source)
     (packet : Option registration.ResponsePacket) : OwnerM n KemSK Auxiliary source (RustM (Option Pqxdh.Bytes)) := do
   let owner ← get
@@ -53,24 +53,26 @@ noncomputable def finish (setup : Setup base KemSK) (source : RegistrationNative
           match prepared with
           | .fail error => abort owner *> pure (.fail error)
           | .div => abort owner *> pure .div
-          | .ok none => abort owner *> pure (.ok none)
-          | .ok (some ready) => complete setup.source owner ready
+          | .ok .rejected => pure (.ok none)
+          | .ok (.finished none) => abort owner *> pure (.ok none)
+          | .ok (.finished (some ready)) => complete setup.source owner ready
   | _ => pure (.ok none)
 
-/-- Malformed response bytes consume the pending capability and perform the actual World abort without any root or material call. -/
+/-- Restated for c5ed42a8: undecodable response bytes are rejected before any primitive call. The selected owner keeps its pending phase with the same keys, and no World, root or material call is made. -/
 theorem finish_malformed (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Source)
     (owner : SelectedOwner source) (pending : registration.BeaconPending)
     (oneTime : PqxdhJointGapDh.ScalarBytes) (aborted : pqxdh.BeaconAborted)
     (sent : owner.phase = .initSent pending oneTime) (moved : pending.aborted_state = .ok aborted) :
-    (finish (n := n) (Auxiliary := Auxiliary) setup source none).run owner = (do
-      let _ ← StateT.lift (effect (.inr (.advanceOwner owner.worldOwner .aborted)))
-      pure (.ok none, { owner with phase := .aborted aborted })) := by
+    (finish (n := n) (Auxiliary := Auxiliary) setup source none).run owner = pure (.ok none, owner) := by
   apply StateT.ext
   intro env
-  simp only [finish, StateT.run_bind, StateT.run_get, pure_bind, sent, moved,
-    finishPreparation, StateT.run_set, RegistrationResponseExecutor.begin_malformed,
-    simulateQ_pure, abort, StateT.run_lift, StateT.run_map, map_pure, bind_pure_comp,
-    StateT.run_pure, seqRight_eq_bind, bind_map_left, Functor.map_map]
+  simp only [finish, StateT.run_bind, StateT.run_get, pure_bind, sent, moved, finishPreparation, StateT.run_set,
+    RegistrationResponseExecutor.begin_malformed, simulateQ_pure, StateT.run_map, StateT.run_lift, StateT.run_modify,
+    StateT.run_pure, map_pure, seqRight_eq_bind, bind_pure_comp]
+  cases owner
+  simp only at sent
+  subst sent
+  rfl
 
 end BeaconcryptCore.Computational.RegistrationBeaconReferenceFinish
 

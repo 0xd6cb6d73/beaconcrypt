@@ -117,20 +117,25 @@ theorem finish (role : Role) (setup : Setup base KemSK) (scalar : Option PqxdhJo
               · rw [ended.2, prefixEq, List.append_nil]
               · rw [ended.1]; simp [present]
           | ok preparedValue => cases preparedValue with
-            | none =>
-                simp only [outcome] at continued
-                have ended := abort setup scalar owner prepared.1.1.2 prepared.1.2 (.ok none) prepared.2 result continued
-                refine ⟨[], ?_, ?_⟩
-                · rw [ended.2, prefixEq, List.append_nil]
-                · rw [ended.1]; simp [present]
-            | some ready =>
-                have completed : result ∈ support ((simulateQ handler (RegistrationNativeSecretWordInstallBeaconComplete.compile (n := n) (KemSK := KemSK)
-                  (((RegistrationNativeSecretWordBeaconMaterial.complete (n := n) setup.source owner ready).run prepared.1.1.2).run prepared.1.2))).run prepared.2) := by
-                  simpa only [outcome, RegistrationNativeSecretWordBeaconCompiler.complete, StateT.run, routing_paired] using continued
-                have bill := RegistrationNativeSecretWordInstallBeaconComplete.complete_all role setup.source owner prepared.1.1.2 ready prepared.1.2 prepared.2 result completed
-                refine ⟨if role = .beacon ∧ present result.1.1.1 = true then [ready.reference] else [], ?_, ?_⟩
-                · rw [bill, prefixEq]
-                · split <;> rfl
+            | rejected =>
+                simp only [outcome, compile_pure, simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at continued
+                subst result
+                exact ⟨[], by rw [prefixEq, List.append_nil], by simp [present]⟩
+            | finished preparedValue => cases preparedValue with
+              | none =>
+                  simp only [outcome] at continued
+                  have ended := abort setup scalar owner prepared.1.1.2 prepared.1.2 (.ok none) prepared.2 result continued
+                  refine ⟨[], ?_, ?_⟩
+                  · rw [ended.2, prefixEq, List.append_nil]
+                  · rw [ended.1]; simp [present]
+              | some ready =>
+                  have completed : result ∈ support ((simulateQ handler (RegistrationNativeSecretWordInstallBeaconComplete.compile (n := n) (KemSK := KemSK)
+                    (((RegistrationNativeSecretWordBeaconMaterial.complete (n := n) setup.source owner ready).run prepared.1.1.2).run prepared.1.2))).run prepared.2) := by
+                    simpa only [outcome, RegistrationNativeSecretWordBeaconCompiler.complete, StateT.run, routing_paired] using continued
+                  have bill := RegistrationNativeSecretWordInstallBeaconComplete.complete_all role setup.source owner prepared.1.1.2 ready prepared.1.2 prepared.2 result completed
+                  refine ⟨if role = .beacon ∧ present result.1.1.1 = true then [ready.reference] else [], ?_, ?_⟩
+                  · rw [bill, prefixEq]
+                  · split <;> rfl
 
 end BeaconcryptCore.Computational.RegistrationNativeSecretWordInstallBeaconFinish
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordInstallBeaconFinish.finish' depends on axioms: [propext,

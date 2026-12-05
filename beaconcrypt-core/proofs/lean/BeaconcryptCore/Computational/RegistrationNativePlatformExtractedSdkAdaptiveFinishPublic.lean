@@ -51,7 +51,7 @@ noncomputable def step (setup : PqxdhServerAuthExperiment.Setup base KemSK) (che
     (embed : ∀ (sourceAfter : RegistrationNativeExperiment.State n KemSK source ×Platform)
       (raw : _root_.BeaconcryptCore.Computational.RegistrationNativePlatformExtractedSdkFinish.BodyResult n KemSK source) (afterPlatform : Platform) (returned : AdapterPublicFinishBody.Result),
       sourceAfter=(raw.2,afterPlatform) →
-      AdapterPublicFinishNormalized.output {self with state:=.Aborted (RegistrationResponse.abortedState pending)} raw.1.1=.ok returned →
+      AdapterPublicFinishNormalized.outputEnding {self with state := .Aborted (RegistrationResponse.abortedState pending)} self pending raw.1.1=.ok returned →
       AdapterPublicFinishEndpoint.bytes (.ok returned)=RegistrationNativeFinishTerminalTree.bytes raw.1.1 →
       (AdapterPublicFinishLifetime.finalState index owner (RegistrationResponse.abortedState pending) before.beacons raw).beacons[index]?=
         some (AdapterPublicFinishLifetime.ownerAfter owner (RegistrationResponse.abortedState pending) raw.1.1) →

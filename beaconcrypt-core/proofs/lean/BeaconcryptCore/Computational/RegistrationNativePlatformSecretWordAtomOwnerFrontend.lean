@@ -75,13 +75,15 @@ private theorem finish_present (before : TracedState (Front source Platform) n K
     simp only [QueryImpl.simulateQ_compose]
     rfl
 
-/-- The actual complete mixed-roster callback pays for every Beacon atom attempt from its selected retained owner's terminal credit. -/
+/-- Restated for c5ed42a8: the actual complete mixed-roster callback pays for every Beacon atom attempt from its selected retained owner's terminal credit, and a callback that changes the atom count leaves the finished owner position terminal (a rejected response attempts no atom). -/
 theorem finish_count (before : TracedState (Front source Platform) n KemSK) (index : Nat)
     (packet : Option registration.ResponsePacket)
     (aligned : RegistrationNativeSecretWordTargetAlignment.Aligned before.1.1.beacons before.2.2.kem.1.keys)
     (result : RegistrationNativeRawAdapter.TypedSpec.Range (.inr (.finish index packet)) × TracedState (Front source Platform) n KemSK)
     (supported : result ∈ support ((typed (.inr (.finish index packet))).run before)) :
-    count .beacon result.2.2.1 ≤ count .beacon before.2.1 + cost selectedOwner (.inr (.finish index packet)) before.1.1 := by
+    count .beacon result.2.2.1 ≤ count .beacon before.2.1 + cost selectedOwner (.inr (.finish index packet)) before.1.1 ∧
+    (count .beacon result.2.2.1 ≤ count .beacon before.2.1 ∨
+      RegistrationNativeSecretWordLifecycleOwnerPhase.Done index result.2.1.1.beacons) := by
   cases found : before.1.1.beacons[index]? with
   | none =>
     rw [RegistrationNativePlatformSecretWordExecution.traced, QueryImpl.flattenStateT_mapStateTBase_apply_run] at supported
@@ -89,14 +91,18 @@ theorem finish_count (before : TracedState (Front source Platform) n KemSK) (ind
       StateT.run, found, simulateQ_pure] at supported
     cases supported
     dsimp only
-    omega
+    exact ⟨by omega, .inl (by omega)⟩
   | some owner =>
     rw [finish_present setup checks wire source sign selectedOwner selectedAccept publicPrekey view failure allocation reserveRegistration reservePeer reserveFrame
       erased helper writer route input inside pairs publicKey challenge outer before index packet owner found, support_map] at supported
     obtain ⟨reached, called, equal⟩ := supported
     cases equal
-    exact RegistrationNativePlatformSecretWordAtomOwnerCount.local_finish setup wire route sign input inside selectedOwner pairs publicKey challenge outer
+    obtain ⟨bound, changed⟩ := RegistrationNativePlatformSecretWordAtomOwnerCount.local_finish setup wire route sign input inside selectedOwner pairs publicKey challenge outer
       before.1.1 index owner packet (before.1.1.environment, (before.2.1, before.2.2)) reached aligned found called
+    refine ⟨bound, ?_⟩
+    rcases changed with same | terminal
+    · exact .inl same
+    · exact .inr ⟨{ owner with view := reached.1.2 }, List.getElem?_set_self (List.getElem?_eq_some_iff.mp found).1, terminal⟩
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordAtomOwnerFrontend
 

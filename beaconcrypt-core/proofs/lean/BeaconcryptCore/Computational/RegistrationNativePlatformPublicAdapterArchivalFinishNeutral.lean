@@ -131,7 +131,7 @@ theorem afterAuthentication (self : beaconcrypt_public_wrapper.beacon.Beacon)
   cases reply with
   | fail error | div => exact pure_fold fold _ past
   | ok result => cases result with
-    | Err control => exact pure_fold fold _ past
+    | Err control => cases control <;> exact pure_fold fold _ past
     | Ok authenticated => exact accepted setup wire trusted note fold neutral view model self prekey oneTime kem authenticated past
 
 include neutral in

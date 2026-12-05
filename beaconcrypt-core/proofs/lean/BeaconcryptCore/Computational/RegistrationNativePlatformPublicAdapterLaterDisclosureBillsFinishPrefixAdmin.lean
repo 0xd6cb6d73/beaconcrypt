@@ -76,11 +76,21 @@ private theorem rejected_frontend_admin {X : Type} (owner : RegistrationNativeBe
     RegistrationNativeBeaconFrontend.abort, RegistrationNativeBeaconFrontend.effect,
     StateT.run_lift, StateT.run_pure, bind_pure_comp, TrustedEffect, PqxdhRecordLiftInterface.effectKind]
 
-private theorem choice_tail_admin {P : Type} (owner : RegistrationNativeBeaconFrontend.Owner source)
+/-- A pre-verification rejection (c5ed42a8) only writes back the stored phase, so it makes no World request. -/
+private theorem restored_frontend_admin {X : Type} (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
+    (reply : X) (owners : RegistrationNativeBeaconFrontend.State source)
+    (environment : RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) :
+    (((RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored (n := n) (KemSK := KemSK)
+      (Auxiliary := RegistrationServerRoleBackend.State) index owner reply).run owners).run environment).IsQueryBoundP
+        (TrustedEffect (KemSK := KemSK) .administrative) 1 := by
+  simp [RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored, RegistrationNativeBeaconFrontend.updatePhase,
+    seqRight_eq_bind]
+
+private theorem choice_tail_admin {P : Type} (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
     (oneTime : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (before : RegistrationNativePlatformPublicAdapterLaterDisclosureEntryCallbacksAccept.Tail n source KemSK P) :
     ((RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail
-      (n := n) (KemSK := KemSK) (P := P) owner oneTime reply).run before).IsQueryBoundP
+      (n := n) (KemSK := KemSK) (P := P) index owner oneTime reply).run before).IsQueryBoundP
       (fun effect => PqxdhRecordLiftInterface.effectKind effect = .administrative) 1 := by
   cases reply with
   | fail error | div =>
@@ -88,10 +98,15 @@ private theorem choice_tail_admin {P : Type} (owner : RegistrationNativeBeaconFr
         StateT.run_map, isQueryBoundP_map_iff]
       exact frontend_effect .administrative none _ _ 1 (rejected_frontend_admin owner _) before
   | ok outcome => cases outcome with
-    | Err error =>
-        simp only [RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail,
-          StateT.run_map, isQueryBoundP_map_iff]
-        exact frontend_effect .administrative none _ _ 1 (rejected_frontend_admin owner _) before
+    | Err error => cases error with
+      | Rejected _ =>
+          simp only [RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail,
+            StateT.run_map, isQueryBoundP_map_iff]
+          exact frontend_effect .administrative none _ _ 1 (restored_frontend_admin index owner _) before
+      | Aborted _ =>
+          simp only [RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail,
+            StateT.run_map, isQueryBoundP_map_iff]
+          exact frontend_effect .administrative none _ _ 1 (rejected_frontend_admin owner _) before
     | Ok authenticated => exact isQueryBoundP_pure _ _ _
 
 /-- The actual active Finish preparation and every rejected-response abort have at most one administrative World request. -/
@@ -108,7 +123,7 @@ private theorem active_tail_admin {P : Type} (setup : PqxdhServerAuthExperiment.
   apply isQueryBoundP_bind (n := 0) (m := 1)
   · exact frontend_effect .administrative none _ _ 0 (prepare_frontend_admin setup index pending aborted packet) before
   · intro result _
-    exact choice_tail_admin owner oneTime result.1 result.2
+    exact choice_tail_admin index owner oneTime result.1 result.2
 
 /-- Complete actual stored-owner Finish preparation has at most one administrative World request on every missing owner, wrong phase, moved-state failure and response outcome. -/
 theorem prepare_tail_admin {P : Type} (setup : PqxdhServerAuthExperiment.Setup base KemSK)

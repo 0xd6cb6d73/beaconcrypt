@@ -28,6 +28,11 @@ private theorem lift_run (work :Lower A) (env :EnvState Auxiliary) (past :List L
   rw [simulateQ_map,StateT.run_map]
   rfl
 
+private theorem map_run {B :Type} (observe :A→B) (work :Logged A) (env :EnvState Auxiliary) (past :List Log) (before :S) :
+    logged implementation (observe <$>work) env past before=
+      (fun result=>((observe result.1.1,result.1.2),result.2)) <$>logged implementation work env past before :=by
+  simp only [logged,StateT.run_map,simulateQ_map]
+
 private theorem pure_run (value :A) (env :EnvState Auxiliary) (past :List Log) (before :S) :
     logged implementation (pure value:Logged A) env past before=pure ((value,(env,past)),before) :=by
   simp only [logged,StateT.run_pure,simulateQ_pure]
@@ -103,9 +108,9 @@ private theorem accepted (completed:registration.CompletedBeacon) (owner :Owner 
 theorem body (completed:registration.CompletedBeacon) (pending :registration.BeaconPending) (packet :core.option.Option registration.ResponsePacket)
     (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes)
     (env :EnvState Auxiliary) (past :List Log) (before :S)
-    (result :(RustM (Option registration.CompletedBeacon)×(EnvState Auxiliary×List Log))×S)
+    (result :(RustM RegistrationNativeFinishFactor.Ending×(EnvState Auxiliary×List Log))×S)
     (supported :result∈support (logged implementation (RegistrationNativePlatformPublicAdapterFinishLoggedFactor.body setup wire note pending packet owner scalar) env past before))
-    (success:result.1.1=.ok (some completed)) :
+    (success:result.1.1=.ok (.finished (some completed))) :
     ∃initial,result.1.2.2=past++[note (.beaconFirstRecord initial (.ok (.Ok completed)))] :=by
   unfold RegistrationNativePlatformPublicAdapterFinishLoggedFactor.body logged at supported
   simp only [StateT.run_bind,simulateQ_bind,StateT.run_bind,mem_support_bind_iff] at supported
@@ -127,14 +132,24 @@ theorem body (completed:registration.CompletedBeacon) (pending :registration.Bea
     cases success
   | ok status=>cases status with
     | Err control=>
-      simp only [RegistrationNativePlatformPublicAdapterFinishLoggedFactor.afterAuthentication,reply] at later
-      rw [pure_run] at later
-      simp only [support_pure,Set.mem_singleton_iff] at later
-      cases later
-      cases success
+      cases control <;>
+      · simp only [RegistrationNativePlatformPublicAdapterFinishLoggedFactor.afterAuthentication,reply] at later
+        rw [pure_run] at later
+        simp only [support_pure,Set.mem_singleton_iff] at later
+        cases later
+        cases success
     | Ok response=>
       simp only [RegistrationNativePlatformPublicAdapterFinishLoggedFactor.afterAuthentication,reply] at later
-      exact accepted implementation setup wire note completed owner scalar response authenticated.1.2 past authenticated.2 result later success
+      rw [map_run,support_map] at later
+      obtain ⟨inner,innerAt,equal⟩:=later
+      subst result
+      have innerSuccess:inner.1.1=.ok (some completed):=by
+        revert success
+        rcases inner with ⟨⟨replied,_⟩,_⟩
+        cases replied with
+        | fail error | div => intro impossible; cases impossible
+        | ok value => intro equal; cases equal; rfl
+      exact accepted implementation setup wire note completed owner scalar response authenticated.1.2 past authenticated.2 inner innerAt innerSuccess
 
 section Sample
 variable {P :Type}
@@ -148,7 +163,7 @@ theorem sample (coins:QueryImpl unifSpec (StateT P ProbComp)) (setup:PqxdhServer
     (reached:(RegistrationNativePlatformExtractedSdkFinish.BodyResult n KemSK mlSource×P)×List Log)
     (supported:reached∈support (RegistrationNativePlatformPublicAdapterFinishLoggedFactor.sample setup wire note coins checks representation created
       pending (AdapterPublicFinishLifetime.packet input) owner scalar before previous past))
-    (completed:registration.CompletedBeacon) (success:reached.1.1.1.1=.ok (some completed)) :
+    (completed:registration.CompletedBeacon) (success:reached.1.1.1.1=.ok (.finished (some completed))) :
     ∃initial,reached.2=past++[note (.beaconFirstRecord initial (.ok (.Ok completed)))] :=by
   have called:(RegistrationNativePlatformPublicAdapterFinishSampleStageCut.result reached)∈support
       (logged (RegistrationNativePlatformPublicAdapterFinishSampleStageCut.implementation coins setup checks representation created)

@@ -74,7 +74,7 @@ theorem finish (implementation : QueryImpl (RegistrationNativePublicFrontend.Spe
     ∃ ready : RegistrationBeaconReferenceRoot.Ready,
     ∃ preparedOwner : RegistrationBeaconReferenceCompiler.SelectedOwner source,
     ∃ middle afterOwner afterEnv,
-      ((.ok (some ready), preparedOwner), middle) ∈ support
+      ((.ok (.finished (some ready)), preparedOwner), middle) ∈ support
         ((RegistrationNativeBeaconFinishController.lower (implementation ∘ₛ RegistrationNativePublicFrontend.liftLocal false)
           ((RegistrationBeaconReferenceCompiler.finishPreparation setup source packet).run owner.view)).run (frontend.environment, before)) ∧
       ((.ok (some application), afterOwner), (afterEnv, after)) ∈ support

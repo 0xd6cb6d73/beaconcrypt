@@ -1,4 +1,5 @@
 import BeaconcryptCore.Computational.PqxdhServerAuthBeaconFactor
+import BeaconcryptCore.Computational.RawCtxEvictionWindow
 
 /-! Exact sequence-one receive settlement at the initial Beacon state, with arbitrary chain and material types. The selected target key is consumed without being placed in a skipped slot. The theorem applies to the source input sequence one; a caller must retain the actual reply/frame provenance before using the Beacon registration gate to establish that input. -/
 
@@ -24,29 +25,33 @@ theorem initial_new {Send Receive Material : Type} (send : Send) (receive : Rece
 def requested {Send Receive Material Context : Type} (send : Send) (receive : Receive) (context : Context) :
     RawCtxChainReceive.Kdf Send Receive Material Context :=
   ⟨initial send receive, context, 1#u64, (initial (Material := Material) send receive).control,
-    Std.Array.repeat 50#usize .None, 0#u8, 0#u8, 1#u8, receive⟩
+    Std.Array.repeat 50#usize .None, 0#u8, 0#u8, 0#u8, 1#u8, receive⟩
 
 /-- The extracted initial receive takes precisely one derivation, with no skipped slot. -/
 theorem begin_one {Send Receive Material Context : Type} (send : Send) (receive : Receive) (context : Context) :
     RawCtxChainReceive.normalBegin (initial (Material := Material) send receive) 1#u64 context =
       .kdfRequested (requested send receive context) := by
   have exactRun := RawCtxChainReceive.normalBegin_exact (initial (Material := Material) send receive) 1#u64 context
-  obtain ⟨derivations, planned, count⟩ := control.plan_receive_until_accept
+  obtain ⟨derivations, evictions, planned, count, evictCount⟩ := control.plan_receive_until_accept
     (initial (Material := Material) send receive).control 1#u64 (by simp [initial]) (by simp [initial])
-  simp only [initial] at count
+  simp only [initial] at count evictCount
   have one : derivations = 1#u64 := by scalar_tac
-  have noSkip : refined_receive_slots_are_empty (initial (Material := Material) send receive) 0#u8 0#u8 = ok true := by
-    rw [refined_receive_slots_are_empty, refined_receive_slots_are_empty_loop, loop.eq_def]
-    simp [refined_receive_slots_are_empty_loop.body]
+  have none : evictions = 0#u64 := by scalar_tac
+  have cap64 : UScalar.cast UScalarTy.U64 (UScalar.cast UScalarTy.Usize 50#u64) = 50#u64 := by
+    apply UScalar.eq_of_val_eq; simp_scalar
   have source : RawCtxChainReceive.beginReceive (initial (Material := Material) send receive) 1#u64 context =
       ok (.kdfRequested (requested send receive context)) := by
-    simp only [RawCtxChainReceive.beginReceive, planned, one, bind_tc_ok]
+    simp only [RawCtxChainReceive.beginReceive, planned, one, none, bind_tc_ok]
     simp only [show (1#u64 = 0#u64) = False from by decide, ite_false,
       show (1#u64 - 1#u64 : RustM Std.U64) = ok 0#u64 from rfl,
-      bind_tc_ok, show (0#u64 > control.RATCHET_MAX_GAP) = False from by decide,
-      show (initial (Material := Material) send receive).control.receive_cache_len = ok 0#u8 from rfl, lift,
+      bind_tc_ok, show (0#u64 > control.RATCHET_MAX_GAP) = False from by decide, lift,
+      control.capacity_eq_ok, cap64, show (0#u64 > 50#u64) = False from by decide,
       show UScalar.cast .U8 0#u64 = 0#u8 from rfl, show UScalar.cast .U8 1#u64 = 1#u8 from rfl]
-    rw [noSkip]
+    rw [show (initial (Material := Material) send receive).control =
+        ⟨0#u64, 0#u64, ⟨Std.Array.repeat 50#usize 0#u64, 0#u8⟩⟩ from rfl,
+      RawCtxEvictionWindow.evict_empty]
+    simp only [bind_tc_ok]
+    rw [RawCtxEvictionWindow.vacant_empty _ rfl]
     rfl
   exact RustM.ok.inj (exactRun.symm.trans source)
 
@@ -54,7 +59,7 @@ theorem begin_one {Send Receive Material Context : Type} (send : Send) (receive 
 def targetPending {Send Receive Material : Type} (send : Send) (receive next : Receive)
     (material : Material) : PendingReceive Receive Material :=
   ⟨{ (initial (Material := Material) send receive).control with receive_sequence := 1#u64 },
-    next, Std.Array.repeat 50#usize .None, 1#u64, material, 0#u8, 0#u8⟩
+    next, Std.Array.repeat 50#usize .None, 1#u64, material, 0#u8, 0#u8, 0#u8⟩
 
 /-- The source sequence-one opening retains no skipped material in its pending state. -/
 def opening {Send Receive Material Context : Type} (send : Send) (receive next : Receive)
@@ -68,7 +73,15 @@ theorem resume_one {Send Receive Material Context : Type} (send : Send) (receive
       .openRequested (opening send receive next material context) := by
   have exactRun := RawCtxChainReceive.normalResume_exact (requested send receive context) (next, material)
   have valid : pending_receive_is_valid (initial send receive) (targetPending send receive next material) 1#u64 = ok true := by
-    apply pending_receive_is_valid_true <;> simp [initial, targetPending]
+    have hevict : control.evict_oldest_receive_keys (initial (Material := Material) send receive).control
+        (targetPending send receive next material).evicted =
+        ok (.Some
+          { state := (initial (Material := Material) send receive).control,
+            sources := Std.Array.repeat 50#usize 0#u8, kept := 0#u8 }) :=
+      RawCtxEvictionWindow.evict_empty 0#u64 0#u64
+    apply pending_receive_is_valid_true (state := initial send receive)
+      (pending := targetPending send receive next material) (requested := 1#u64)
+      (hevict := hevict) <;> simp [initial, targetPending]
     · rw [control.lookup_receive_key_unfold, control.lookup_receive_key_loop, loop.eq_def]
       simp [control.lookup_receive_key_loop.body, lift]
     all_goals
@@ -98,6 +111,7 @@ theorem publish_one {Send Receive Material : Type} (send : Send) (receive next :
       ok (published send next) := by
   obtain ⟨result, actual, controlEq, sendEq, receiveEq, slots⟩ := publish_future_receive_exact
     (initial send receive) (targetPending send receive next material) (by simp [targetPending])
+    (by simp [targetPending])
   have same : result = published send next := by
     rcases result with ⟨control, sending, receiving, slotsOut⟩
     simp only [targetPending, initial, published] at *

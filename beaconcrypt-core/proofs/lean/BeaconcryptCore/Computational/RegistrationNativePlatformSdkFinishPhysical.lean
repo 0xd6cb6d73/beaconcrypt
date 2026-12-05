@@ -107,14 +107,20 @@ theorem active_objects (coins : QueryImpl unifSpec (StateT P ProbComp))
   rcases raw with ⟨⟨outcome,environment⟩,native⟩
   cases outcome with
   | fail error | div =>
-    dsimp only [sourceProjection,AdapterPublicFinishNormalized.output] at normal
+    dsimp only [sourceProjection,AdapterPublicFinishNormalized.outputEnding] at normal
     cases normal
-  | ok completed =>
-    cases completed with
-    | none | some completed =>
-      dsimp only [sourceProjection,AdapterPublicFinishNormalized.output] at normal
+  | ok ending =>
+    cases ending with
+    | rejected =>
+      dsimp only [sourceProjection,AdapterPublicFinishNormalized.outputEnding] at normal
       erw [←RustM.ok.inj normal]
       rfl
+    | finished completed =>
+      cases completed with
+      | none | some completed =>
+        dsimp only [sourceProjection,AdapterPublicFinishNormalized.outputEnding,AdapterPublicFinishNormalized.output] at normal
+        erw [←RustM.ok.inj normal]
+        rfl
 
 theorem active (coins : QueryImpl unifSpec (StateT P ProbComp))
     (setup : PqxdhServerAuthExperiment.Setup base KemSK) (checks : PqxdhServerAuthExperiment.Checks)

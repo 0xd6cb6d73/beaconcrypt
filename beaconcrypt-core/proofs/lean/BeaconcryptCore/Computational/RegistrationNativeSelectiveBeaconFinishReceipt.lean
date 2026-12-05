@@ -33,10 +33,10 @@ theorem finish (owner : SelectedOwner source) (env : EnvState Auxiliary) (packet
     (application : Pqxdh.Bytes) (successful : result.1.1.1.1.1.1 = .ok (some application)) :
     ∃ ready : RegistrationBeaconReferenceRoot.Ready,
     ∃ middle : Result n KemSK ProviderState Secret
-      ((RustM (Option RegistrationBeaconReferenceRoot.Ready) × SelectedOwner source) × EnvState Auxiliary),
+      ((RustM (RegistrationBeaconReferenceCompiler.Preparation RegistrationBeaconReferenceRoot.Ready) × SelectedOwner source) × EnvState Auxiliary),
       middle ∈ support (run (((RegistrationBeaconReferenceCompiler.finishPreparation setup source packet).run owner).run env)
         before shell world secret) ∧
-      middle.1.1.1.1.1.1 = .ok (some ready) ∧
+      middle.1.1.1.1.1.1 = .ok (.finished (some ready)) ∧
       result ∈ support (run
         (((RegistrationBeaconReferenceFinish.complete setup.source owner ready).run middle.1.1.1.1.1.2).run middle.1.1.1.1.2)
           middle.1.1.1.2 middle.1.1.2 middle.1.2 middle.2) := by
@@ -65,15 +65,20 @@ theorem finish (owner : SelectedOwner source) (env : EnvState Auxiliary) (packet
               subst result
               cases successful
           | ok result => cases result with
-            | none =>
-                simp only [outcome, RegistrationBeaconReferenceFinish.abort, StateT.run_lift, StateT.run_map,
-                  seqRight_eq_bind, bind_pure_comp, Functor.map_map] at continued
-                rw [map_source, support_map] at continued
-                obtain ⟨middle, _called, returned⟩ := continued
+            | rejected =>
+                simp only [outcome, StateT.run_pure, pure_source, mem_support_pure_iff] at continued
                 subst result
                 cases successful
-            | some ready =>
-                exact ⟨ready, prepared, possible, outcome, by simpa only [outcome] using continued⟩
+            | finished result => cases result with
+              | none =>
+                  simp only [outcome, RegistrationBeaconReferenceFinish.abort, StateT.run_lift, StateT.run_map,
+                    seqRight_eq_bind, bind_pure_comp, Functor.map_map] at continued
+                  rw [map_source, support_map] at continued
+                  obtain ⟨middle, _called, returned⟩ := continued
+                  subst result
+                  cases successful
+              | some ready =>
+                  exact ⟨ready, prepared, possible, outcome, by simpa only [outcome] using continued⟩
 
 end BeaconcryptCore.Computational.RegistrationNativeSelectiveBeaconFinishReceipt
 

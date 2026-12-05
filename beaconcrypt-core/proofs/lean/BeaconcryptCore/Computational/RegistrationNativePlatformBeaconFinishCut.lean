@@ -28,7 +28,7 @@ theorem factor (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
         | .div => pure ((.div, owner), env)
         | .ok _ => do
             let reached ← (((RegistrationBeaconReferenceCompiler.finishPreparation setup source packet).run owner).run env)
-            (((RegistrationNativePlatformBeaconContinuation.afterPrepared setup.source wire.frameWrite owner reached.1.1).run reached.1.2).run reached.2)
+            (((RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none)) (RegistrationNativePlatformBeaconContinuation.afterPrepared setup.source wire.frameWrite owner) reached.1.1).run reached.1.2).run reached.2)
       | _ => pure ((.ok none, owner), env) := by
   cases ownerPhase : owner.phase with
   | fresh | freshWithCoins _ | established _ | aborted _ =>
@@ -44,11 +44,12 @@ theorem factor (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
           apply bind_congr
           intro accepted
           cases accepted with
-          | fail error | div => simp only [StateT.run_pure, pure_bind, RegistrationNativePlatformBeaconContinuation.afterPrepared]
+          | fail error | div => rfl
           | ok response => cases response with
-            | Err _ => simp only [StateT.run_pure, pure_bind, RegistrationNativePlatformBeaconContinuation.afterPrepared]
+            | Err failure => cases failure <;> rfl
             | Ok authenticated =>
-                simp only [RegistrationNativePlatformBeaconPhase.phase, StateT.run_bind, StateT.run_lift, StateT.run_map, bind_pure_comp, bind_map_left]
+                simp only [RegistrationNativePlatformBeaconPhase.phase, StateT.run_bind, StateT.run_lift, StateT.run_map, bind_pure_comp, bind_map_left,
+            RegistrationBeaconReferenceCompiler.Preparation.after_ofResult]
 
 open RegistrationNativeBeaconFinishController (lower)
 private theorem factor_state (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
@@ -60,7 +61,7 @@ private theorem factor_state (setup : Setup base KemSK) (wire : RegistrationNati
         | .div => pure (.div,owner)
         | .ok _ => do
           let result ← ((RegistrationBeaconReferenceCompiler.finishPreparation setup source packet).run owner)
-          ((RegistrationNativePlatformBeaconContinuation.afterPrepared setup.source wire.frameWrite owner result.1).run result.2)
+          ((RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none)) (RegistrationNativePlatformBeaconContinuation.afterPrepared setup.source wire.frameWrite owner) result.1).run result.2)
       | _ => pure (.ok none,owner) := by
   apply StateT.ext
   intro env
@@ -105,7 +106,7 @@ theorem finish (implementation : QueryImpl (Spec n KemSK) (StateT Runtime ProbCo
     (supported : ((.ok (some application), afterOwner), after) ∈ support
       ((lower implementation ((RegistrationNativePlatformBeaconReferenceFinish.finish setup wire source packet).run owner)).run before)) :
     ∃ ready : RegistrationBeaconReferenceRoot.Ready, ∃ preparedOwner : SelectedOwner source, ∃ middle,
-      ((.ok (some ready), preparedOwner), middle) ∈ support
+      ((.ok (.finished (some ready)), preparedOwner), middle) ∈ support
         ((lower implementation ((RegistrationBeaconReferenceCompiler.finishPreparation setup source packet).run owner)).run before) ∧
       ((.ok (some application), afterOwner), after) ∈ support
         ((lower implementation ((RegistrationNativePlatformBeaconMaterialFrontend.complete setup.source wire.frameWrite RegistrationBeaconReferenceCompiler.effect RegistrationNativePlatformBeaconMaterialInterpreter.demand owner ready).run preparedOwner)).run middle) := by
@@ -125,24 +126,30 @@ theorem finish (implementation : QueryImpl (Spec n KemSK) (StateT Runtime ProbCo
           obtain ⟨prepared, possible, continued⟩ := supported
           cases outcome : prepared.1.1 with
           | fail error | div =>
-              simp only [outcome, RegistrationNativePlatformBeaconContinuation.afterPrepared, seqRight_eq_bind, RegistrationNativePlatformBeaconMaterialFrontend.abort, bind_pure_comp,
+              simp only [outcome, RegistrationBeaconReferenceCompiler.Preparation.after, RegistrationNativePlatformBeaconContinuation.afterPrepared, seqRight_eq_bind, RegistrationNativePlatformBeaconMaterialFrontend.abort, bind_pure_comp,
                 lower, StateT.run, simulateQ_map, state_map_apply, state_lift_apply, state_bind_apply,
                 state_pure_apply, Functor.map_map, support_map] at continued
               obtain ⟨reply, _called, equal⟩ := continued
               cases equal
           | ok result => cases result with
-            | none =>
-                simp only [outcome, RegistrationNativePlatformBeaconContinuation.afterPrepared, seqRight_eq_bind, RegistrationNativePlatformBeaconMaterialFrontend.abort, bind_pure_comp,
-                  lower, StateT.run, simulateQ_map, state_map_apply, state_lift_apply, state_bind_apply,
-                  state_pure_apply, Functor.map_map, support_map] at continued
-                obtain ⟨reply, _called, equal⟩ := continued
-                cases equal
-            | some ready =>
-                refine ⟨ready, prepared.1.2, prepared.2, ?_, ?_⟩
-                · have same : prepared = ((.ok (some ready), prepared.1.2), prepared.2) :=
-                    Prod.ext (Prod.ext outcome rfl) rfl
-                  exact same ▸ possible
-                · simpa only [outcome, RegistrationNativePlatformBeaconContinuation.afterPrepared] using continued
+            | rejected =>
+                simp only [outcome, RegistrationBeaconReferenceCompiler.Preparation.after, lower, StateT.run, state_pure_apply,
+                  simulateQ_pure, map_pure, support_pure, Set.mem_singleton_iff] at continued
+                cases continued
+            | finished result => cases result with
+              | none =>
+                  simp only [outcome, RegistrationBeaconReferenceCompiler.Preparation.after, RegistrationNativePlatformBeaconContinuation.afterPrepared, seqRight_eq_bind, RegistrationNativePlatformBeaconMaterialFrontend.abort, bind_pure_comp,
+                    lower, StateT.run, simulateQ_map, state_map_apply, state_lift_apply, state_bind_apply,
+                    state_pure_apply, Functor.map_map, support_map] at continued
+                  obtain ⟨reply, _called, equal⟩ := continued
+                  cases equal
+              | some ready =>
+                  refine ⟨ready, prepared.1.2, prepared.2, ?_, ?_⟩
+                  · have same : prepared = ((.ok (.finished (some ready)), prepared.1.2), prepared.2) :=
+                      Prod.ext (Prod.ext outcome rfl) rfl
+                    exact same ▸ possible
+                  · simpa only [outcome, RegistrationBeaconReferenceCompiler.Preparation.after,
+                      RegistrationNativePlatformBeaconContinuation.afterPrepared] using continued
 
 private theorem ordinary_effects (setup : Setup base KemSK) (scalar : PqxdhJointGapDh.ScalarBytes)
     (work : OracleComp (PqxdhRecordLiftInterface.EnvEffects n) Value) :

@@ -80,10 +80,19 @@ theorem prepare_auth (setup : PqxdhServerAuthExperiment.Setup base KemSK) (index
           rw [StateT.run_map, support_map] at mem
           obtain ⟨z, -, rfl⟩ := mem
           cases result
+        have restored : ∀ (reply : RustM (Option Pqxdh.Bytes)),
+            q ∈ support ((RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.Prepared.finished <$>
+              runFrontend none (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored index current reply)
+                (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index current _)).run r.2) → False := by
+          intro reply mem
+          rw [StateT.run_map, support_map] at mem
+          obtain ⟨z, -, rfl⟩ := mem
+          cases result
         unfold choiceTail at mem
         split at mem
         · exact (finished _ mem).elim
         · exact (finished _ mem).elim
+        · exact (restored _ mem).elim
         · exact (finished _ mem).elim
         · rename_i accepted chosen
           have reply : res.1.1 = .ok (.Ok accepted) := replied.symm.trans chosen
@@ -92,7 +101,7 @@ theorem prepare_auth (setup : PqxdhServerAuthExperiment.Setup base KemSK) (index
           cases result
           rcases shape with rejected | ⟨supplied, accepted', supplied_eq, packet_eq, -, returned⟩
           · rw [reply] at rejected
-            cases rejected
+            rcases rejected with impossible | impossible <;> cases impossible
           · rw [reply] at returned
             cases returned
             refine ⟨rfl, supplied, ?_, packet_eq⟩

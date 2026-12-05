@@ -126,9 +126,14 @@ theorem finish_source (setup : Setup base KemSK) (wire : RegistrationNativeWire.
               exact abort_source setup wire route sign seed selectedScalar localScalar owner
                 { owner with phase := .aborted aborted } env _ afterPrivate
           | ok result => cases result with
-            | Err error =>
-                exact abort_source setup wire route sign seed selectedScalar localScalar owner
-                  { owner with phase := .aborted aborted } env _ afterPrivate
+            | Err error => cases error with
+              | Rejected _ =>
+                  simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind,
+                    simulateQ_pure, map_pure, Prod.map_def, id_eq, view]
+                  rfl
+              | Aborted _ =>
+                  exact abort_source setup wire route sign seed selectedScalar localScalar owner
+                    { owner with phase := .aborted aborted } env _ afterPrivate
             | Ok accepted =>
                 have retained : RegistrationBeaconResponseMetadata.Retained pending accepted := by
                   cases packet with

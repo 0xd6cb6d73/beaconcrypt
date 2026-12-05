@@ -108,8 +108,9 @@ theorem program_success (self : beaconcrypt_public_wrapper.beacon.Beacon) (input
         cases continued
       | ok reply => cases reply with
         | Err refused =>
+          cases refused <;>
           simp only [RegistrationNativePlatformPublicAdapterFinishSourceLogProgram.afterAuthentication,
-            hom.map_pure, StateT.run_pure, mem_support_pure_iff] at continued
+            hom.map_pure, StateT.run_pure, mem_support_pure_iff] at continued <;>
           cases continued
         | Ok authenticated =>
           obtain ⟨effect, recordBefore, agreementCalled, suffixCalled⟩ := accepted_cut setup wire hom trusted note view model
@@ -194,9 +195,13 @@ theorem program_none_kernel (self : beaconcrypt_public_wrapper.beacon.Beacon) (i
           hom.map_pure, StateT.run_pure, mem_support_pure_iff] at continued
         cases continued
       | ok reply => cases reply with
-        | Err refused =>
-          rw [pure_current hom {self with state := .Aborted refused} current past events authAfter after continued]
-          rfl
+        | Err refused => cases refused with
+          | Rejected rejected =>
+            rw [pure_current hom {self with state := .InitSent rejected.pending prekey oneTime kem} current past events authAfter after continued]
+            rfl
+          | Aborted refused =>
+            rw [pure_current hom {self with state := .Aborted refused} current past events authAfter after continued]
+            rfl
         | Ok authenticated =>
           unfold RegistrationNativePlatformPublicAdapterFinishSourceLogProgram.afterAuthentication
             RegistrationNativePlatformPublicAdapterFinishSourceLogProgram.accepted at continued

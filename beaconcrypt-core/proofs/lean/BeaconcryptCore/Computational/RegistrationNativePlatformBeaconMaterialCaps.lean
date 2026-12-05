@@ -127,10 +127,14 @@ theorem finish_bound (setup : Setup base KemSK) (wire : RegistrationNativeWire.W
           bind_pure_comp, StateT.run_map, map_apply, isQueryBoundP_map_iff] using
           (abort_free (n := n) (KemSK := KemSK) owner {owner with phase := .aborted aborted} before).mono (Nat.zero_le 1)
       | ok result => cases result with
-        | Err error =>
-          simpa only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure,
-            bind_pure_comp, StateT.run_map, map_apply, isQueryBoundP_map_iff] using
-            (abort_free (n := n) (KemSK := KemSK) owner {owner with phase := .aborted aborted} before).mono (Nat.zero_le 1)
+        | Err error => cases error with
+          | Rejected _ =>
+            simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind]
+            trivial
+          | Aborted _ =>
+            simpa only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure,
+              bind_pure_comp, StateT.run_map, map_apply, isQueryBoundP_map_iff] using
+              (abort_free (n := n) (KemSK := KemSK) owner {owner with phase := .aborted aborted} before).mono (Nat.zero_le 1)
         | Ok accepted => exact phase_bound setup wire owner {owner with phase := .aborted aborted} oneTime accepted before
 end BeaconcryptCore.Computational.RegistrationNativePlatformBeaconMaterialCaps
 

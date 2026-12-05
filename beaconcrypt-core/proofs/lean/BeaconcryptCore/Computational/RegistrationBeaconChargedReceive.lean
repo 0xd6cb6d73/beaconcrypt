@@ -24,7 +24,7 @@ open PqxdhServerAuthBeaconFactor (initial)
 private def first {Context : Type} (right : RootOutput) (context : Context) :
     RawCtxChainReceive.Kdf Slot Slot RatchetMaterial Context :=
   ⟨initial right, context, 1#u64, (initial right).control,
-    Std.Array.repeat 50#usize .None, 0#u8, 0#u8, 1#u8, .hidden⟩
+    Std.Array.repeat 50#usize .None, 0#u8, 0#u8, 0#u8, 1#u8, .hidden⟩
 
 private theorem begin_one {Context : Type} (right : RootOutput) (context : Context) :
     RawCtxChainReceive.beginReceive (initial right) 1#u64 context = .ok (.kdfRequested (first right context)) := by
@@ -32,17 +32,20 @@ private theorem begin_one {Context : Type} (right : RootOutput) (context : Conte
   simp_scalar [control.RATCHET_MAX_GAP]
   simp only [ite_eq_right (by decide : ¬1#u64 ≤ 0#u64),
     show UScalar.cast .U64 0#u8 = 0#u64 from rfl,
-    show UScalar.cast .U8 1#u64 = 1#u8 from rfl,
-    show UScalar.cast .U8 0#u64 = 0#u8 from rfl,
     show (1#u64 - 0#u64 : RustM _) = ok 1#u64 from rfl,
     show (1#u64 - 1#u64 : RustM _) = ok 0#u64 from rfl,
-    show (50#u64 - 0#u64 : RustM _) = ok 50#u64 from rfl,
-    lift, bind_tc_ok, ite_eq_right (by decide : ¬50#u64 < 0#u64),
-    ite_eq_right (by decide : (1#u64) ≠ 0#u64)]
-  simp only [control.RatchetState.receive_cache_len, bind_tc_ok,
-    refined_receive_slots_are_empty, refined_receive_slots_are_empty_loop, loop.eq_def,
-    refined_receive_slots_are_empty_loop.body, ite_eq_right (by decide : ¬0#u8 > 0#u8),
-    ite_true, empty_material_slots]
+    lift, bind_tc_ok, ite_eq_right (by decide : ¬50#u64 < 0#u64)]
+  have cap64 : UScalar.cast UScalarTy.U64 (UScalar.cast UScalarTy.Usize 50#u64) = 50#u64 := by
+    apply UScalar.eq_of_val_eq; simp_scalar
+  simp only [control.capacity_eq_ok, cap64, bind_tc_ok,
+    show (50#u64 - 0#u64 : RustM _) = ok 50#u64 from by rfl,
+    ite_eq_right (by decide : ¬50#u64 < 0#u64),
+    show UScalar.cast .U8 0#u64 = 0#u8 from rfl, show UScalar.cast .U8 1#u64 = 1#u8 from rfl,
+    ite_eq_right (by decide : (1#u64) ≠ 0#u64), RawCtxEvictionWindow.evict_empty]
+  simp only [show (1#u64 - 1#u64 : RustM _) = ok 0#u64 from rfl, bind_tc_ok,
+    ite_eq_right (by decide : ¬50#u64 < 0#u64), show UScalar.cast .U8 0#u64 = 0#u8 from rfl]
+  rw [RawCtxEvictionWindow.vacant_empty _ rfl]
+  simp only [bind_tc_ok, ite_true, empty_material_slots]
   rfl
 
 
@@ -50,7 +53,7 @@ private def selected {Context : Type} (right : RootOutput) (context : Context)
     (step : Slot × RatchetMaterial) : RawCtxInterpretedOpening.Opening Slot Slot RatchetMaterial Context :=
   ⟨initial right, context, .PreparedReceiveFutureCase
     ⟨⟨0#u64, 1#u64, ⟨Std.Array.repeat 50#usize 0#u64, 0#u8⟩⟩,
-      step.1, Std.Array.repeat 50#usize .None, 1#u64, step.2, 0#u8, 0#u8⟩⟩
+      step.1, Std.Array.repeat 50#usize .None, 1#u64, step.2, 0#u8, 0#u8, 0#u8⟩⟩
 
 private theorem resume_one {Context : Type} (right : RootOutput) (context : Context)
     (step : Slot × RatchetMaterial) :
@@ -61,27 +64,34 @@ private theorem resume_one {Context : Type} (right : RootOutput) (context : Cont
     show (0#u64 + 1#u64 : RustM _) = ok 1#u64 from rfl,
     bind_tc_ok, ite_true, pending_receive_is_valid,
     control.RatchetState.impl.receive_sequence, control.RatchetState.impl.send_sequence,
-    control.RatchetState.receive_cache_len]
-  simp only [ite_eq_right (by decide : ¬1#u64 ≤ 0#u64),
-    show UScalar.cast .U64 0#u8 = 0#u64 from rfl,
+    control.RatchetState.receive_cache_len, RawCtxEvictionWindow.evict_empty,
+    ite_eq_right (by decide : ¬1#u64 ≤ 0#u64), ite_eq_right (by decide : ¬0#u8 > 0#u8)]
+  have lookupNone : control.lookup_receive_key
+      { send_sequence := 0#u64, receive_sequence := 1#u64,
+        receive_cache := { entries := Array.repeat 50#usize 0#u64, len := 0#u8 } } 1#u64 =
+      ok core.option.Option.None :=
+    control.lookup_receive_key_of_not_mem _ 1#u64 (by simp [control.RatchetState.Wf, control.SequenceCache.Wf])
+      (by simp [control.cacheSeqs])
+  have prefixTrue : receive_control_prefix_matches
+      { send_sequence := 0#u64, receive_sequence := 0#u64,
+        receive_cache := { entries := Array.repeat 50#usize 0#u64, len := 0#u8 } }
+      { send_sequence := 0#u64, receive_sequence := 1#u64,
+        receive_cache := { entries := Array.repeat 50#usize 0#u64, len := 0#u8 } } 0#u8 0#u8 = ok true := by
+    simp only [receive_control_prefix_matches, receive_control_prefix_matches_loop]
+    rw [loop.eq_def]
+    simp only [receive_control_prefix_matches_loop.body, ite_eq_right (by decide : ¬0#u8 > 0#u8)]
+  simp only [show UScalar.cast .U64 0#u8 = 0#u64 from rfl,
     show UScalar.cast .Usize 0#u8 = 0#usize from by scalar_tac,
     show (1#u64 - 0#u64 : RustM _) = ok 1#u64 from rfl,
     show (0#u64 + 1#u64 : RustM _) = ok 1#u64 from rfl,
     show (0#usize + 0#usize : RustM _) = ok 0#usize from
       (control.uscalar_add_eq_ok 0#usize 0#usize (by scalar_tac)).elim
         (fun z hz => hz.1.trans (congrArg ok (by have := hz.2; scalar_tac))),
-    lift, bind_tc_ok, ite_true, control.lookup_receive_key_unfold,
-    control.lookup_receive_key_loop, loop.eq_def, control.lookup_receive_key_loop.body,
-    ite_eq_right (by decide : ¬0#u8 < 0#u8), core.option.Option.is_some,
+    lift, bind_tc_ok, ite_true, lookupNone, prefixTrue, core.option.Option.is_some,
     Bool.false_eq_true, ite_false,
     control.capacity_eq_ok,
     ite_eq_right (by decide : ¬0#usize > UScalar.cast .Usize 50#u64),
-    receive_control_prefix_matches, receive_control_prefix_matches_loop,
-    receive_control_prefix_matches_loop.body,
-    ite_eq_left (by scalar_tac : 0#usize < UScalar.cast .Usize 50#u64),
-    ite_eq_left (by decide : 50#u8 > 0#u8),
-    ite_eq_right (by scalar_tac : ¬0#usize ≥ UScalar.cast .Usize 50#u64),
-    ite_eq_left (by decide : 0#u8 ≥ 0#u8)]
+    ite_eq_left (by scalar_tac : 0#usize < UScalar.cast .Usize 50#u64)]
   rw [control.array_index_eq_ok _ _ (by scalar_tac)]
   simp only [show (0#usize).val = 0 from by scalar_tac, bind_tc_ok,
     pending_receive_slots_are_valid, pending_receive_slots_are_valid_loop,

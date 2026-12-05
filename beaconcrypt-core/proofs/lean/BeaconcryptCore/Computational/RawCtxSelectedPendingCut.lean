@@ -25,6 +25,7 @@ def receivePending {Value Context : Type}
     staged_slots := pending.staged_slots
     first_slot := pending.first_slot
     skipped := pending.skipped
+    evicted := pending.evicted
     remaining := pending.remaining
     request := .known pending.request }
 

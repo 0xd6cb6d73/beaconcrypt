@@ -217,7 +217,7 @@ private theorem after_authentication (setup : PqxdhServerAuthExperiment.Setup ba
     (implementation : QueryImpl (RootSpec (n := n) (source := source) (E := E) (KemSK := KemSK)) (StateT S ProbComp))
     (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (completed : registration.CompletedBeacon) (before after : Whole (Auxiliary := Auxiliary) (Log := Log) (S := S))
-    (supported : (.ok (some completed), after) ∈ support ((evaluate implementation
+    (supported : (.ok (.finished (some completed)), after) ∈ support ((evaluate implementation
       (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication
         (n := n) (E := E) setup wire note owner oneTime reply)).run before)) :
     ∃ authenticated agreed initial, reply = .ok (.Ok authenticated) ∧
@@ -227,16 +227,26 @@ private theorem after_authentication (setup : PqxdhServerAuthExperiment.Setup ba
   cases reply with
   | fail error | div =>
     dsimp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication] at supported
-    have impossible := pure_reply implementation _ (RustM.ok (some completed)) before after supported
+    have impossible := pure_reply implementation _ _ before after supported
     cases impossible
   | ok result => cases result with
     | Err control =>
-      dsimp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication] at supported
-      have impossible := RustM.ok.inj (pure_reply implementation (RustM.ok none) (RustM.ok (some completed)) before after supported)
-      cases impossible
+      cases control <;>
+      · dsimp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication] at supported
+        have impossible := pure_reply implementation _ _ before after supported
+        cases impossible
     | Ok authenticated =>
-      obtain ⟨agreed, initial, began, literal, binding, tape⟩ := accepted setup wire note implementation owner oneTime authenticated completed before after supported
-      exact ⟨authenticated, agreed, initial, rfl, began, literal, binding, tape⟩
+      dsimp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication] at supported
+      rw [map_eq_bind_pure_comp, evaluate_bind, StateT.run_bind, mem_support_bind_iff] at supported
+      obtain ⟨⟨reply, between⟩, called, suffix⟩ := supported
+      simp only [Function.comp_apply, evaluate_pure, StateT.run_pure, mem_support_pure_iff, Prod.mk.injEq] at suffix
+      obtain ⟨same, rfl⟩ := suffix
+      cases reply with
+      | fail error | div => cases same
+      | ok value =>
+        cases same
+        obtain ⟨agreed, initial, began, literal, binding, tape⟩ := accepted setup wire note implementation owner oneTime authenticated completed before _ called
+        exact ⟨authenticated, agreed, initial, rfl, began, literal, binding, tape⟩
 
 /-- The SAME successful observed first-record descriptor retains the original pending pin and a literal pinned ML verification returning true after the actual mutable authentication prefix. -/
 theorem body_some (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
@@ -245,7 +255,7 @@ theorem body_some (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : R
     (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes) (pending : registration.BeaconPending)
     (packet : registration.ResponsePacket) (completed : registration.CompletedBeacon)
     (before after : Whole (Auxiliary := Auxiliary) (Log := Log) (S := S))
-    (supported : (.ok (some completed), after) ∈ support ((evaluate implementation
+    (supported : (.ok (.finished (some completed)), after) ∈ support ((evaluate implementation
       (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.body
         (n := n) (E := E) setup wire note pending (.Some packet) owner oneTime)).run before)) :
     ∃ agreed initial request middle checked,
@@ -291,7 +301,7 @@ theorem body_some_run (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire
     (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes) (pending : registration.BeaconPending)
     (packet : registration.ResponsePacket) (completed : registration.CompletedBeacon)
     (environment nextEnvironment : EnvState Auxiliary) (past later : List Log) (before after : S × Trace (S := S))
-    (supported : ((.ok (some completed), (nextEnvironment, later)), after) ∈ support
+    (supported : ((.ok (.finished (some completed)), (nextEnvironment, later)), after) ∈ support
       ((simulateQ (RegistrationNativePlatformPublicAdapterLiveDisclosureRootCollector.handler implementation)
         ((RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.body
           (n := n) (E := E) setup wire note pending (.Some packet) owner oneTime).run (environment, past))).run before)) :
@@ -302,13 +312,13 @@ theorem body_some_run (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire
       request.signature = packet.signature ∧ request.context = beaconcrypt_core.authentication.SIGNING_CONTEXT ∧
       RegistrationAuthenticationShared.verifyMldsa source.verify request = true ∧
       later = past ++ [note (.beaconFirstRecord initial (.ok (.Ok completed)))] := by
-  have actual : (.ok (some completed), ((nextEnvironment, later), after)) ∈ support
+  have actual : (.ok (.finished (some completed)), ((nextEnvironment, later), after)) ∈ support
       ((evaluate implementation (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.body
         (n := n) (E := E) setup wire note pending (.Some packet) owner oneTime)).run ((environment, past), before)) := by
     unfold evaluate
     simp only [StateT.run]
     rw [support_map]
-    exact ⟨((.ok (some completed), (nextEnvironment, later)), after), supported, rfl⟩
+    exact ⟨((.ok (.finished (some completed)), (nextEnvironment, later)), after), supported, rfl⟩
   obtain ⟨agreed, initial, request, middle, checked, began, literal, binding, key, signature, context, verified, tape⟩ :=
     body_some setup wire note implementation owner oneTime pending packet completed ((environment, past), before) ((nextEnvironment, later), after) actual
   rw [mldsa_run, mem_support_pure_iff] at verified

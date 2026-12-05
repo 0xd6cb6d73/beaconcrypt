@@ -20,7 +20,7 @@ noncomputable def prepareActive (setup : PqxdhServerAuthExperiment.Setup base Ke
     (pending : registration.BeaconPending) (aborted : pqxdh.BeaconAborted) (packet : Option registration.ResponsePacket) :
     InitialOpening.BeaconM n source P KemSK (Prepared source) := do
   let reply ← prepareAuthentication setup index pending aborted packet
-  prepareChoice owner oneTime reply
+  prepareChoice index owner oneTime reply
 
 private theorem active_bind_run {A B : Type}
     (decode : RawDecoder) (ctxCrypto : Pqxdh.Crypto) (key : CtxKey)
@@ -64,7 +64,7 @@ theorem prepare_active_prefix (setup : PqxdhServerAuthExperiment.Setup base KemS
   obtain ⟨head, headSupport, tailSupport⟩ := OracleComp.mem_support_bind_peel _ _ supported
   have reached := prepare_authentication_prefix setup decode ctxCrypto key crypto world stop direction ordinal
     index pending aborted packet owners environment before ctx held localMarkers head headSupport
-  exact prepare_choice_prefix decode ctxCrypto key crypto world stop direction ordinal owner oneTime
+  exact prepare_choice_prefix decode ctxCrypto key crypto world stop direction ordinal index owner oneTime
     head.1.1.1.1 head.1.1.1.2 head.1.1.2 head.1.2 head.2 reached.1 reached.2 result tailSupport
 
 private abbrev NativePreparedState (n : Nat) (source : RegistrationNativeMldsa.Source) (P KemSK A : Type) :=
@@ -104,7 +104,7 @@ theorem prepare_active_source (setup : PqxdhServerAuthExperiment.Setup base KemS
   let next : NativePreparedState n source P KemSK (RustM RegistrationResponseExecutor.ResponseResult) →
       ProbComp (NativePreparedState n source P KemSK (Prepared source)) := fun actual =>
     simulateQ (CellService.impl crypto world stop + CellService.coins)
-      ((((RegistrationNativePlatformPublicAdapterLiveFsHandleWord.prepareChoiceH owner oneTime actual.1.1.1).run
+      ((((RegistrationNativePlatformPublicAdapterLiveFsHandleWord.prepareChoiceH index owner oneTime actual.1.1.1).run
         actual.1.1.2).run actual.1.2).run actual.2)
   have headSource : projectPrepared key <$> head = _ :=
     prepare_authentication_source setup decode ctxCrypto key crypto world stop direction ordinal
@@ -116,7 +116,7 @@ theorem prepare_active_source (setup : PqxdhServerAuthExperiment.Setup base KemS
       intro actual supported
       have reached := prepare_authentication_prefix setup decode ctxCrypto key crypto world stop direction ordinal
         index pending aborted packet owners environment before ctx held localMarkers actual supported
-      have law := prepare_choice_source decode ctxCrypto key crypto world stop direction ordinal owner oneTime
+      have law := prepare_choice_source decode ctxCrypto key crypto world stop direction ordinal index owner oneTime
         actual.1.1.1.1 actual.1.1.1.2 actual.1.1.2 actual.1.2 actual.2 reached.1
       simpa only [Functor.map_map, id_map', projectPrepared] using congrArg (fun work => Prod.fst <$> work) law
     _ = _ := by

@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: 0BSD
 import BeaconcryptCore.Computational.RegistrationResponseExecutor
 
-/-! The actual mandatory response controller has three callback positions: response transcript hash, pinned Server ML verification, then record-AD hash. Only the two hash positions enter the shared hash bill. Every optional refusal and core rejection retains its reached prefix. -/
+/-! The actual mandatory response controller has three callback positions: response transcript hash, pinned Server ML verification, then record-AD hash. Only the two hash positions enter the shared hash bill. Every optional refusal and core rejection (a pre-verification rejection that keeps the pending registration) retains its reached prefix; the bounds are per authentication attempt. -/
 open OracleComp OracleSpec CoreModels Aeneas
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core
@@ -25,10 +25,10 @@ private theorem continue_bound (selected : RegistrationAuthenticationExecutor.Re
   | fail error | div => trivial
 
 private theorem result_bound (selected : RegistrationAuthenticationExecutor.Request → Prop)
-    [DecidablePred selected] (action : RustM (core.result.Result Input pqxdh.BeaconAborted))
+    [DecidablePred selected] (action : RustM (core.result.Result Input registration.RejectedResponse))
     (next : Input → OracleComp RegistrationAuthenticationExecutor.Spec (RustM RegistrationResponseExecutor.ResponseResult))
     (count : Nat) (bounded : ∀ value, (next value).IsQueryBoundP selected count) :
-    (RegistrationResponseExecutor.continueResult action next).IsQueryBoundP selected count := by
+    (RegistrationResponseExecutor.continueRejected action next).IsQueryBoundP selected count := by
   cases action with
   | ok result => cases result with
     | Ok value => exact bounded value

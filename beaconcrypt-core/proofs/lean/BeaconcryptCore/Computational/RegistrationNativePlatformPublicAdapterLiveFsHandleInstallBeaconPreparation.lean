@@ -40,19 +40,51 @@ private theorem finished_rejected_source (reply : RustM (Option Pqxdh.Bytes)) :
     (beacon_rejected_source cfg index root exposed owner reply owners environment before)
   simpa only [StateT.run_map, simulateQ_map, Functor.map_map, Prod.map_def, id_eq] using compared
 
-/-- Actual authentication choice preserves every failure, divergence and negative abort with the original saved owner. -/
-theorem prepare_choice_source (reply : RustM RegistrationResponseExecutor.ResponseResult) :
+/-- The pre-verification phase write-back is a pure local World-only frontend, so it restores the reference program exactly. -/
+private theorem beacon_restored_source {Value : Type} (publicIndex : Nat) (reply : Value) :
     Prod.map id (projectObserved cfg.setup.source root) <$> simulateQ (cells cfg root)
-      ((((prepareChoiceH owner oneTime reply).run owners).run environment).run before) =
+      ((((beaconRestoredH publicIndex owner reply).run owners).run environment).run before) =
       (simulateQ (observedWord cfg index root exposed)
-        (((RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.choice owner oneTime reply).run owners).run environment)).run
+        (((RegistrationNativePlatformPublicAdapterArchivalWordWorldOnly.frontend
+          (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored publicIndex owner reply)
+          (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet publicIndex owner reply)).run owners).run environment)).run
+            (projectObserved cfg.setup.source root before) := by
+  apply frontend_source_of_safe cfg index root exposed _ _ ?_ owners environment before
+  intro current localEnv
+  trivial
+
+private theorem finished_restored_source (publicIndex : Nat) (reply : RustM (Option Pqxdh.Bytes)) :
+    Prod.map id (projectObserved cfg.setup.source root) <$> simulateQ (cells cfg root)
+      ((((((RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.Prepared.finished (mlSource := source)) <$>
+        beaconRestoredH publicIndex owner reply).run owners).run environment).run before)) =
+      (simulateQ (observedWord cfg index root exposed)
+        (((((RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.Prepared.finished (mlSource := source)) <$>
+          RegistrationNativePlatformPublicAdapterArchivalWordWorldOnly.frontend
+            (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored publicIndex owner reply)
+            (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet publicIndex owner reply)).run owners).run environment))).run
+              (projectObserved cfg.setup.source root before) := by
+  have compared := congrArg (fun work => (fun result =>
+    ((((RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.Prepared.finished (mlSource := source)) result.1.1.1,
+      result.1.1.2), result.1.2), result.2)) <$> work)
+    (beacon_restored_source cfg index root exposed owner owners environment before publicIndex reply)
+  simpa only [StateT.run_map, simulateQ_map, Functor.map_map, Prod.map_def, id_eq] using compared
+
+/-- Actual authentication choice preserves every failure, divergence and post-verification abort with the original saved owner, and every pre-verification rejection as the same stored-phase write-back. -/
+theorem prepare_choice_source (publicIndex : Nat) (reply : RustM RegistrationResponseExecutor.ResponseResult) :
+    Prod.map id (projectObserved cfg.setup.source root) <$> simulateQ (cells cfg root)
+      ((((prepareChoiceH publicIndex owner oneTime reply).run owners).run environment).run before) =
+      (simulateQ (observedWord cfg index root exposed)
+        (((RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.choice publicIndex owner oneTime reply).run owners).run environment)).run
           (projectObserved cfg.setup.source root before) := by
   cases reply with
   | fail failure => exact finished_rejected_source cfg index root exposed owner owners environment before (.fail failure)
   | div => exact finished_rejected_source cfg index root exposed owner owners environment before .div
   | ok answer =>
       cases answer with
-      | Err failed => exact finished_rejected_source cfg index root exposed owner owners environment before (.ok none)
+      | Err failed =>
+          cases failed with
+          | Rejected _ => exact finished_restored_source cfg index root exposed owner owners environment before publicIndex (.ok none)
+          | Aborted _ => exact finished_rejected_source cfg index root exposed owner owners environment before (.ok none)
       | Ok authenticated =>
           simp only [prepareChoiceH, RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.choice,
             StateT.run_pure, simulateQ_pure, map_pure, Prod.map_def, id_eq]
@@ -70,7 +102,7 @@ theorem prepare_active_source (publicIndex : Nat) (pending : registration.Beacon
     StateT.run_bind, simulateQ_bind, map_bind]
   rw [← prepare_prefix_source cfg index root exposed publicIndex pending aborted packet owners environment before, bind_map_left]
   exact bind_congr (fun actual => prepare_choice_source cfg index root exposed owner oneTime
-    actual.1.1.2 actual.1.2 actual.2 actual.1.1.1)
+    actual.1.1.2 actual.1.2 actual.2 publicIndex actual.1.1.1)
 
 /-- Complete actual preparation preserves missing owners, inactive phases, native aborted-state failures and every active continuation. -/
 theorem prepare_finish_source (publicIndex : Nat) (packet : Option registration.ResponsePacket) :
@@ -98,11 +130,11 @@ theorem prepare_finish_source (publicIndex : Nat) (packet : Option registration.
               exact prepare_active_source cfg index root exposed saved scalar owners environment before publicIndex pending aborted packet
 
 omit primitives in
-/-- Every actual authentication choice retains the private reference frame through pure acceptance or mandatory physical abort. -/
-theorem prepare_choice_frame (reply : RustM RegistrationResponseExecutor.ResponseResult)
+/-- Every actual authentication choice retains the private reference frame through pure acceptance, the pure stored-phase write-back or mandatory physical abort. -/
+theorem prepare_choice_frame (publicIndex : Nat) (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (result : ((RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.Prepared source ×
       RegistrationNativeBeaconFrontend.State source) × EnvH) × (List (Option Handle) × StateH n source P KemSK))
-    (supported : result ∈ support ((((prepareChoiceH owner oneTime reply).run owners).run environment).run before)) :
+    (supported : result ∈ support ((((prepareChoiceH publicIndex owner oneTime reply).run owners).run environment).run before)) :
     ReferenceFrame before.2 result.2.2 := by
   cases reply with
   | fail failure | div =>
@@ -112,9 +144,15 @@ theorem prepare_choice_frame (reply : RustM RegistrationResponseExecutor.Respons
   | ok answer =>
       cases answer with
       | Err failed =>
-          simp only [prepareChoiceH, StateT.run_map, support_map] at supported
-          obtain ⟨actual, first, rfl⟩ := supported
-          exact beacon_rejected_frame owner _ owners environment before actual first
+          cases failed with
+          | Rejected _ =>
+              simp only [prepareChoiceH, StateT.run_map, support_map] at supported
+              obtain ⟨actual, first, rfl⟩ := supported
+              exact frontend_frame _ _ owners environment before actual first
+          | Aborted _ =>
+              simp only [prepareChoiceH, StateT.run_map, support_map] at supported
+              obtain ⟨actual, first, rfl⟩ := supported
+              exact beacon_rejected_frame owner _ owners environment before actual first
       | Ok authenticated =>
           simp only [prepareChoiceH, StateT.run_pure, mem_support_pure_iff] at supported
           cases supported
@@ -132,7 +170,7 @@ theorem prepare_active_frame (publicIndex : Nat) (pending : registration.BeaconP
   obtain ⟨actual, first, rest⟩ := supported
   exact referenceFrame_trans _ _ _
     (prepare_prefix_frame cfg publicIndex pending aborted packet owners environment before actual first)
-    (prepare_choice_frame owner oneTime actual.1.1.2 actual.1.2 actual.2 actual.1.1.1 result rest)
+    (prepare_choice_frame owner oneTime actual.1.1.2 actual.1.2 actual.2 publicIndex actual.1.1.1 result rest)
 
 /-- Complete actual preparation preserves every persistent private reference field on all owner, phase and Rust outcomes. -/
 theorem prepare_finish_frame (publicIndex : Nat) (packet : Option registration.ResponsePacket)

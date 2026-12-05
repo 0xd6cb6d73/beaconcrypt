@@ -32,7 +32,7 @@ theorem response_queries (native : QueryImpl RegistrationAuthenticationExecutor.
   cases query <;> simp only [AdapterPublicWrapperChildren.response, authentication,
     QueryImpl.apply_compose, AdapterAuthenticationStatefulResponse.native, simulateQ_map, simulateQ_spec_query]
 
-/-- Actual extracted response authentication and the selected native verifier/hash share the complete original monad. -/
+/-- Actual extracted response authentication and the selected native verifier/hash share the complete original monad; the wrapper sees the native result re-tagged by `bridgeResponse` (restated for c5ed42a8: rejections keep the pending registration). -/
 theorem response (native : QueryImpl RegistrationAuthenticationExecutor.Spec m)
     (parseEd : Slice U8 → m (RustM (core.result.Result ed.PublicKey ed.Error)))
     (verifyEd : Slice U8 → ed.PublicKey → m (RustM (core.option.Option (alloc.vec.Vec U8))))
@@ -40,9 +40,10 @@ theorem response (native : QueryImpl RegistrationAuthenticationExecutor.Spec m)
     (writer : QueryImpl (AdapterRegistrationWriterRequestMonad.Spec E) m)
     (pending : registration.BeaconPending) (packet : Option registration.ResponsePacket) :
     ((AdapterPublicWrapperChildren.children (authentication native parseEd verifyEd) recording writer).authenticateResponse pending packet).run =
-      simulateQ native (RegistrationResponseExecutor.begin pending packet) := by
+      AdapterPublicWrapperChildren.bridgeResponse <$> simulateQ native (RegistrationResponseExecutor.begin pending packet) := by
   rw [AdapterPublicWrapperChildren.response_run, response_queries, QueryImpl.simulateQ_compose]
-  exact congrArg (simulateQ native) (AdapterAuthenticationStatefulResponse.source pending packet)
+  exact congrArg (fun work => AdapterPublicWrapperChildren.bridgeResponse <$> simulateQ native work)
+    (AdapterAuthenticationStatefulResponse.source pending packet)
 
 /-- Each actual source authentication leaf is interpreted separately, including both Ed operations. -/
 def normalAuthentication (native : QueryImpl AdapterInitAuthenticationStateful.NativeSpec m) :

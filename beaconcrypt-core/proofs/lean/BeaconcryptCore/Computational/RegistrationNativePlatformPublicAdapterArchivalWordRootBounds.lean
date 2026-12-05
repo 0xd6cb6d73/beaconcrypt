@@ -140,7 +140,9 @@ private theorem choice_bound (setup : PqxdhServerAuthExperiment.Setup base KemSK
   cases reply with
   | fail error | div => exact (world_zero _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment).mono (by decide)
   | ok reply => cases reply with
-    | Err previous => exact (world_zero _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment).mono (by decide)
+    | Err previous => cases previous with
+      | Rejected _ => exact (world_zero _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner _) owners environment).mono (by decide)
+      | Aborted _ => exact (world_zero _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment).mono (by decide)
     | Ok authenticated => exact afterAuthentication_bound setup wire index owner oneTime authenticated owners environment
 
 private theorem active_bound (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)

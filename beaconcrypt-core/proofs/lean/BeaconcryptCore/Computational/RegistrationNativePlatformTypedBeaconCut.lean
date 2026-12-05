@@ -126,7 +126,7 @@ theorem finish
         (RegistrationNativePlatformPublicFrontend.beacon (RegistrationNativePlatformPublicFrontend.finish setup wire source index packet))).run beforeFront)).run before)) :
     ∃ ready : RegistrationBeaconReferenceRoot.Ready, ∃ current : SelectedOwner source,
     ∃ middle afterOwner afterEnv,
-      ((.ok (some ready),current),middle) ∈ support
+      ((.ok (.finished (some ready)),current),middle) ∈ support
         ((lower (interpreter implementation setup owner.scalar)
           ((RegistrationBeaconReferenceCompiler.finishPreparation setup source packet).run owner.view)).run (beforeFront.1.environment,before)) ∧
       ((.ok (some application),afterOwner),(afterEnv,after)) ∈ support

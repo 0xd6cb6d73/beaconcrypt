@@ -165,8 +165,8 @@ private theorem after_authentication (setup : PqxdhServerAuthExperiment.Setup ba
   cases result with
   | fail error | div=>exact pure_holds _
   | ok optional=>cases optional with
-    | Err control=>exact pure_holds _
-    | Ok authenticated=>exact accepted setup wire owner scalar authenticated
+    | Err control=>cases control <;> exact pure_holds _
+    | Ok authenticated=>exact map_holds _ _ (accepted setup wire owner scalar authenticated)
 
 theorem body (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (pending : registration.BeaconPending) (packet : core.option.Option registration.ResponsePacket)

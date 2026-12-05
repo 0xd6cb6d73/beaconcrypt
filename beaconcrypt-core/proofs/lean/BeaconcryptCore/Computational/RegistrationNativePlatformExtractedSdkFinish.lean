@@ -25,7 +25,7 @@ variable [localOps : AdapterPublicWrapperRequestMonad.LocalOperations (AdapterPu
 variable [crypto : AdapterPublicWrapperRequestMonad.CryptoOperations (AdapterPublicWrapperRustT.RustT (RegistrationNativeBeaconFrontend.M n KemSK source RegistrationServerRoleBackend.State))]
 variable {E : Type}
 abbrev BodyResult (n : Nat) (KemSK : Type) (source : RegistrationNativeMldsa.Source) :=
-  (RustM (Option registration.CompletedBeacon) × RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) × RegistrationNativeExperiment.State n KemSK source
+  (RustM RegistrationNativeFinishFactor.Ending × RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) × RegistrationNativeExperiment.State n KemSK source
 def decodedPacket (packet : Option registration.ResponsePacket) : core.option.Option registration.ResponsePacket :=
   match packet with | none=>.None | some value=>.Some value
 noncomputable def runner {Platform : Type} (coins : QueryImpl unifSpec (StateT Platform ProbComp))
@@ -37,7 +37,7 @@ noncomputable def runner {Platform : Type} (coins : QueryImpl unifSpec (StateT P
   simulateQ coins (RegistrationNativeFinishLifetime.tree setup checks representation created wire pending packet owner scalar before)
 noncomputable def sourceProjection (self : beaconcrypt_public_wrapper.beacon.Beacon) (pending : registration.BeaconPending)
     (result : BodyResult n KemSK source) :=
-  (AdapterPublicFinishNormalized.output {self with state := .Aborted (RegistrationResponse.abortedState pending)} result.1.1, result.2)
+  (AdapterPublicFinishNormalized.outputEnding {self with state := .Aborted (RegistrationResponse.abortedState pending)} self pending result.1.1, result.2)
 noncomputable def nativeProjection (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source) (pending : registration.BeaconPending)
     (owners : List (RegistrationNativeBeaconFrontend.Owner source)) (result : BodyResult n KemSK source) :=
   (RegistrationNativeFinishTerminalTree.bytes result.1.1,
@@ -75,7 +75,7 @@ theorem same_execution (setup : PqxdhServerAuthExperiment.Setup base KemSK) (che
     ((RegistrationNativeExperiment.beacon setup checks representation created
       ((beaconcrypt_public_request.beacon.Beacon.Insts.BeaconcryptBeaconProviderBeacon.finish_registration
       (m := AdapterPublicWrapperRustT.RustT (RegistrationNativeBeaconFrontend.M n KemSK source RegistrationServerRoleBackend.State)) self input).run)).run before =
-        (fun result => (AdapterPublicFinishNormalized.output {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} result.1.1, result.2)) <$>
+        (fun result => (AdapterPublicFinishNormalized.outputEnding {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} self pending result.1.1, result.2)) <$>
           RegistrationNativeFinishLifetime.tree setup checks representation created wire pending (packet input) owner scalar before) ∧
     ((RegistrationNativeExperiment.beacon setup checks representation created
       (RegistrationNativePlatformExtractedFinish.finish setup source wire index (packet input))).run before =
@@ -151,11 +151,11 @@ theorem returned_material (view : AdapterPublicWrapperState.MaterialView source 
     (related : AdapterPublicWrapperState.Beacon view setup.joint before.pool self owner before.server.world.world.1.owners[owner.worldOwner]?)
     (selected : before.beacons[index]? = some owner) (phase : owner.phase = .initSent pending scalar)
     (decoded : Option registration.ResponsePacket)
-    (result : (RustM (Option registration.CompletedBeacon) × RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) × RegistrationNativeExperiment.State n KemSK source)
+    (result : (RustM RegistrationNativeFinishFactor.Ending × RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) × RegistrationNativeExperiment.State n KemSK source)
     {Platform : Type} (coins : QueryImpl unifSpec (StateT Platform ProbComp)) (previous afterPlatform : Platform)
     (reached : (result,afterPlatform) ∈support ((runner coins setup checks representation created wire pending decoded owner scalar before).run previous)) :
     ∃ returned : AdapterPublicFinishBody.Result,
-      AdapterPublicFinishNormalized.output {self with state := .Aborted (RegistrationResponse.abortedState pending)} result.1.1 = .ok returned ∧
+      AdapterPublicFinishNormalized.outputEnding {self with state := .Aborted (RegistrationResponse.abortedState pending)} self pending result.1.1 = .ok returned ∧
       AdapterPublicFinishEndpoint.bytes (.ok returned) = RegistrationNativeFinishTerminalTree.bytes result.1.1 ∧
       (AdapterPublicFinishLifetime.finalState index owner (RegistrationResponse.abortedState pending) before.beacons result).beacons[index]? =
         some (AdapterPublicFinishLifetime.ownerAfter owner (RegistrationResponse.abortedState pending) result.1.1) ∧

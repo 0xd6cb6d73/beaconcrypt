@@ -25,8 +25,8 @@ theorem authenticate_response_total (contracts : Contracts)
     ∃ result, beaconcrypt.auth.authenticate_response pending packet = ok result := by
   obtain ⟨admission, admitted⟩ := RegistrationResponse.begin_response_authentication_total pending packet
   cases admission with
-  | Err aborted =>
-    exact ⟨_, Refinement.AdapterResponseAuthentication.admission_rejected pending packet aborted admitted⟩
+  | Err rejected =>
+    exact ⟨_, Refinement.AdapterResponseAuthentication.admission_rejected pending packet rejected admitted⟩
   | Ok stage =>
     obtain ⟨parts, requested, _⟩ := Refinement.RegistrationResponse.response_hash_request_exact stage
     let request : registration.HashRequest := .Triple parts
@@ -34,14 +34,10 @@ theorem authenticate_response_total (contracts : Contracts)
     simp only [request] at hashed
     obtain ⟨resumed, resumedHash⟩ := RegistrationResponse.ResponseHash_resume_total stage digest
     cases resumed with
-    | Err aborted =>
-      refine ⟨.Err aborted, ?_⟩
+    | Err rejected =>
+      refine ⟨.Err (.Rejected rejected), ?_⟩
       simp only [beaconcrypt.auth.authenticate_response, admitted,
-        core.result.Result.Insts.CoreOpsTry_traitTry.branch,
-        core.result.Result.Insts.CoreOpsTry_traitTryTResultInfallibleE.branch,
-        requested, beaconcrypt.auth.execute_hash, hashed, resumedHash,
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResultInfallibleE.from_residual,
-        core.convert.From.Blanket.from, bind_tc_ok]
+        requested, beaconcrypt.auth.execute_hash, hashed, resumedHash, bind_tc_ok]
     | Ok verification =>
       obtain ⟨verificationRequest, requestedVerification⟩ :
           ∃ result, verification.request = ok result := ⟨_, rfl⟩
@@ -64,9 +60,10 @@ theorem authenticate_response_total (contracts : Contracts)
             obtain ⟨result, returned, _⟩ :=
               Refinement.RegistrationResponse.response_ad_hash_some_exact adStage value
             exact ⟨_, returned⟩
-        exact ⟨result, (Refinement.AdapterResponseAuthentication.replies_forwarded pending packet
+        refine ⟨Refinement.AdapterResponseAuthentication.adResult result, ?_⟩
+        rw [Refinement.AdapterResponseAuthentication.replies_forwarded pending packet
           stage request digest verification verificationRequest true adStage adRequest adDigest
           admitted requested hashed resumedHash requestedVerification checked resumedVerification
-          requestedAd hashedAd).trans returned⟩
+          requestedAd hashedAd, returned, bind_tc_ok]
 
 end BeaconcryptCore.PanicFreedom.AdapterResponseAuthentication

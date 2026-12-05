@@ -4,7 +4,7 @@ import BeaconcryptCore.PanicFreedom.RatchetReceive
 /-!
 # Future receive refinement
 
-A future receive derives skipped materials privately before requesting authentication of the target. The staging invariant records the exact old control prefix, each appended logical sequence, each corresponding derived material, and the chain requested at the next KDF phase. The ideal PQXDH and ratchet models are unchanged.
+A future receive derives skipped materials privately before requesting authentication of the target. When the cached keys and the skipped keys together exceed the capacity of 50, the continuation first evicts, privately, exactly the excess oldest cached keys; the entry kernel is untouched until publication. The staging invariant records the eviction that the continuation was admitted with, the exact surviving control prefix, each appended logical sequence, each corresponding derived material, and the chain requested at the next KDF phase.
 -/
 
 open CoreModels Aeneas
@@ -45,7 +45,15 @@ structure FutureStagedRefines
   empty : ∀ i, i < 50 → (i < first ∨ first + count ≤ i) →
     slots.val[i]! = core.option.Option.None
 
-/-- A live KDF continuation owns a private prefix of the admitted future derivations. -/
+/-- The production eviction of `count` oldest cached keys from the entry control state succeeds with `eviction`, which keeps both counters and has exactly `eviction.kept` live entries. -/
+structure EvictionRefines (entry : ratchet.control.RatchetState) (count : Std.U8)
+    (eviction : ReceiveEviction) : Prop where
+  evict : evict_oldest_receive_keys entry count = ok (core.option.Option.Some eviction)
+  sendSequence : eviction.state.send_sequence = entry.send_sequence
+  receiveSequence : eviction.state.receive_sequence = entry.receive_sequence
+  length : eviction.state.receive_cache.len = eviction.kept
+
+/-- A live KDF continuation owns a private prefix of the admitted future derivations. The target skips at most 50 keys; the continuation evicts exactly the excess of the cached keys plus the skipped keys over the capacity of 50, computed from the entry control state by the production eviction, and stages its derivations from the first slot after the surviving keys. -/
 structure FutureKdfRefines
     (cr : Ratchet.Crypto ratchet.RatchetChain ratchet.RatchetMaterial AD PT CT)
     (origin : ratchet.RatchetChain)
@@ -58,16 +66,33 @@ structure FutureKdfRefines
   contextEq : pending.context = context
   targetEq : pending.target = target
   future : receive.n < target.val
-  capacity : entry.refined.control.receive_cache.len.val + (target.val - receive.n - 1) ≤ 50
+  gapBound : target.val - receive.n - 1 ≤ 50
   position : count < target.val - receive.n
-  firstSlot : pending.first_slot = entry.refined.control.receive_cache.len
+  evictedCount : pending.evicted.val =
+    entry.refined.control.receive_cache.len.val + (target.val - receive.n - 1) - 50
+  firstSlot : pending.first_slot.val = entry.refined.control.receive_cache.len.val - pending.evicted.val
+  eviction : ∃ eviction : ReceiveEviction,
+    EvictionRefines entry.refined.control pending.evicted eviction ∧ pending.first_slot = eviction.kept ∧
+    FutureControlRefines eviction.state count pending.working_control
   skipped : pending.skipped.val = count
   remaining : pending.remaining.val = target.val - receive.n - count
-  control : FutureControlRefines entry.refined.control count pending.working_control
-  staging : FutureStagedRefines cr receive.ck receive.n
-    entry.refined.control.receive_cache.len.val count pending.staged_slots
+  staging : FutureStagedRefines cr receive.ck receive.n pending.first_slot.val count pending.staged_slots
   requestInput : pending.request.input = (Ratchet.chainAt cr receive.ck count).bytes
   requestInfo : pending.request.info = ratchet.SYM_RATCHET_INFO
+
+/-- The surviving keys and the skipped keys of an admitted future receive fit into the capacity of 50. -/
+theorem FutureKdfRefines.first_add_gap_le
+    {cr : Ratchet.Crypto ratchet.RatchetChain ratchet.RatchetMaterial AD PT CT}
+    {origin : ratchet.RatchetChain} {send : Ratchet.SendState ratchet.RatchetChain}
+    {receive : Ratchet.RecvState ratchet.RatchetChain ratchet.RatchetMaterial}
+    {entry : ConcreteRatchetKernel} {context : Context} {target : Std.U64} {count : Nat}
+    {pending : ReceiveKdf Context}
+    (h : FutureKdfRefines cr origin send receive entry context target count pending) :
+    pending.first_slot.val + (target.val - receive.n - 1) ≤ 50 := by
+  have h1 := h.evictedCount
+  have h2 := h.firstSlot
+  have h3 := h.gapBound
+  omega
 
 /-- An array update changes exactly its selected in-bounds cell. -/
 theorem array_set_get! {α : Type} [Inhabited α] {n : Std.Usize}
@@ -162,10 +187,18 @@ theorem FutureKdfRefines.resume_more
       pending.resume response = ok (ReceiveEffect.ReceiveKdfRequested next) ∧
       FutureKdfRefines cr origin send receive entry context target (count + 1) next := by
   have hreceive := h.entryRefines.receiveControl.seq
-  rcases h with ⟨hentry, hentryEq, hcontext, htarget, hfuture, hcap, hpos, hfirst, hskipped, hremaining, hcontrol, hstaging, hinput, hinfo⟩
+  have hroom := h.first_add_gap_le
+  rcases h with ⟨hentry, hentryEq, hcontext, htarget, hfuture, hgap, hpos, hevicted, hfirstval, heviction, hskipped, hremaining, hstaging, hinput, hinfo⟩
+  obtain ⟨eviction, hevictionRefines, hfirst, hcontrol⟩ := heviction
+  have hfirstlen : pending.first_slot.val = eviction.state.receive_cache.len.val := by
+    rw [hfirst, hevictionRefines.length]
+  have hevrs : eviction.state.receive_sequence = entry.refined.control.receive_sequence :=
+    hevictionRefines.receiveSequence
+  have hevrsv : eviction.state.receive_sequence.val = entry.refined.control.receive_sequence.val := by
+    rw [hevrs]
   obtain ⟨hsend, hsequence, hlen, hprefix, happended⟩ := hcontrol
   obtain ⟨advanced, hadvanced, hadvancedSequence, hadvancedSlot, hadvancedControl⟩ :=
-    FutureControlRefines.advance entry.refined.control pending.working_control count
+    FutureControlRefines.advance eviction.state pending.working_control count
       ⟨hsend, hsequence, hlen, hprefix, happended⟩ (by scalar_tac) (by omega)
   obtain ⟨hadvsend, hadvsequence, hadvlen, hadvprefix, hadvappended⟩ := hadvancedControl
   have hlast := hadvappended count (by omega)
@@ -205,8 +238,9 @@ theorem FutureKdfRefines.resume_more
     simp only [bind_tc_ok, hskippedNext, hremainingNext, RatchetChain.as_bytes, SymmetricRatchetKdfRequest.new]
     rw [array_update_eq_ok _ _ _ (by scalar_tac)]
     rfl
-  · refine ⟨hentry, hentryEq, hcontext, htarget, hfuture, hcap, ?_, hfirst, ?_, ?_,
-      ⟨hadvsend, hadvsequence, hadvlen, hadvprefix, hadvappended⟩, ?_, ?_, rfl⟩
+  · refine ⟨hentry, hentryEq, hcontext, htarget, hfuture, hgap, ?_, hevicted, hfirstval,
+      ⟨eviction, hevictionRefines, hfirst, ⟨hadvsend, hadvsequence, hadvlen, hadvprefix, hadvappended⟩⟩,
+      ?_, ?_, ?_, ?_, rfl⟩
     · omega
     · simpa [next, hskipped] using hskippedVal
     · simpa [next, hremaining, Nat.sub_sub, Nat.add_assoc] using hremainingVal

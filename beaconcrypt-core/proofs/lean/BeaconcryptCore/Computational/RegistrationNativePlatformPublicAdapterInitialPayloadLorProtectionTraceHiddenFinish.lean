@@ -84,9 +84,12 @@ theorem finish_source (mldsa : RegistrationNativeMldsa.Source) (packet : Option 
         rw [abort_source setup wire route sign seed scalar candidate selected pairs publicKey challenge localScalar owner _ env]
       | ok acceptedResponse =>
         cases acceptedResponse with
-        | Err previous =>
-          simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure, simulateQ_bind, simulateQ_pure]
-          rw [abort_source setup wire route sign seed scalar candidate selected pairs publicKey challenge localScalar owner _ env]
+        | Err previous => cases previous with
+          | Rejected _ =>
+            simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind, simulateQ_pure]
+          | Aborted _ =>
+            simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_pure, simulateQ_bind, simulateQ_pure]
+            rw [abort_source setup wire route sign seed scalar candidate selected pairs publicKey challenge localScalar owner _ env]
         | Ok accepted =>
           exact phase_source setup wire route sign seed scalar candidate selected pairs publicKey challenge localScalar owner _ oneTime accepted env
 #guard_full_output_values phase_source includes [RegistrationNativePlatformPublicAdapterInitialPayloadLorProtectionTraceHiddenBeaconAgreement.agreement, RegistrationNativePlatformPublicAdapterInitialPayloadLorProtectionTraceHiddenFinishLeaves.complete_source, RegistrationNativePlatformPublicAdapterInitialPayloadLorProtectionTraceHiddenFinishLeaves.abort_source]

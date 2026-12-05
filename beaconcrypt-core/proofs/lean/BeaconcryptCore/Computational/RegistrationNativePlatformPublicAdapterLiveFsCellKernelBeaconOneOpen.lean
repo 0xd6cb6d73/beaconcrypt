@@ -23,7 +23,7 @@ private def pending (descriptor : RegistrationBeaconBoundSource.PublicAgreement)
       .PreparedReceiveFutureCase
         ⟨⟨0#u64, 1#u64, ⟨Std.Array.repeat 50#usize 0#u64, 0#u8⟩⟩,
           .known (RawCtxFreshChainCut.concreteChain (nextChain output.1)), Std.Array.repeat 50#usize .None,
-          1#u64, RawCtxFreshChainCut.concreteMaterial (material output.1), 0#u8, 0#u8⟩⟩)
+          1#u64, RawCtxFreshChainCut.concreteMaterial (material output.1), 0#u8, 0#u8, 0#u8⟩⟩)
 
 private theorem pending_input (descriptor : RegistrationBeaconBoundSource.PublicAgreement) (output : PqxdhServerAuthKeySchedule.Output) :
     RawCtxWholeOwner.arguments (pending descriptor output) = some (opened descriptor output) := by

@@ -104,24 +104,26 @@ theorem accepted_lift (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire
   | fail error | div => exact (lift_pure _).symm
   | ok phase => exact record_suffix_lift setup wire self phase
 
+/-- `self` is the Beacon after the early Aborted update and `original` the Beacon before the call; a pre-verification rejection restores `original`'s keys with the returned pending registration. -/
 noncomputable def afterAuthentication (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
-    (self : beaconcrypt_public_wrapper.beacon.Beacon) (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
+    (self original : beaconcrypt_public_wrapper.beacon.Beacon) (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) : OracleComp (Trusted n KemSK) (RustM AdapterPublicFinishBody.Result) :=
   match reply with
   | .fail error => pure (.fail error)
   | .div => pure .div
-  | .ok (.Err control) => pure (.ok (.None, {self with state := .Aborted control}))
+  | .ok (.Err (.Rejected rejected)) => pure (.ok (.None, AdapterPublicFinishTree.restored original rejected.pending))
+  | .ok (.Err (.Aborted control)) => pure (.ok (.None, {self with state := .Aborted control}))
   | .ok (.Ok authenticated) => accepted setup wire self owner scalar authenticated
 
 theorem after_lift (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
-    (self : beaconcrypt_public_wrapper.beacon.Beacon) (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
+    (self original : beaconcrypt_public_wrapper.beacon.Beacon) (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) :
-    AdapterPublicFinishTree.afterAuthentication (n := n) (Auxiliary := Auxiliary) setup wire self owner scalar reply =
-      RegistrationNativeAgreementJournal.lift (afterAuthentication setup wire self owner scalar reply) := by
+    AdapterPublicFinishTree.afterAuthentication (n := n) (Auxiliary := Auxiliary) setup wire self original owner scalar reply =
+      RegistrationNativeAgreementJournal.lift (afterAuthentication setup wire self original owner scalar reply) := by
   cases reply with
   | fail error | div => exact (lift_pure _).symm
   | ok outcome => cases outcome with
-    | Err control => exact (lift_pure _).symm
+    | Err failure => cases failure <;> exact (lift_pure _).symm
     | Ok authenticated => exact accepted_lift setup wire self owner scalar authenticated
 
 noncomputable def program (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
@@ -129,7 +131,7 @@ noncomputable def program (setup : PqxdhServerAuthExperiment.Setup base KemSK) (
     (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes) : OracleComp (Trusted n KemSK) (RustM AdapterPublicFinishBody.Result) := do
   let reply ← simulateQ (authentication (source := source) setup)
     (RegistrationResponseExecutor.begin pending (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input)))
-  afterAuthentication setup wire {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} owner scalar reply
+  afterAuthentication setup wire {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} self owner scalar reply
 
 variable [platform : PublicWrapperPlatform.Platform] [PublicWrapperPlatform.CryptoOperations]
 variable [localOps : AdapterPublicWrapperRequestMonad.LocalOperations (AdapterPublicWrapperRustT.RustT (M n KemSK source Auxiliary))]
@@ -174,7 +176,7 @@ theorem source_tree (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire :
   rw [leaves, RegistrationNativeAgreementJournal.simulate_lift, lift_bind]
   apply bind_congr
   intro reply
-  exact after_lift setup wire _ owner scalar reply
+  exact after_lift setup wire _ self owner scalar reply
 
 theorem source_joint (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (erased : commitment.CommitmentTranscript)

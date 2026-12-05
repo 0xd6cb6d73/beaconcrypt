@@ -32,7 +32,7 @@ theorem prepared (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (handle : owner.kemHandle = selected)
     (ciphertext : packet.public.kem_cipher_text = PqxdhAcceptedRegistration.ciphertextArray challenge)
     (pin : absBytes packet.public.identity_key = (setup.joint.publicKeys seed).ed25519.toList)
-    (supported : ((.ok (some ready), afterOwner), after) ∈ support
+    (supported : ((.ok (.finished (some ready)), afterOwner), after) ∈ support
       ((lower (localImpl setup wire route sign (RegistrationNativeSecretWordMessage.input setup.joint setup.dh seed scalar)
           (RegistrationNativeSecretWordProtection.inside (setup.joint.staticDh seed (setup.dh.publicKey scalar)))
           (RegistrationNativeSecretWordKemEarly.early setup.baseImpl setup.kem selected pairs publicKey challenge) outer false)

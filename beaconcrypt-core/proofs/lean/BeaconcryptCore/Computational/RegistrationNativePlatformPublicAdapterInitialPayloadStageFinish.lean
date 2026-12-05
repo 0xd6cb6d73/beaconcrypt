@@ -90,7 +90,7 @@ noncomputable def environment : QueryImpl (PqxdhRecordLiftInterface.EnvEffects n
 noncomputable def prepared (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Source)
     (packet : Option registration.ResponsePacket) :
     RegistrationNativePlatformBeaconMaterialFrontend.M source Auxiliary (OracleComp (Spec n KemSK))
-      (RustM (Option RegistrationBeaconReferenceRoot.Ready)) := fun owner env =>
+      (RustM (RegistrationBeaconReferenceCompiler.Preparation RegistrationBeaconReferenceRoot.Ready)) := fun owner env =>
   simulateQ prefixEmbedding (simulateQ compilePrefix
     (((RegistrationBeaconReferenceCompiler.finishPreparation setup source packet).run owner).run env))
 
@@ -126,7 +126,8 @@ noncomputable def finish (setup : Setup base KemSK) (wire : RegistrationNativeWi
     | .div => pure .div
     | .ok _ => do
         let result ← prepared setup source packet
-        after setup.source wire.frameWrite selectedSlot knownKeys owner result
+        RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none))
+          (after setup.source wire.frameWrite selectedSlot knownKeys owner) result
   | _ => pure (.ok none)
 
 /-- The executable completion cannot inspect the selected known-key table cell, for any incoming frame or material reply. -/
@@ -157,7 +158,12 @@ theorem finish_selected_cell (setup : Setup base KemSK) (wire : RegistrationNati
     (source : RegistrationNativeMldsa.Source) (packet : Option registration.ResponsePacket) :
     finish (n := n) (Auxiliary := Auxiliary) setup wire selectedSlot (Function.update knownKeys selectedSlot replacement) source packet =
       finish setup wire selectedSlot knownKeys source packet := by
-  simp only [finish, after_selected_cell]
+  have same : after (n := n) (KemSK := KemSK) (Auxiliary := Auxiliary) setup.source wire.frameWrite selectedSlot
+      (Function.update knownKeys selectedSlot replacement) (source := source) =
+      after setup.source wire.frameWrite selectedSlot knownKeys := by
+    funext owner result
+    exact after_selected_cell setup.source wire.frameWrite selectedSlot knownKeys replacement owner result
+  simp only [finish, same]
 
 /-- The preparation interface cannot request the old reply containing initial key32. -/
 theorem material_blocked (message : RegistrationNativeRelatedFamily.Message) :
@@ -173,7 +179,7 @@ noncomputable def factored (setup : Setup base KemSK) (wire : RegistrationNative
     | .div => pure .div
     | .ok _ => do
         let prepared ← RegistrationBeaconReferenceCompiler.finishPreparation setup source packet
-        RegistrationNativePlatformBeaconContinuation.afterPrepared setup.source wire.frameWrite owner prepared
+        RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none)) (RegistrationNativePlatformBeaconContinuation.afterPrepared setup.source wire.frameWrite owner) prepared
   | _ => pure (.ok none)
 
 /-- The actual current source Finish factors at preparation without changing its consumption/authentication/failure behavior. -/
@@ -198,15 +204,14 @@ theorem factor (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
       apply bind_congr
       rintro ⟨⟨authenticated, current⟩, afterEnv⟩
       cases authenticated with
-      | fail error | div =>
-        simp only [StateT.run_pure, pure_bind, RegistrationNativePlatformBeaconContinuation.afterPrepared]
+      | fail error | div => rfl
       | ok value => cases value with
-        | Err previous =>
-          simp only [StateT.run_pure, pure_bind, RegistrationNativePlatformBeaconContinuation.afterPrepared]
+        | Err previous => cases previous <;> rfl
         | Ok accepted =>
           simp only [RegistrationNativePlatformBeaconPhase.phase, StateT.run_bind, StateT.run_lift,
             bind_pure_comp, bind_map_left]
-          simp only [StateT.run_map, bind_map_left]
+          simp only [StateT.run_map, bind_map_left, RegistrationBeaconReferenceCompiler.Preparation.after_ofResult]
+          simp only [StateT.run_lift, StateT.run_bind, StateT.run_pure, bind_assoc, pure_bind]
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadStageFinish
 

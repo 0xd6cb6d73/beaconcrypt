@@ -84,7 +84,7 @@ theorem aborted_backend (index : Nat) (owner : RegistrationNativeBeaconFrontend.
     (.inr (.advanceOwner owner.worldOwner .aborted)) rfl
 
 theorem finish_backend (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
-    (control : pqxdh.BeaconAborted) (reply : RustM (Option registration.CompletedBeacon))
+    (control : pqxdh.BeaconAborted) (reply : RustM RegistrationNativeFinishFactor.Ending)
     (owners : List (RegistrationNativeBeaconFrontend.Owner source))
     (environment : RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) (state : Native) :
     backend (RegistrationNativeFinishTerminalTree.after index owner control reply
@@ -93,8 +93,10 @@ theorem finish_backend (index : Nat) (owner : RegistrationNativeBeaconFrontend.O
   cases reply with
   | fail error | div => exact (aborted_backend index owner control _).trans (environment_backend environment owners state)
   | ok result => cases result with
-    | none => exact (aborted_backend index owner control _).trans (environment_backend environment owners state)
-    | some completed => exact (installed_backend index owner completed _).trans (environment_backend environment owners state)
+    | rejected => rfl
+    | finished optional => cases optional with
+      | none => exact (aborted_backend index owner control _).trans (environment_backend environment owners state)
+      | some completed => exact (installed_backend index owner completed _).trans (environment_backend environment owners state)
 
 theorem worldBackend_idempotent (world : PqxdhRecordLiftWorld.State n) :
     worldBackend (worldBackend world)=worldBackend world := by
@@ -230,7 +232,7 @@ theorem finish_continuation {A : Type} (coins : QueryImpl unifSpec (StateT Platf
     (setup : PqxdhServerAuthExperiment.Setup base KemSK) (checks : PqxdhServerAuthExperiment.Checks)
     (representation : RegistrationServerRoleBackend.ConvertedIdentity setup) (created : PqxdhLiveServerConstruction.Created (Std.Array Std.U8 151#usize))
     (work : OracleComp (LeafSpec KemSK) A) (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
-    (control : pqxdh.BeaconAborted) (reply : RustM (Option registration.CompletedBeacon))
+    (control : pqxdh.BeaconAborted) (reply : RustM RegistrationNativeFinishFactor.Ending)
     (owners : List (RegistrationNativeBeaconFrontend.Owner source))
     (environment : RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State)
     (before : Native) (previous : Platform) :

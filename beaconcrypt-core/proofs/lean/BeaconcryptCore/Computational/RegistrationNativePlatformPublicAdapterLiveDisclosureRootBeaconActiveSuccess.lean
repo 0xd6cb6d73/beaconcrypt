@@ -60,7 +60,7 @@ theorem active (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : Regi
       pending packet completed environment middleEnvironment past middleTape before middle called
   have kept := RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconActiveCut.retained implementation agreed
     ((((RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconLoggedFactor.terminal
-      (n := n) (E := E) index owner (.ok (some completed))).run middleTape).run
+      (n := n) (E := E) index owner (.ok (.finished (some completed)))).run middleTape).run
         (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconActiveCut.abortedOwners index pending owners)).run middleEnvironment)
       middle after (((.ok (some application), later), nextOwners), nextEnvironment) witnessed suffix
   have suffixTape := suffix

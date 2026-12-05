@@ -50,12 +50,12 @@ theorem inactive_run (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire 
   | initSent pending oneTime => exact (inactive pending oneTime phase).elim
   | fresh | freshWithCoins oneTime | established completed | aborted control => rfl
 
-/-- Missing response bytes reach actual response-authentication rejection and produce no first-record Stage in the literal complete factor. -/
+/-- Missing response bytes reach actual response-authentication rejection (the pre-verification retry outcome) and produce no first-record Stage in the literal complete factor. -/
 theorem none_factor (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (note : RegistrationNativePlatformPublicAdapterSourceTrace.Stage → Log) (pending : registration.BeaconPending)
     (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes) :
     RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.body (n := n) (mlSource := source) (E := E) (Auxiliary := Auxiliary)
-      setup wire note pending .None owner oneTime = pure (.ok none) := by
+      setup wire note pending .None owner oneTime = pure (.ok .rejected) := by
   unfold RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.body
   rw [RegistrationResponseExecutor.begin_malformed, simulateQ_pure]
   rfl

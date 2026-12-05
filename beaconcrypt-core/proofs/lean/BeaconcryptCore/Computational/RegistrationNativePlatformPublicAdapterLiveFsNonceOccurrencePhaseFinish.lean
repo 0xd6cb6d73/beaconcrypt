@@ -65,9 +65,14 @@ theorem finish_prepare_forward (setup : PqxdhServerAuthExperiment.Setup base Kem
         exact finish_pure_forward _ owners environment before result supported
       | ok aborted =>
         simp only [found, phase, abortedResult] at supported
-        rw [prepareActive_owners setup index owner scalar pending aborted packet owners environment before result supported]
-        exact owners_advance_phase_update owners index (.aborted aborted)
-          (fun current _ => phase_rank_le_two current.phase)
+        rcases prepareActive_owners setup index owner scalar pending aborted packet owners environment before result supported
+          with kept | ⟨_, restored⟩
+        · rw [kept]
+          exact owners_advance_phase_update owners index (.aborted aborted)
+            (fun current _ => phase_rank_le_two current.phase)
+        · rw [restored]
+          exact owners_advance_phase_update owners index owner.phase
+            (fun current atIndex => by rw [found] at atIndex; cases atIndex; exact Nat.le_refl _)
 
 /-- Every actual opening/install/rejection poststate retains phases or sets the same position to terminal Established. -/
 theorem finish_post_forward (kdf : FixedHkdfSha512NoSaltSource) (index : Nat)

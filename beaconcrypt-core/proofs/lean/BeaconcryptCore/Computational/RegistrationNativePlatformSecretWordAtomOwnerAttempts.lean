@@ -58,7 +58,7 @@ local notation "typed" => RegistrationNativePlatformSecretWordExecution.traced s
 
 attribute [local irreducible] RegistrationNativePlatformSecretWordOpen.accept
 
-private theorem trace_cost (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (before : TracedState (Front source Platform) n KemSK)
+private theorem trace_bound (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (before : TracedState (Front source Platform) n KemSK)
     (aligned : Aligned before.1.1.beacons before.2.2.kem.1.keys)
     (result : RegistrationNativeRawAdapter.TypedSpec.Range query × TracedState (Front source Platform) n KemSK)
     (supported : result ∈ support ((typed query).run before)) :
@@ -79,15 +79,44 @@ private theorem trace_cost (query : RegistrationNativeRawAdapter.TypedSpec.Domai
           view failure allocation reserveRegistration reservePeer reserveFrame erased helper writer .beacon handle application before.1
           before.2.1 ((result.1, result.2.1), result.2.2.1) observed
     | finish index packet =>
-      exact RegistrationNativePlatformSecretWordAtomOwnerFrontend.finish_count setup checks wire source sign selectedOwner selectedAccept publicPrekey
+      exact (RegistrationNativePlatformSecretWordAtomOwnerFrontend.finish_count setup checks wire source sign selectedOwner selectedAccept publicPrekey
         view failure allocation reserveRegistration reservePeer reserveFrame erased helper writer route input inside pairs publicKey challenge outer
-        before index packet aligned result supported
+        before index packet aligned result supported).1
     | _ =>
       simpa only [cost, Nat.add_zero] using RegistrationNativeSecretWordAtomInstallTrace.free .beacon _
         (RegistrationNativePlatformSecretWordOtherInstall.other_free setup checks wire source sign selectedOwner selectedAccept publicPrekey
           view failure allocation reserveRegistration reservePeer reserveFrame erased helper writer .beacon _
           (by simp [RegistrationNativeRawAdapter.kind]) before.1)
         before.2.1 ((result.1, result.2.1), result.2.2.1) observed
+
+/-- A step that changes the Beacon atom count is a charged selected Finish that leaves the selected owner position terminal. -/
+private theorem trace_cost (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (before : TracedState (Front source Platform) n KemSK)
+    (aligned : Aligned before.1.1.beacons before.2.2.kem.1.keys)
+    (result : RegistrationNativeRawAdapter.TypedSpec.Range query × TracedState (Front source Platform) n KemSK)
+    (supported : result ∈ support ((typed query).run before)) :
+    count .beacon result.2.2.1 ≤ count .beacon before.2.1 + cost selectedOwner query before.1.1 ∧
+    (count .beacon result.2.2.1 ≤ count .beacon before.2.1 ∨
+      RegistrationNativeSecretWordLifecycleOwnerPhase.Done selectedOwner result.2.1.1.beacons) := by
+  have bound := trace_bound setup checks wire source sign selectedOwner selectedAccept publicPrekey view failure allocation
+    reserveRegistration reservePeer reserveFrame erased helper writer route input inside pairs publicKey challenge outer query before aligned result supported
+  refine ⟨bound, ?_⟩
+  by_cases same : count .beacon result.2.2.1 ≤ count .beacon before.2.1
+  · exact .inl same
+  · have small : cost selectedOwner query before.1.1 ≤ 1 := by
+      cases query with
+      | inl coin => exact Nat.zero_le _
+      | inr query =>
+          cases query <;> simp only [cost]
+          all_goals repeat first | omega | split
+    have charged : cost selectedOwner query before.1.1 = 1 := by omega
+    obtain ⟨packet, owner, pending, oneTime, aborted, selected, found, sent, moved⟩ :=
+      RegistrationNativeSecretWordOwnerCredit.spent selectedOwner query before.1.1 charged
+    subst query
+    rcases (RegistrationNativePlatformSecretWordAtomOwnerFrontend.finish_count setup checks wire source sign selectedOwner selectedAccept publicPrekey
+        view failure allocation reserveRegistration reservePeer reserveFrame erased helper writer route input inside pairs publicKey challenge outer
+        before selectedOwner packet aligned result supported).2 with kept | done
+    · exact (same kept).elim
+    · exact .inr done
 
 /-- The actual source credit funds Beacon attempts, while its reached row alignment is preserved. -/
 theorem query_credit (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (before : TracedState (Front source Platform) n KemSK)
@@ -107,8 +136,20 @@ theorem query_credit (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (be
   have attempts := trace_cost setup checks wire source sign selectedOwner selectedAccept publicPrekey view failure allocation
     reserveRegistration reservePeer reserveFrame erased helper writer route input inside pairs publicKey challenge outer query before aligned result supported
   dsimp only at consumed
+  obtain ⟨attemptsBound, attemptsChange⟩ := attempts
   constructor
-  · omega
+  · rcases consumed with paid | ⟨charged, same⟩
+    · omega
+    · have sameCredit : credit selectedOwner result.2.1.1 = credit selectedOwner before.1.1 := by
+        simp only [credit, same]
+      rcases attemptsChange with kept | done
+      · omega
+      · obtain ⟨packet, owner, pending, oneTime, aborted, _selected, found, sent, _moved⟩ :=
+          RegistrationNativeSecretWordOwnerCredit.spent selectedOwner query before.1.1 charged
+        obtain ⟨other, otherAt, terminal⟩ := done
+        rw [same, found] at otherAt
+        cases otherAt
+        simp only [sent, RegistrationNativeSecretWordLifecycleOwnerPhase.Terminal] at terminal
   · exact RegistrationNativePlatformSecretWordAliasAlignment.typed_keeps setup checks wire source route sign input inside selectedOwner pairs publicKey challenge outer
       selectedOwner selectedAccept publicPrekey view failure allocation reserveRegistration reservePeer reserveFrame erased helper writer
       query (drop before) aligned (result.1, drop result.2) original

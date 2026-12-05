@@ -81,10 +81,10 @@ theorem finish_authentication_class {I : Type} {base : OracleSpec I}
   | ed25519 request => exact isQueryBoundP_pure _ _ _
 
 private theorem response_result_total {Input : Type}
-    (result : RustM (core.result.Result Input pqxdh.BeaconAborted))
+    (result : RustM (core.result.Result Input registration.RejectedResponse))
     (next : Input → OracleComp RegistrationAuthenticationExecutor.Spec (RustM RegistrationResponseExecutor.ResponseResult))
     (count : Nat) (bounded : ∀ value, (next value).IsQueryBoundP (fun _ => True) count) :
-    (RegistrationResponseExecutor.continueResult result next).IsQueryBoundP (fun _ => True) count := by
+    (RegistrationResponseExecutor.continueRejected result next).IsQueryBoundP (fun _ => True) count := by
   cases result with
   | fail error => exact isQueryBoundP_pure _ _ _
   | div => exact isQueryBoundP_pure _ _ _

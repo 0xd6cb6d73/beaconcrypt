@@ -142,16 +142,18 @@ theorem query_done (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (befo
         exact valid
     | finish target packet => exact RegistrationNativePlatformSecretWordOwnerRosterCredit.finish_done setup wire selectedOwner target packet before result valid supported
     | _ => exact ordinary_done setup selectedOwner selectedOwner publicPrekey reserveFrame writer _ before result valid supported
-/-- Any actual callback spending the sole pending-move attempt leaves its own selected position terminal, even on authentication or record failure. -/
+/-- Restated for c5ed42a8: a charged selected Finish either consumes the selected position, or is rejected before the pinned signature verifies and leaves the public roster unchanged. -/
 theorem query_spent (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (before : State source Platform)
     (result : RegistrationNativeRawAdapter.TypedSpec.Range query × State source Platform)
     (charged : cost selectedOwner query before.1 = 1) (supported : result ∈ support ((callback query).run before)) :
-    Done selectedOwner result.2.1.beacons := by
+    Done selectedOwner result.2.1.beacons ∨ result.2.1.beacons = before.1.beacons := by
   obtain ⟨packet, owner, pending, oneTime, aborted, selected, found, sent, moved⟩ :=
     RegistrationNativeSecretWordOwnerCredit.spent selectedOwner query before.1 charged
   subst query
-  exact RegistrationNativePlatformSecretWordOwnerRosterCredit.finish_consumes setup wire selectedOwner packet before owner found
-    pending oneTime aborted sent moved result supported
+  rcases RegistrationNativePlatformSecretWordOwnerRosterCredit.finish_consumes setup wire selectedOwner packet before owner found
+    pending oneTime aborted sent moved result supported with done | ⟨_, same⟩
+  · exact .inl done
+  · exact .inr same
 omit primitive in
 private theorem cost_le (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (before : State source Platform) :
     cost selectedOwner query before.1 ≤ 1 := by
@@ -160,20 +162,24 @@ private theorem cost_le (query : RegistrationNativeRawAdapter.TypedSpec.Domain) 
   | inr query =>
       cases query <;> simp only [cost]
       all_goals repeat first | omega | split
-/-- Literal pending consumption pays for at most one selected Beacon material attempt across every later corrected API callback. -/
+/-- Restated for c5ed42a8: literal pending consumption pays for at most one selected Beacon material attempt across every later corrected API callback; a charged Finish whose response is rejected before the pinned signature verifies instead leaves the public roster, and so the credit, unchanged. -/
 theorem query_credit (query : RegistrationNativeRawAdapter.TypedSpec.Domain) (before : State source Platform)
     (result : RegistrationNativeRawAdapter.TypedSpec.Range query × State source Platform)
     (supported : result ∈ support ((callback query).run before)) :
-    credit selectedOwner result.2.1 + cost selectedOwner query before.1 ≤ credit selectedOwner before.1 := by
+    credit selectedOwner result.2.1 + cost selectedOwner query before.1 ≤ credit selectedOwner before.1 ∨
+      (cost selectedOwner query before.1 = 1 ∧ result.2.1.beacons = before.1.beacons) := by
   by_cases charged : cost selectedOwner query before.1 = 1
-  · have afterDone := query_spent setup checks wire sign selectedOwner selectedAccept publicPrekey view failure allocation
-      reserveRegistration reservePeer reserveFrame erased helper writer query before result charged supported
-    have afterZero := (RegistrationNativeSecretWordOwnerCredit.credit_zero selectedOwner result.2.1).mpr afterDone
-    obtain ⟨packet, owner, pending, oneTime, aborted, _selected, found, sent, _moved⟩ :=
-      RegistrationNativeSecretWordOwnerCredit.spent selectedOwner query before.1 charged
-    have beforeOne : credit selectedOwner before.1 = 1 := by simp only [credit, found, sent, Terminal, ite_false]
-    omega
-  · have costZero : cost selectedOwner query before.1 = 0 := by have small := cost_le selectedOwner query before; omega
+  · rcases query_spent setup checks wire sign selectedOwner selectedAccept publicPrekey view failure allocation
+      reserveRegistration reservePeer reserveFrame erased helper writer query before result charged supported with afterDone | same
+    · have afterZero := (RegistrationNativeSecretWordOwnerCredit.credit_zero selectedOwner result.2.1).mpr afterDone
+      obtain ⟨packet, owner, pending, oneTime, aborted, _selected, found, sent, _moved⟩ :=
+        RegistrationNativeSecretWordOwnerCredit.spent selectedOwner query before.1 charged
+      have beforeOne : credit selectedOwner before.1 = 1 := by simp only [credit, found, sent, Terminal, ite_false]
+      left
+      omega
+    · exact .inr ⟨charged, same⟩
+  · left
+    have costZero : cost selectedOwner query before.1 = 0 := by have small := cost_le selectedOwner query before; omega
     by_cases beforeZero : credit selectedOwner before.1 = 0
     · have beforeDone := (RegistrationNativeSecretWordOwnerCredit.credit_zero selectedOwner before.1).mp beforeZero
       have afterDone := query_done setup checks wire sign selectedOwner selectedAccept publicPrekey view failure allocation

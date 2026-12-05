@@ -131,7 +131,8 @@ noncomputable def finish (index : Nat) (packet : Option registration.ResponsePac
         match authenticated with
         | .fail error => StateT.lift (RegistrationNativePlatformPublicAdapterArchivalRootBeacon.liftOld (RegistrationNativeBeaconFrontend.abort owner)) *> pure (.fail error)
         | .div => StateT.lift (RegistrationNativePlatformPublicAdapterArchivalRootBeacon.liftOld (RegistrationNativeBeaconFrontend.abort owner)) *> pure .div
-        | .ok (.Err _) => StateT.lift (RegistrationNativePlatformPublicAdapterArchivalRootBeacon.liftOld (RegistrationNativeBeaconFrontend.abort owner)) *> pure (.ok none)
+        | .ok (.Err (.Rejected _)) => StateT.lift (RegistrationNativePlatformPublicAdapterArchivalRootBeacon.liftOld (RegistrationNativeBeaconFrontend.updatePhase index (.initSent pending oneTime))) *> pure (.ok none)
+        | .ok (.Err (.Aborted _)) => StateT.lift (RegistrationNativePlatformPublicAdapterArchivalRootBeacon.liftOld (RegistrationNativeBeaconFrontend.abort owner)) *> pure (.ok none)
         | .ok (.Ok accepted) => afterAuthentication setup wire note index owner oneTime accepted
     | _ => pure (.ok none)
 
@@ -161,7 +162,7 @@ theorem finish_erase (index : Nat) (packet : Option registration.ResponsePacket)
         cases authenticated with
         | fail error | div => exact seq_pure_erase _ _ checked
         | ok outcome => cases outcome with
-          | Err control => exact seq_pure_erase _ _ checked
+          | Err control => cases control <;> exact seq_pure_erase _ _ checked
           | Ok accepted => exact after_erase setup wire note index owner oneTime accepted checked
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconLogged

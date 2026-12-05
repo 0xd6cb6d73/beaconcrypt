@@ -2,7 +2,7 @@
 import BeaconcryptCore.Computational.RegistrationNativeSecretWordOwners
 import BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleOwnerPhase
 
-/-! The literal symbolic incoming controller consumes InitSent before optional response authentication. Root preparation, material opening and installation preserve a terminal phase on every later branch. This is a direct controller proof, independent of any old lifecycle-query cap or source-game substitution. -/
+/-! The literal symbolic incoming controller consumes InitSent before optional response authentication, and restores exactly the stored owner when the response is rejected before the pinned signature verifies (upstream c5ed42a8). Root preparation, material opening and installation preserve a terminal phase on every later branch. This is a direct controller proof, independent of any old lifecycle-query cap or source-game substitution. -/
 open OracleComp OracleSpec CoreModels Aeneas
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core
@@ -82,60 +82,82 @@ private theorem abort_keeps (owner : SelectedOwner source) :
   bind_keeps _ _ (env_keeps _) (fun _ => pure_keeps _)
 
 private noncomputable def afterPrepared (setup : Setup base KemSK) (owner : SelectedOwner source)
-    (prepared : RustM (Option RegistrationNativeSecretWordMessage.BeaconReady)) :
+    (prepared : RustM (RegistrationBeaconReferenceCompiler.Preparation RegistrationNativeSecretWordMessage.BeaconReady)) :
     M (RegistrationNativeSecretWordInterface.LocalSpec n KemSK) Auxiliary source (RustM (Option Pqxdh.Bytes)) :=
   match prepared with
   | .fail error => RegistrationNativeSecretWordBeaconCompiler.abort owner *> pure (.fail error)
   | .div => RegistrationNativeSecretWordBeaconCompiler.abort owner *> pure .div
-  | .ok none => RegistrationNativeSecretWordBeaconCompiler.abort owner *> pure (.ok none)
-  | .ok (some ready) => RegistrationNativeSecretWordBeaconCompiler.complete setup.source owner ready
+  | .ok .rejected => pure (.ok none)
+  | .ok (.finished none) => RegistrationNativeSecretWordBeaconCompiler.abort owner *> pure (.ok none)
+  | .ok (.finished (some ready)) => RegistrationNativeSecretWordBeaconCompiler.complete setup.source owner ready
 
 private theorem after_keeps (setup : Setup base KemSK) (owner : SelectedOwner source)
-    (prepared : RustM (Option RegistrationNativeSecretWordMessage.BeaconReady)) :
+    (prepared : RustM (RegistrationBeaconReferenceCompiler.Preparation RegistrationNativeSecretWordMessage.BeaconReady)) :
     Keeps (afterPrepared (n := n) (Auxiliary := Auxiliary) setup owner prepared) := by
   cases prepared with
   | fail error | div => exact bind_keeps _ _ (abort_keeps owner) (fun _ => pure_keeps _)
   | ok reply => cases reply with
-    | none => exact bind_keeps _ _ (abort_keeps owner) (fun _ => pure_keeps _)
-    | some ready => exact complete_keeps setup owner ready
+    | rejected => exact pure_keeps _
+    | finished reply => cases reply with
+      | none => exact bind_keeps _ _ (abort_keeps owner) (fun _ => pure_keeps _)
+      | some ready => exact complete_keeps setup owner ready
 
-private noncomputable def preparationAfter (setup : Setup base KemSK) (owner : SelectedOwner source)
-    (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes) (packet : Option registration.ResponsePacket) :
-    M (RegistrationNativeSecretWordInterface.LocalSpec n KemSK) Auxiliary source (RustM (Option RegistrationNativeSecretWordMessage.BeaconReady)) := do
-  let accepted ← StateT.lift (StateT.lift (simulateQ RegistrationNativeSecretWordInterface.effect
-    (simulateQ (RegistrationAuthenticationCompiler.callbacks setup.source.crypto source.verify)
-      (RegistrationResponseExecutor.begin pending (match packet with | none => .None | some packet => .Some packet)))))
-  match accepted with
-  | .fail error => pure (.fail error)
-  | .div => pure .div
-  | .ok (.Err _) => pure (.ok none)
-  | .ok (.Ok authenticated) => StateT.lift (RegistrationNativeSecretWordBeaconCompiler.agreement setup owner oneTime authenticated)
-
-private theorem preparation_keeps (setup : Setup base KemSK) (owner : SelectedOwner source)
-    (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes) (packet : Option registration.ResponsePacket) :
-    Keeps (preparationAfter (n := n) (Auxiliary := Auxiliary) setup owner pending oneTime packet) := by
-  apply bind_keeps _ _ (env_keeps _)
-  intro accepted
-  cases accepted with
-  | fail error | div => exact pure_keeps _
-  | ok reply => cases reply with
-    | Err error => exact pure_keeps _
-    | Ok authenticated => exact env_keeps _
+/-- The finish continuation after preparation keeps a terminal owner terminal on every branch, including the rejected one (which returns at once). -/
+theorem continuation_terminal (setup : Setup base KemSK) (owner current : SelectedOwner source)
+    (prepared : RustM (RegistrationBeaconReferenceCompiler.Preparation RegistrationNativeSecretWordMessage.BeaconReady))
+    (env : EnvState Auxiliary) (result : (RustM (Option Pqxdh.Bytes) × SelectedOwner source) × EnvState Auxiliary)
+    (valid : Terminal current.phase)
+    (supported : result ∈ support (((afterPrepared (n := n) setup owner prepared).run current).run env)) :
+    Terminal result.1.2.phase :=
+  after_keeps setup owner prepared current env result valid supported
 
 attribute [local irreducible] RegistrationNativeSecretWordBeaconCompiler.agreement
   RegistrationResponseExecutor.begin RegistrationAuthenticationCompiler.callbacks
 
-private theorem preparation_consumes (setup : Setup base KemSK) (packet : Option registration.ResponsePacket)
+/-- After the actual aborted-state move, the preparation either leaves the owner terminal, or reports a pre-verification rejection with the owner exactly as it was before the call (upstream c5ed42a8). -/
+theorem preparation_consumes (setup : Setup base KemSK) (packet : Option registration.ResponsePacket)
     (owner : SelectedOwner source) (env : EnvState Auxiliary)
     (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes) (aborted : pqxdh.BeaconAborted)
     (sent : owner.phase = .initSent pending oneTime) (moved : pending.aborted_state = .ok aborted)
-    (result : (RustM (Option RegistrationNativeSecretWordMessage.BeaconReady) × SelectedOwner source) × EnvState Auxiliary)
+    (result : (RustM (RegistrationBeaconReferenceCompiler.Preparation RegistrationNativeSecretWordMessage.BeaconReady) ×
+      SelectedOwner source) × EnvState Auxiliary)
     (supported : result ∈ support (((RegistrationNativeSecretWordBeaconCompiler.finishPreparation (n := n) setup source packet).run owner).run env)) :
-    Terminal result.1.2.phase := by
+    Terminal result.1.2.phase ∨ (result.1.1 = .ok .rejected ∧ result.1.2 = owner) := by
   simp only [RegistrationNativeSecretWordBeaconCompiler.finishPreparation, StateT.run_bind,
-    StateT.run_get, pure_bind, sent, moved, StateT.run_set] at supported
-  change result ∈ support (((preparationAfter setup owner pending oneTime packet).run { owner with phase := .aborted aborted }).run env) at supported
-  exact preparation_keeps setup owner pending oneTime packet { owner with phase := .aborted aborted } env result trivial supported
+    StateT.run_get, pure_bind, sent, moved, StateT.run_set, mem_support_bind_iff] at supported
+  obtain ⟨middle, reached, continued⟩ := supported
+  have unchanged : middle.1.2 = { owner with phase := .aborted aborted } := by
+    simp only [StateT.run_lift, StateT.run_map, bind_pure_comp, support_map] at reached
+    obtain ⟨_, _, equal⟩ := reached
+    rw [← equal]
+  rcases middle with ⟨⟨accepted, current⟩, currentEnv⟩
+  dsimp only at unchanged continued
+  subst unchanged
+  cases accepted with
+  | fail error | div =>
+      simp only [StateT.run_pure, mem_support_pure_iff] at continued
+      subst continued
+      exact .inl trivial
+  | ok reply => cases reply with
+    | Err failure => cases failure with
+      | Rejected _ =>
+          simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind,
+            mem_support_pure_iff] at continued
+          subst continued
+          refine .inr ⟨rfl, ?_⟩
+          cases owner
+          simp only at sent
+          subst sent
+          rfl
+      | Aborted _ =>
+          simp only [StateT.run_pure, mem_support_pure_iff] at continued
+          subst continued
+          exact .inl trivial
+    | Ok authenticated =>
+        simp only [StateT.run_map, StateT.run_lift, bind_pure_comp, Functor.map_map, support_map, Set.mem_image] at continued
+        obtain ⟨_, _, equal⟩ := continued
+        subst equal
+        exact .inl trivial
 
 /-- An already terminal actual symbolic owner never returns to InitSent through an incoming command. -/
 theorem finish_terminal (setup : Setup base KemSK) (packet : Option registration.ResponsePacket)
@@ -151,19 +173,25 @@ theorem finish_terminal (setup : Setup base KemSK) (packet : Option registration
     cases supported
     simp only [phase, Terminal]
 
-/-- Passing the actual aborted-state move consumes the role before optional packet admission, including malformed None and all later failures. -/
+/-- Restated for c5ed42a8: after the actual aborted-state move, a finish either leaves the role terminal (every failure after the pinned signature verifies, and every success), or rejects the response before verification and returns `.ok none` with the owner exactly as it was. -/
 theorem finish_consumes (setup : Setup base KemSK) (packet : Option registration.ResponsePacket)
     (owner : SelectedOwner source) (env : EnvState Auxiliary)
     (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes) (aborted : pqxdh.BeaconAborted)
     (sent : owner.phase = .initSent pending oneTime) (moved : pending.aborted_state = .ok aborted)
     (result : (RustM (Option Pqxdh.Bytes) × SelectedOwner source) × EnvState Auxiliary)
     (supported : result ∈ support (((RegistrationNativeSecretWordBeaconCompiler.finish (n := n) setup source packet).run owner).run env)) :
-    Terminal result.1.2.phase := by
+    Terminal result.1.2.phase ∨ (result.1.1 = .ok none ∧ result.1.2 = owner) := by
   simp only [RegistrationNativeSecretWordBeaconCompiler.finish, StateT.run_bind, StateT.run_get,
     pure_bind, sent, moved, mem_support_bind_iff] at supported
   obtain ⟨middle, prepared, continued⟩ := supported
-  have terminal := preparation_consumes setup packet owner env pending oneTime aborted sent moved middle prepared
-  exact after_keeps setup owner middle.1.1 middle.1.2 middle.2 result terminal continued
+  rcases preparation_consumes setup packet owner env pending oneTime aborted sent moved middle prepared with
+    terminal | ⟨rejected, same⟩
+  · exact .inl (after_keeps setup owner middle.1.1 middle.1.2 middle.2 result terminal continued)
+  · change result ∈ support (((afterPrepared setup owner middle.1.1).run middle.1.2).run middle.2) at continued
+    rw [rejected] at continued
+    simp only [afterPrepared, StateT.run_pure, mem_support_pure_iff] at continued
+    subst continued
+    exact .inr ⟨rfl, same⟩
 
 end BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish.finish_terminal' depends on axioms: [propext,
@@ -176,3 +204,13 @@ end BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish.finish_consumes
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish.preparation_consumes' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish.preparation_consumes
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish.continuation_terminal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish.continuation_terminal

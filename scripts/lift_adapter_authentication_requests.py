@@ -99,8 +99,12 @@ def transform(source: bytes) -> bytes:
             raise ValueError(
                 f"reviewed failure exit {constructor!r} changed multiplicity"
             )
+    # The lifted module lives outside `namespace beaconcrypt`; qualify the failure type.
+    body = re.sub(
+        r"(?<![\w.])auth\.ResponseFailure\b", "beaconcrypt.auth.ResponseFailure", body
+    )
     if re.search(
-        r"\bRustM\.|\bauth\.(?!ResponseFailure\b)"
+        r"\bRustM\.|(?<![\w.])auth\."
         r"|(?:registration\.[A-Za-z]+\.(?:request|resume))|from_residual|\bok\b",
         body,
     ):

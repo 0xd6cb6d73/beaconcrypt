@@ -228,7 +228,7 @@ private theorem after_authentication (setup : PqxdhServerAuthExperiment.Setup ba
     (implementation : QueryImpl (RootSpec (n := n) (source := source) (E := E) (KemSK := KemSK)) (StateT S ProbComp))
     (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (completed : registration.CompletedBeacon) (before after : Whole (Auxiliary := Auxiliary) (Log := Log) (S := S))
-    (supported : (.ok (some completed), after) ∈ support ((evaluate implementation
+    (supported : (.ok (.finished (some completed)), after) ∈ support ((evaluate implementation
       (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication
         (n := n) (E := E) setup wire note owner oneTime reply)).run before)) :
     ∃ agreed initial, RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconAgreementCut.Witness implementation agreed after.2.2 ∧
@@ -237,14 +237,31 @@ private theorem after_authentication (setup : PqxdhServerAuthExperiment.Setup ba
   cases reply with
   | fail error | div =>
     dsimp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication] at supported
-    have impossible := pure_reply implementation _ (RustM.ok (some completed)) before after supported
+    have impossible := pure_reply implementation _ (RustM.ok (RegistrationNativeFinishFactor.Ending.finished (some completed))) before after supported
     cases impossible
   | ok result => cases result with
     | Err control =>
+      cases control with
+      | Rejected _ =>
+        dsimp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication] at supported
+        have impossible := RustM.ok.inj (pure_reply implementation (RustM.ok RegistrationNativeFinishFactor.Ending.rejected) (RustM.ok (RegistrationNativeFinishFactor.Ending.finished (some completed))) before after supported)
+        cases impossible
+      | Aborted _ =>
+        dsimp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication] at supported
+        have impossible := RustM.ok.inj (pure_reply implementation (RustM.ok (RegistrationNativeFinishFactor.Ending.finished none)) (RustM.ok (RegistrationNativeFinishFactor.Ending.finished (some completed))) before after supported)
+        cases impossible
+    | Ok authenticated =>
       dsimp only [RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.afterAuthentication] at supported
-      have impossible := RustM.ok.inj (pure_reply implementation (RustM.ok none) (RustM.ok (some completed)) before after supported)
-      cases impossible
-    | Ok authenticated => exact accepted setup wire note implementation owner oneTime authenticated completed before after supported
+      rw [evaluate_map, StateT.run_map, support_map] at supported
+      obtain ⟨⟨inner, reached⟩, innerAt, equal⟩ := supported
+      simp only [Prod.mk.injEq] at equal
+      obtain ⟨replied, rfl⟩ := equal
+      have innerEq : inner = .ok (some completed) := by
+        cases inner with
+        | fail error | div => cases replied
+        | ok value => cases replied; rfl
+      subst innerEq
+      exact accepted setup wire note implementation owner oneTime authenticated completed before reached innerAt
 
 /-- The whole actual observed Beacon body derives its original pre-clear root occurrence and exact same successful first-record Stage through the mandatory authentication prefix. -/
 theorem body (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
@@ -253,7 +270,7 @@ theorem body (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : Regist
     (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes) (pending : registration.BeaconPending)
     (packet : core.option.Option registration.ResponsePacket) (completed : registration.CompletedBeacon)
     (before after : Whole (Auxiliary := Auxiliary) (Log := Log) (S := S))
-    (supported : (.ok (some completed), after) ∈ support ((evaluate implementation
+    (supported : (.ok (.finished (some completed)), after) ∈ support ((evaluate implementation
       (RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.body
         (n := n) (E := E) setup wire note pending packet owner oneTime)).run before)) :
     ∃ agreed initial, RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconAgreementCut.Witness implementation agreed after.2.2 ∧
@@ -275,7 +292,7 @@ theorem body_run (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : Re
     (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes) (pending : registration.BeaconPending)
     (packet : core.option.Option registration.ResponsePacket) (completed : registration.CompletedBeacon)
     (environment nextEnvironment : EnvState Auxiliary) (past later : List Log) (before after : S × Trace (S := S))
-    (supported : ((.ok (some completed), (nextEnvironment, later)), after) ∈ support
+    (supported : ((.ok (.finished (some completed)), (nextEnvironment, later)), after) ∈ support
       ((simulateQ (RegistrationNativePlatformPublicAdapterLiveDisclosureRootCollector.handler implementation)
         ((RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactor.body
           (n := n) (E := E) setup wire note pending packet owner oneTime).run (environment, past))).run before)) :
@@ -286,7 +303,7 @@ theorem body_run (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : Re
   unfold evaluate
   simp only [StateT.run]
   rw [support_map]
-  exact ⟨((.ok (some completed), (nextEnvironment, later)), after), supported, rfl⟩
+  exact ⟨((.ok (.finished (some completed)), (nextEnvironment, later)), after), supported, rfl⟩
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconFactorCut
 

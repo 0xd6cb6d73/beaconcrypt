@@ -32,7 +32,8 @@ theorem resume_small {Material Context : Type} (pending : Kdf Material Context)
     obtain ⟨valid, hvalid⟩ := refined.pending_receive_is_valid_ok pending.entry
       { committed_control := advanced.state, final_receive_chain := reply.1,
         staged_slots := pending.staged_slots, target_sequence := sequence,
-        target_material := reply.2, first_slot := pending.first_slot, skipped := pending.skipped }
+        target_material := reply.2, first_slot := pending.first_slot, skipped := pending.skipped,
+        evicted := pending.evicted }
       pending.target
     simp only [hvalid, bind_tc_ok]
     repeat' first | exact ⟨_, rfl, rfl⟩ | split

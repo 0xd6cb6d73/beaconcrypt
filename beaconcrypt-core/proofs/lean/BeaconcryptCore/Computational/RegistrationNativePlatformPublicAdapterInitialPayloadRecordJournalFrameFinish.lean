@@ -94,7 +94,12 @@ theorem finish_frame (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire 
     | ok aborted =>
       apply bind_frame _ _ (prepared_frame setup packet)
       intro result
-      exact after_frame setup.source wire.frameWrite selectedSlot knownKeys owner result
+      cases result with
+      | fail error => exact after_frame setup.source wire.frameWrite selectedSlot knownKeys owner (.fail error)
+      | div => exact after_frame setup.source wire.frameWrite selectedSlot knownKeys owner .div
+      | ok outcome => cases outcome with
+        | rejected => exact pure_frame _
+        | finished ready => exact after_frame setup.source wire.frameWrite selectedSlot knownKeys owner (.ok ready)
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFrameFinish
 

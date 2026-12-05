@@ -144,7 +144,8 @@ private theorem choice_noPut {Auxiliary : Type}
   match reply with
   | .fail _ => world_noPut _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment
   | .div => world_noPut _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment
-  | .ok (.Err _) => world_noPut _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment
+  | .ok (.Err (.Rejected _)) => world_noPut _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner _) owners environment
+  | .ok (.Err (.Aborted _)) => world_noPut _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment
   | .ok (.Ok authenticated) => afterAuthentication_noPut setup wire index owner oneTime authenticated owners environment
 
 omit primitives in

@@ -36,7 +36,7 @@ def authenticate (pending : registration.BeaconPending) (packet : Option registr
     OracleComp RegistrationAuthenticationExecutor.Spec (RustM RegistrationResponseExecutor.ResponseResult) :=
   simulateQ native (AdapterAuthenticationRequestExtraction.authenticate (m := Program) pending packet).run
 
-/-- Exact correspondence covers every optional response packet, hash failure, verifier verdict and complete authenticated/aborted result. -/
+/-- Exact correspondence covers every optional response packet, hash failure, verifier verdict and complete result: authenticated, rejected with the intact pending registration (before the signature verifies), or aborted (post-verification AD-hash failure). -/
 theorem source (pending : registration.BeaconPending) (packet : Option registration.ResponsePacket) :
     authenticate pending packet = RegistrationResponseExecutor.begin pending packet := by
   cases packet with
@@ -45,22 +45,18 @@ theorem source (pending : registration.BeaconPending) (packet : Option registrat
       obtain ⟨stage, admitted, samePending, samePacket, parts, requested, bytes⟩ :=
         RegistrationResponse.begin_response_some_exact pending packet
       simp only [authenticate, AdapterAuthenticationRequestExtraction.authenticate,
-        Lifted.begin, Lifted.branch, Lifted.hashRequest, Lifted.hashResume,
+        Lifted.begin, Lifted.hashRequest, Lifted.hashResume,
         Lifted.verifyRequest, Lifted.verifyResume, Lifted.adHashRequest, Lifted.adHashResume,
-        Lifted.fromResidual, Operations.hash,
-        Operations.verify, Program.run_bind, Program.run_lift,
+        Operations.hash, Operations.verify, Program.run_bind, Program.run_lift,
         Program.query, admitted, requested, simulateQ_bind, simulateQ_spec_query,
-        pure_bind, core.result.Result.Insts.CoreOpsTry_traitTry.branch,
-        core.result.Result.Insts.CoreOpsTry_traitTryTResultInfallibleE.branch,
-        RegistrationResponseExecutor.begin, RegistrationResponseExecutor.continueResult,
+        pure_bind, RegistrationResponseExecutor.begin, RegistrationResponseExecutor.continueRejected,
         RegistrationAuthenticationExecutor.continueWith]
       simp only [native, bind_map_left]
       refine bind_congr fun digest => ?_
       cases digest with
       | none =>
           simp only [(RegistrationResponse.malformed_and_hash_failure_exact pending stage).2,
-            core.result.Result.Insts.CoreOpsTry_traitFromResidualResultInfallibleE.from_residual,
-            core.convert.From.Blanket.from, bind_tc_ok, Program.run_lift, simulateQ_pure]
+            Program.run_pure, simulateQ_pure]
       | some digest =>
           obtain ⟨verification, resumed, _, _, request, requestRun, _⟩ :=
             RegistrationResponse.response_hash_some_exact stage digest
@@ -74,7 +70,14 @@ theorem source (pending : registration.BeaconPending) (packet : Option registrat
                 RegistrationAd.verified_response_selects_exact_ad verification
               simp only [adRun, Program.run_bind, Program.run_lift,
                 simulateQ_bind, simulateQ_spec_query, pure_bind, native, bind_map_left,
-                simulateQ_pure, registration.BeaconAdHash.request, lift, bind_tc_ok]
+                registration.BeaconAdHash.request, lift, bind_tc_ok]
+              refine bind_congr fun adDigest => ?_
+              cases adDigest with
+              | none => rfl
+              | some adDigest =>
+                  obtain ⟨_, ran, _⟩ := RegistrationResponse.response_ad_hash_some_exact adStage adDigest
+                  simp only [ran]
+                  rfl
 
 /-- The checked transformation retains both its actual-source specialization and its free-request correspondence. -/
 theorem source_certificate (pending : registration.BeaconPending)
@@ -97,7 +100,7 @@ theorem stateful {PrimitiveState ι : Type} {base : OracleSpec ι}
   exact congrArg (fun work => (simulateQ impl work).run before)
     (source_certificate pending packet).2
 
-/-- Later callbacks consume exactly the same result and shared primitive poststate, including after hash rejection. -/
+/-- Later callbacks consume exactly the same result and shared primitive poststate, including after a rejection that keeps the pending registration. -/
 theorem stateful_continuation {PrimitiveState ι Output : Type} {base : OracleSpec ι}
     (impl : QueryImpl RegistrationAuthenticationExecutor.Spec
       (StateT PrimitiveState (OracleComp base)))

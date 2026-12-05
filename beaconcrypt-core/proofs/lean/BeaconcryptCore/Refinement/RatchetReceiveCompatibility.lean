@@ -34,7 +34,7 @@ theorem cached_receive_failure_retry_consumes_once
       state.receive_cache.entries.val[i]! = target → i = slot.val) :
     ∃ consumed : RatchetState,
       finish_receive state target slot false = ok { state, disposition := ReceiveDisposition.Retained } ∧
-      plan_receive_until state target = ok { sequence := core.option.Option.Some target, derivations := 0#u64 } ∧
+      plan_receive_until state target = ok { sequence := core.option.Option.Some target, derivations := 0#u64, evictions := 0#u64 } ∧
       finish_receive state target slot true = ok { state := consumed, disposition := ReceiveDisposition.Consumed } ∧
       lookup_receive_key consumed target = ok core.option.Option.None ∧
       finish_receive consumed target slot true = ok { state := consumed, disposition := ReceiveDisposition.Missing } := by
@@ -49,7 +49,7 @@ theorem cached_receive_failure_retry_consumes_once
     by simp only [finish_receive, hfinish, bind_tc_ok, hdisposition],
     hlookup, finish_receive_lookup_missing finished.state target slot hfinished hlookup⟩
 
-/-- Consuming from a full cache frees exactly one slot and admits the next future target with one derivation. -/
+/-- Consuming from a full cache frees exactly one slot and admits the next future target with one derivation and no eviction. -/
 theorem successful_receive_releases_capacity_for_next_future
     (state : RatchetState) (target : Std.U64) (slot : Std.U8) (nextTarget : Std.U64)
     (hstate : state.Wf) (hslot : slot.val < state.receive_cache.len.val)
@@ -59,10 +59,10 @@ theorem successful_receive_releases_capacity_for_next_future
     ∃ consumed : RatchetState,
       finish_receive state target slot true = ok { state := consumed, disposition := ReceiveDisposition.Consumed } ∧
       consumed.receive_cache.len.val = 49 ∧ consumed.receive_sequence = state.receive_sequence ∧
-      plan_receive_until consumed nextTarget = ok { sequence := core.option.Option.Some nextTarget, derivations := 1#u64 } := by
+      plan_receive_until consumed nextTarget = ok { sequence := core.option.Option.Some nextTarget, derivations := 1#u64, evictions := 0#u64 } := by
   obtain ⟨finished, hfinish, hdisposition, hlength, _, hreceive, _, _⟩ :=
     finish_receive_consumed state target slot hstate hslot hentry
-  obtain ⟨derivations, hplan, hderivations⟩ := plan_receive_until_accept finished.state nextTarget
+  obtain ⟨derivations, hplan, hderivations⟩ := plan_receive_until_accept_of_room finished.state nextTarget
     (by scalar_tac) (by scalar_tac)
   have hone : derivations = 1#u64 := by scalar_tac
   exact ⟨finished.state, by simp only [finish_receive, hfinish, bind_tc_ok, hdisposition],

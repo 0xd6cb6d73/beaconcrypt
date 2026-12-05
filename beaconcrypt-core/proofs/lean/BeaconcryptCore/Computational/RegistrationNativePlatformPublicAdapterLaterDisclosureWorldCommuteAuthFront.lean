@@ -134,6 +134,15 @@ theorem rejected_stable {Value : Type} (owner : Owner mlSource) (reply : Value) 
       (Auxiliary := RegistrationServerRoleBackend.State) owner reply) :=
   RegistrationNativeBeaconEnvFinish.aborting_stable owner reply
 
+/-- The pre-verification rejection write-back (c5ed42a8) reads no omitted record-kind ledger. -/
+theorem restored_stable {Value : Type} (index : Nat) (owner : Owner mlSource) (reply : Value) :
+    Stable (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored (n := n) (KemSK := KemSK)
+      (Auxiliary := RegistrationServerRoleBackend.State) index owner reply) := by
+  unfold RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored
+  simp only [seqRight_eq_bind]
+  exact RegistrationNativeBeaconEnvView.bind_stable _ _ (RegistrationNativeBeaconEnvCallbacks.phase_stable index _)
+    (fun _ => RegistrationNativeBeaconEnvView.pure_stable reply)
+
 end Stable
 
 /-! ## World: masked effects -/
@@ -451,7 +460,10 @@ theorem prepare_front (setup : PqxdhServerAuthExperiment.Setup base KemSK) (inde
         cases reply with
         | ok result =>
           cases result with
-          | Err _ => exact front_map _ _ _ (runFrontend_step _ _ (rejected_stable owner _))
+          | Err failure =>
+            cases failure with
+            | Rejected _ => exact front_map _ _ _ (runFrontend_step _ _ (restored_stable index owner _))
+            | Aborted _ => exact front_map _ _ _ (runFrontend_step _ _ (rejected_stable owner _))
           | Ok authenticated => exact front_pure _
         | fail error => exact front_map _ _ _ (runFrontend_step _ _ (rejected_stable owner _))
         | div => exact front_map _ _ _ (runFrontend_step _ _ (rejected_stable owner _))
@@ -473,7 +485,7 @@ end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDi
 /-! ## Dependency guards -/
 
 #guard_full_output_values BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.runFrontend_step includes [BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.masked_view, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.restrict_map, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.worldTail_program, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.route_none, BeaconcryptCore.Computational.RegistrationNativeBeaconEnvView.run_input]
-#guard_full_output_values BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.prepare_front includes [BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.runFrontend_step, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.prepare_stable, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.rejected_stable, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.front_get, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.front_bind, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.front_map]
+#guard_full_output_values BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.prepare_front includes [BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.runFrontend_step, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.prepare_stable, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.rejected_stable, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.restored_stable, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.front_get, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.front_bind, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.front_map]
 #guard_full_output_values BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.post_front includes [BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.runFrontend_step, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.entryAfter_stable]
 
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureWorldCommuteLocal.restrict_congr' depends on axioms: [propext,

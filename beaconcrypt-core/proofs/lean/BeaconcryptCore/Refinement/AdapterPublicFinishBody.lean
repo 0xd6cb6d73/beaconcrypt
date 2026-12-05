@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: 0BSD
 import BeaconcryptCore.Refinement.AdapterPublicFinishReady
-/-! The actual extracted public Beacon finish wrapper factors through its literal early Aborted update before decoding, actual response authentication, actual source agreement executor, initial HKDF and first-open/install loop. Every stored phase, primitive error, private key capture and returned object field is retained. No codec, primitive or whole agreement correspondence premise is used in this source-body equality. -/
+/-! The actual extracted public Beacon finish wrapper factors through its literal early Aborted update before decoding, actual response authentication (whose pre-verification rejection restores InitSent with the returned pending registration and the same keys), actual source agreement executor, initial HKDF and first-open/install loop. Every stored phase, primitive error, private key capture and returned object field is retained. No codec, primitive or whole agreement correspondence premise is used in this source-body equality. -/
 open CoreModels Aeneas OracleComp OracleSpec
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core
@@ -56,7 +56,10 @@ noncomputable def active (self : beaconcrypt_public_wrapper.beacon.Beacon) (pend
     beaconcrypt_public_request.beacon.ProviderBeaconBeacon.finish_registration.closure.Insts.CoreOpsFunctionFnOnceTuplekexresponseOptionResponsePacket parsed ()
   let authenticated ← children.authenticateResponse pending packet
   match authenticated with
-  | .Err control => pure (.None, { self with state := .Aborted control })
+  | .Err (.Rejected rejected) =>
+      let restored ← liftRust rejected.into_pending
+      pure (.None, { self with state := .InitSent restored prekey oneTime kem })
+  | .Err (.Aborted control) => pure (.None, { self with state := .Aborted control })
   | .Ok authenticated =>
       let effect ← liftRust (agreement.begin_beacon_agreement authenticated)
       let finished ← beaconcrypt_public_request.pqxdh.execute_beacon_agreement effect
@@ -90,7 +93,7 @@ theorem source (self : beaconcrypt_public_wrapper.beacon.Beacon) (input : Slice 
       apply bind_congr
       intro authenticated
       cases authenticated with
-      | Err control => rfl
+      | Err failure => cases failure <;> rfl
       | Ok authenticated =>
           apply bind_congr
           intro effect

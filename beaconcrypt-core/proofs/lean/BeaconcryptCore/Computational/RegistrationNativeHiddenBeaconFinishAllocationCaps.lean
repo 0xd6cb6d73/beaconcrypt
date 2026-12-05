@@ -141,9 +141,11 @@ theorem preparation_safe (setup : Setup base KemSK) (source : RegistrationNative
           | fail error => trivial
           | div => trivial
           | ok reply => cases reply with
-            | Err error => trivial
+            | Err error => cases error with
+              | Rejected _ => simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind]; trivial
+              | Aborted _ => trivial
             | Ok authenticated =>
-                simp only [StateT.run_lift, StateT.run_map, bind_pure_comp]
+                simp only [StateT.run_lift, StateT.run_map, bind_pure_comp, Functor.map_map]
                 exact mapped _ _ Safe (agreement_safe setup owner oneTime authenticated before)
 
 private theorem installed (owner : Nat) (sender : U64)
@@ -247,8 +249,10 @@ theorem finish_safe (setup : Setup base KemSK) (source : RegistrationNativeMldsa
           | fail error => exact abort_safe owner current env _
           | div => exact abort_safe owner current env _
           | ok prepared => cases prepared with
-            | none => exact abort_safe owner current env _
-            | some ready => exact complete_safe setup.source owner current ready env
+            | rejected => trivial
+            | finished prepared => cases prepared with
+              | none => exact abort_safe owner current env _
+              | some ready => exact complete_safe setup.source owner current ready env
 
 /-- Ordinary local-scalar materialization changes only preparation addresses, so every roster finish is allocation-free too. -/
 theorem owners_safe (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Source)

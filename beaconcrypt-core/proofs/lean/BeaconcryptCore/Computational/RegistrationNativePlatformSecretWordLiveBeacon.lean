@@ -82,18 +82,22 @@ private theorem after_safe (setup : Setup base KemSK) (wire : RegistrationNative
     (sign : registration.MldsaSigningRequest → ProbComp RegistrationSigningShared.SignReply)
     (input : Message → Option Key) (inside : RegistrationNativeSuffixKeyPrf.Prefix → Bool) (provider : Provider KemSK)
     (ownScalar : Option PqxdhJointGapDh.ScalarBytes) {source : RegistrationNativeMldsa.Source}
-    (owner current : SelectedOwner source) (env : Environment) (result : RustM (Option BeaconReady))
+    (owner current : SelectedOwner source) (env : Environment)
+    (result : RustM (RegistrationBeaconReferenceCompiler.Preparation BeaconReady))
     (before : State n KemSK) (valid : Valid input before)
-    (prepared : ∀ ready, result = .ok (some ready) → before.flags ready.reference = true) :
+    (prepared : ∀ ready, result = .ok (.finished (some ready)) → before.flags ready.reference = true) :
     AllPrepared input (handlerChecked setup wire route sign input inside provider)
-      (close setup ownScalar (afterPrepared setup.source wire.frameWrite owner result) current env) before := by
+      (close setup ownScalar (RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none))
+        (afterPrepared setup.source wire.frameWrite owner) result) current env) before := by
   apply RegistrationNativeSecretWordLiveCaps.of_bound setup wire route sign input inside provider _ before valid
   apply routing_bound before.flags setup ownScalar
   cases result with
   | fail error | div => exact abort_free before.flags owner current env _
-  | ok reply => cases reply with
-    | none => exact abort_free before.flags owner current env _
-    | some ready => exact complete_free before.flags setup.source wire.frameWrite owner current ready env (prepared ready rfl)
+  | ok outcome => cases outcome with
+    | rejected => trivial
+    | finished reply => cases reply with
+      | none => exact abort_free before.flags owner current env _
+      | some ready => exact complete_free before.flags setup.source wire.frameWrite owner current ready env (prepared ready rfl)
 
 private theorem state_bind_apply {S X Y : Type} {m : Type → Type} [Monad m]
     (first : StateT S m X) (next : X → StateT S m Y) (before : S) :
@@ -109,7 +113,7 @@ private theorem finish_close (setup : Setup base KemSK) (wire : RegistrationNati
         | .div => pure ((.div, owner), env)
         | .ok _ => do
             let reached ← close setup ownScalar (RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet) owner env
-            close setup ownScalar (afterPrepared setup.source wire.frameWrite owner reached.1.1) reached.1.2 reached.2
+            close setup ownScalar (RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none)) (afterPrepared setup.source wire.frameWrite owner) reached.1.1) reached.1.2 reached.2
       | _ => pure ((.ok none, owner), env) := by
   cases ownerPhase : owner.phase with
   | fresh | freshWithCoins _ | established _ | aborted _ =>
@@ -125,11 +129,14 @@ private theorem finish_close (setup : Setup base KemSK) (wire : RegistrationNati
           apply bind_congr
           intro accepted
           cases accepted with
-          | fail error | div => simp only [StateT.run_pure, simulateQ_pure, pure_bind, afterPrepared]
+          | fail error | div => simp only [StateT.run_pure, simulateQ_pure, pure_bind, RegistrationBeaconReferenceCompiler.Preparation.after, afterPrepared]
           | ok response => cases response with
-            | Err _ => simp only [StateT.run_pure, simulateQ_pure, pure_bind, afterPrepared]
+            | Err failure => cases failure with
+              | Rejected _ => simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, simulateQ_pure, pure_bind,
+                  RegistrationBeaconReferenceCompiler.Preparation.after]
+              | Aborted _ => simp only [StateT.run_pure, simulateQ_pure, pure_bind, RegistrationBeaconReferenceCompiler.Preparation.after, afterPrepared]
             | Ok authenticated =>
-                simp only [phase, StateT.run_bind, StateT.run_lift, StateT.run_map, bind_pure_comp, bind_map_left, simulateQ_bind, simulateQ_map]
+                simp only [phase, StateT.run_bind, StateT.run_lift, StateT.run_map, bind_pure_comp, bind_map_left, simulateQ_bind, simulateQ_map, RegistrationBeaconReferenceCompiler.Preparation.after_ofResult]
 
 /-- The literal corrected selected/ordinary finish demands only its actual successful prepared reference, with terminal movement and assigned-ID opening preserved. -/
 theorem finish (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)

@@ -134,14 +134,16 @@ theorem configured (current:Native×P) (objects:Private configuration created cr
 omit material platform ed primitives [PublicWrapperPlatform.Allocator] [PublicWrapperPlatform.LocalOperations]
   [PublicWrapperPlatform.ContainerOperations] [PublicWrapperPlatform.CryptoOperations]
   [AdapterPublicOrdinaryPlatform.LookupOperations] [FrameDispatchFallback.Operations] originalGenerators originalCrypto in
-private theorem bytes_some (reply:RustM (Option registration.CompletedBeacon)) (application:Pqxdh.Bytes)
+private theorem bytes_some (reply:RustM RegistrationNativeFinishFactor.Ending) (application:Pqxdh.Bytes)
     (success:RegistrationNativeRawAdapter.resultOption (RegistrationNativeFinishTerminalTree.bytes reply)=some application) :
-    ∃completed,reply=.ok (some completed) ∧TranscriptAuthParts.absSlice completed.application=application:=by
+    ∃completed,reply=.ok (.finished (some completed)) ∧TranscriptAuthParts.absSlice completed.application=application:=by
   cases reply with
   | fail error | div=>cases success
-  | ok optional=>cases optional with
-    | none=>cases success
-    | some completed=>exact ⟨completed,rfl,Option.some.inj success⟩
+  | ok ending=>cases ending with
+    | rejected=>cases success
+    | finished optional=>cases optional with
+      | none=>cases success
+      | some completed=>exact ⟨completed,rfl,Option.some.inj success⟩
 
 omit [FrameDispatchFallback.Operations] in
 theorem configured_success (current:Native×P) (objects:Private configuration created credential current)
@@ -157,7 +159,7 @@ theorem configured_success (current:Native×P) (objects:Private configuration cr
       current.1.beacons[index]?=some owner ∧owner.phase=.initSent pending scalar ∧
       reached∈support (RegistrationNativePlatformPublicAdapterFinishLoggedFactor.sample setup wire note coins checks
         configuration.agreement.representation created pending (AdapterPublicFinishLifetime.packet input) owner scalar current.1 current.2 past) ∧
-      HEq result reached ∧result.2=reached.2 ∧reached.1.1.1.1=.ok (some completed) ∧
+      HEq result reached ∧result.2=reached.2 ∧reached.1.1.1.1=.ok (.finished (some completed)) ∧
       TranscriptAuthParts.absSlice completed.application=application ∧
       reached.2=past++[note (.beaconFirstRecord initial (.ok (.Ok completed)))] ∧
       (RegistrationNativePlatformPublicAdapterConfiguredFinish.typed configuration created credential current objects index input).step.native result.1=
@@ -205,7 +207,7 @@ theorem dispatcher_success (before:RegistrationNativePlatformExtractedSdkPublic.
       before.1.1.1.beacons[index]?=some owner ∧owner.phase=.initSent pending scalar ∧
       reached∈support (RegistrationNativePlatformPublicAdapterFinishLoggedFactor.sample setup wire Event.stage coins checks
         configuration.agreement.representation created pending (AdapterPublicFinishLifetime.packet input) owner scalar before.1.1.1 before.1.1.2 past) ∧
-      HEq result reached ∧result.2=reached.2 ∧reached.1.1.1.1=.ok (some completed) ∧
+      HEq result reached ∧result.2=reached.2 ∧reached.1.1.1.1=.ok (.finished (some completed)) ∧
       TranscriptAuthParts.absSlice completed.application=application ∧
       reached.2=past++[Event.stage (.beaconFirstRecord initial (.ok (.Ok completed)))] ∧
       ((RegistrationNativePlatformPublicAdapterDispatcher.calls configuration created credential (.inl (.inr (.finish index input))) before.1 before.2).step.native result.1).2.1=

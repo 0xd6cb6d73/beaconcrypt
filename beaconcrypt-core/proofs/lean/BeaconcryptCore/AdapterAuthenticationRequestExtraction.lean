@@ -16,12 +16,12 @@ open AdapterRecordRequestMonad (LiftRust)
 variable {m : Type → Type} [Monad m] [LiftRust m] [Operations m]
 
 -- Extracted input SHA-256: 9ec22f85880e358b78a528513fb9b2fc7d73fd1ec75d23685dd001da6d1ab957
--- Transformation SHA-256: 5bdb19fb3c3ad3bc15dffe6b50f49dfe993d0271adde66a869e9060cd2dced78
+-- Transformation SHA-256: 3940967718b3423cffb432d96f40fce4d521d6d30482cdf16081c18287d07bca
 def authenticate
   (pending : beaconcrypt_core.registration.BeaconPending)
   (packet : core.option.Option beaconcrypt_core.registration.ResponsePacket) :
   m (core.result.Result beaconcrypt_core.registration.AuthenticatedResponse
-    auth.ResponseFailure)
+    beaconcrypt.auth.ResponseFailure)
   := do
   let r ←
     Lifted.begin pending packet
@@ -50,12 +50,12 @@ def authenticate
         | core.result.Result.Ok authenticated =>
           pure (core.result.Result.Ok authenticated)
         | core.result.Result.Err aborted =>
-          pure (core.result.Result.Err (auth.ResponseFailure.Aborted aborted))
+          pure (core.result.Result.Err (beaconcrypt.auth.ResponseFailure.Aborted aborted))
       | core.result.Result.Err rejected =>
-        pure (core.result.Result.Err (auth.ResponseFailure.Rejected rejected))
+        pure (core.result.Result.Err (beaconcrypt.auth.ResponseFailure.Rejected rejected))
     | core.result.Result.Err rejected =>
-      pure (core.result.Result.Err (auth.ResponseFailure.Rejected rejected))
+      pure (core.result.Result.Err (beaconcrypt.auth.ResponseFailure.Rejected rejected))
   | core.result.Result.Err rejected =>
-    pure (core.result.Result.Err (auth.ResponseFailure.Rejected rejected))
+    pure (core.result.Result.Err (beaconcrypt.auth.ResponseFailure.Rejected rejected))
 
 end BeaconcryptCore.Refinement.AdapterAuthenticationRequestExtraction

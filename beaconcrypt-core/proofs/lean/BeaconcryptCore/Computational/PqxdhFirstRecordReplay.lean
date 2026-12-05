@@ -1,6 +1,7 @@
 import BeaconcryptCore.Computational.PqxdhFirstRecordStopTagged
 import BeaconcryptCore.Refinement.RatchetControlSurface
 import BeaconcryptCore.Refinement.RatchetStructuralFuture
+import BeaconcryptCore.Computational.RawCtxEvictionWindow
 
 /-!
 # First-record integrity with replay rejection
@@ -36,56 +37,61 @@ def Consumed (control : RatchetState) (n : Nat) : Prop :=
 theorem plan_cases (state : RatchetState) (target : Std.U64) (plan : ReceivePlan)
     (planned : plan_receive_until state target = ok plan) :
     plan.sequence = .None ∨ (plan.sequence = .Some target ∧ (plan.derivations = 0#u64 ↔ target.val ≤ state.receive_sequence.val)) := by
-  unfold plan_receive_until at planned
-  by_cases past : target ≤ state.receive_sequence
-  · rw [ite_eq_left past] at planned
+  by_cases past : target.val ≤ state.receive_sequence.val
+  · rw [plan_receive_until_replay state target past] at planned
     cases RustM.ok.inj planned
-    exact Or.inr ⟨rfl, by simp only [true_iff]; scalar_tac⟩
-  · rw [ite_eq_right past] at planned
-    obtain ⟨gap, gapEq, gapVal⟩ := uscalar_sub_eq_ok target state.receive_sequence (by scalar_tac)
-    obtain ⟨skip, skipEq, _⟩ := uscalar_sub_eq_ok gap 1#u64 (by scalar_tac)
-    simp only [gapEq, skipEq, bind_tc_ok, lift] at planned
-    have future : ¬ target.val ≤ state.receive_sequence.val := by scalar_tac
-    have nonzero : gap ≠ 0#u64 := by scalar_tac
-    by_cases wide : skip > RATCHET_MAX_GAP
-    · rw [ite_eq_left wide] at planned
+    exact Or.inr ⟨rfl, by simp only [true_iff]; exact past⟩
+  · by_cases far : state.receive_sequence.val + 51 < target.val
+    · rw [plan_receive_until_reject_of_gap_gt state target far] at planned
       cases RustM.ok.inj planned
       exact Or.inl rfl
-    · rw [ite_eq_right wide] at planned
-      obtain ⟨room, roomEq, _⟩ := uscalar_sub_eq_ok RATCHET_MAX_GAP skip (by scalar_tac)
-      simp only [roomEq, bind_tc_ok] at planned
-      split at planned
-      · cases RustM.ok.inj planned
-        exact Or.inl rfl
-      · cases RustM.ok.inj planned
-        exact Or.inr ⟨rfl, by simp only [nonzero, future]⟩
+    · obtain ⟨derivations, evictions, accepted, count, _⟩ :=
+        plan_receive_until_accept state target (by omega) (by omega)
+      rw [accepted] at planned
+      cases RustM.ok.inj planned
+      refine Or.inr ⟨rfl, ?_⟩
+      have nonzero : derivations ≠ 0#u64 := by
+        intro zero
+        have value : derivations.val = 0 := by rw [zero]; rfl
+        omega
+      simp only [nonzero, past]
 
-/-- The skipped-key window of a future receive: `working` is `entry` advanced past `count` skipped keys, each appended to the cache. -/
+/-- The skipped-key window of a future receive: `working` is `entry` advanced past `count` skipped keys, each appended to the cache that remains after the eviction of the oldest cached keys, an ordered sublist of the entry cache. -/
 structure Window (entry : RatchetState) (count : Nat) (working : RatchetState) : Prop where
   sequence : working.receive_sequence.val = entry.receive_sequence.val + count
   capacity : working.Wf
-  cache : cacheSeqs working.receive_cache =
-    cacheSeqs entry.receive_cache ++ (List.range count).map (fun j => entry.receive_sequence.val + j + 1)
+  cache : ∃ kept, kept.Sublist (cacheSeqs entry.receive_cache) ∧ cacheSeqs working.receive_cache =
+    kept ++ (List.range count).map (fun j => entry.receive_sequence.val + j + 1)
+
+/-- The staged eviction of a future receive: the eviction of `count` oldest keys from `control` succeeds, keeps `first` entries and names `first` pairwise distinct source slots below 50. -/
+def Evicts (control : RatchetState) (count first : Std.U8) : Prop :=
+  ∃ eviction, evict_oldest_receive_keys control count = ok (.Some eviction) ∧ first = eviction.kept ∧
+    (∀ k, k < eviction.kept.val → (eviction.sources.val[k]!).val < 50) ∧
+    (∀ k k', k < eviction.kept.val → k' < eviction.kept.val →
+      (eviction.sources.val[k]!).val = (eviction.sources.val[k']!).val → k = k')
 
 variable {Send Receive Material Context : Type}
 
-/-- Facts of a prepared opening of `kernel` for `target`: a checked cached slot, or a future window ending at `target`. -/
+/-- Facts of a prepared opening of `kernel` for `target`: a checked cached slot, or a future window ending at `target` after the staged eviction of the oldest cached keys. -/
 def Prepared (kernel : RefinedRatchet Send Receive Material) (target : Std.U64) :
     PreparedReceive Receive Material → Prop
   | .PreparedReceiveCachedCase prepared => CachedPreparationFacts kernel target prepared
   | .PreparedReceiveFutureCase pending => kernel.control.receive_sequence.val < target.val ∧
-      pending.first_slot = kernel.control.receive_cache.len ∧ pending.committed_control.receive_sequence = target ∧
+      Evicts kernel.control pending.evicted pending.first_slot ∧ pending.committed_control.receive_sequence = target ∧
       target.val = kernel.control.receive_sequence.val + pending.skipped.val + 1 ∧ pending.committed_control.Wf ∧
-      cacheSeqs pending.committed_control.receive_cache = cacheSeqs kernel.control.receive_cache ++
-        (List.range pending.skipped.val).map (fun j => kernel.control.receive_sequence.val + j + 1)
+      (∃ kept, kept.Sublist (cacheSeqs kernel.control.receive_cache) ∧
+        cacheSeqs pending.committed_control.receive_cache = kept ++
+          (List.range pending.skipped.val).map (fun j => kernel.control.receive_sequence.val + j + 1)) ∧
+      pending.first_slot.val + pending.skipped.val = pending.committed_control.receive_cache.len.val
 
 /-- Facts of a receive effect started on `kernel` for `target`: rejection keeps `kernel`, a pending derivation works on a window of `kernel`, and an opening is prepared for `target`. -/
 def Admitted (kernel : RefinedRatchet Send Receive Material) (target : Std.U64) :
     RawCtxChainReceive.Effect Send Receive Material Context → Prop
   | .rejected entry _ => entry = kernel
   | .kdfRequested pending => pending.entry = kernel ∧ pending.target = target ∧
-      kernel.control.receive_sequence.val < target.val ∧ pending.first_slot = kernel.control.receive_cache.len ∧
-      Window kernel.control pending.skipped.val pending.working_control
+      kernel.control.receive_sequence.val < target.val ∧ Evicts kernel.control pending.evicted pending.first_slot ∧
+      Window kernel.control pending.skipped.val pending.working_control ∧
+      pending.first_slot.val + pending.skipped.val = pending.working_control.receive_cache.len.val
   | .openRequested opening => opening.entry = kernel ∧ Prepared kernel target opening.prepared
 
 /-- Admission of any target on a kernel with a bounded cache has the admission facts. -/
@@ -125,18 +131,23 @@ theorem begin_admitted (kernel : RefinedRatchet Send Receive Material) (target :
         have future : kernel.control.receive_sequence.val < target.val := by
           have := (not_congr derivations).mp zero
           omega
-        have window : Window kernel.control 0 kernel.control := ⟨rfl, capacity, by simp⟩
         obtain ⟨skipped, skippedEq, _⟩ := uscalar_sub_eq_ok plan.derivations 1#u64 (by scalar_tac)
-        simp only [skippedEq, bind_tc_ok, RawCtxChainReceive.rejected, RatchetState.receive_cache_len, lift] at exact
+        simp only [skippedEq, bind_tc_ok, RawCtxChainReceive.rejected, lift, capacity_eq_ok] at exact
         repeat' split at exact
         all_goals try (simp only [RustM.ok.injEq] at exact; subst exact; rfl)
-        cases emptied : refined_receive_slots_are_empty kernel kernel.control.receive_cache.len
-            (UScalar.cast UScalarTy.U8 skipped) with
-        | fail error => simp only [emptied, bind_tc_fail, reduceCtorEq] at exact
-        | div => simp only [emptied, bind_tc_div, reduceCtorEq] at exact
-        | ok flag =>
-          simp only [emptied, bind_tc_ok] at exact
-          cases flag
+        obtain ⟨found, foundEq⟩ := evict_oldest_receive_keys_ok kernel.control
+          (UScalar.cast UScalarTy.U8 plan.evictions)
+        simp only [foundEq, bind_tc_ok] at exact
+        cases found with
+        | none =>
+          simp only [RustM.ok.injEq] at exact
+          subst exact
+          rfl
+        | some eviction =>
+          obtain ⟨vacant, vacantEq⟩ := future_receive_destinations_are_vacant_ok kernel eviction.kept
+            (UScalar.cast UScalarTy.U8 skipped)
+          simp only [vacantEq, bind_tc_ok] at exact
+          cases vacant
           · simp only [Bool.false_eq_true, ite_false, RustM.ok.injEq] at exact
             subst exact
             rfl
@@ -146,7 +157,14 @@ theorem begin_admitted (kernel : RefinedRatchet Send Receive Material) (target :
             | ok staged =>
               simp only [slots, ite_true, bind_tc_ok, RustM.ok.injEq] at exact
               subst exact
-              exact ⟨rfl, rfl, future, rfl, window⟩
+              obtain ⟨sublist, length, receive, _, bounded, sources, distinct⟩ :=
+                RawCtxEvictionWindow.evict_sublist kernel.control _ eviction capacity foundEq
+              refine ⟨rfl, rfl, future, ⟨eviction, foundEq, rfl, sources, distinct⟩,
+                ⟨?_, bounded, ⟨_, sublist, by simp⟩⟩, ?_⟩
+              · rw [receive]
+                rfl
+              · rw [length]
+                simp
 
 /-- On a kernel whose control is valid, a consumed target is rejected at admission with the unchanged kernel. -/
 theorem begin_consumed (kernel : RefinedRatchet Send Receive Material) (target : Std.U64) (context : Context)
@@ -158,11 +176,12 @@ theorem begin_consumed (kernel : RefinedRatchet Send Receive Material) (target :
   simp only [RawCtxChainReceive.beginReceive, plan_receive_until_replay kernel.control target consumed.1, bind_tc_ok,
     ite_true, prepare_cached_receive, missing, RawCtxChainReceive.rejected]
 
-/-- A key derivation that yields a sequence number extends the skipped-key window by that sequence number. -/
+/-- A key derivation that yields a sequence number extends the skipped-key window by that sequence number and the cache by one entry. -/
 theorem advance_window (entry working : RatchetState) (count : Nat) (window : Window entry count working)
     (advanced : ReceiveAdvance) (step : advance_receive working = ok advanced) (sequence : Std.U64)
     (yielded : advanced.sequence = .Some sequence) :
-    Window entry (count + 1) advanced.state ∧ sequence.val = entry.receive_sequence.val + count + 1 := by
+    Window entry (count + 1) advanced.state ∧ sequence.val = entry.receive_sequence.val + count + 1 ∧
+      advanced.state.receive_cache.len.val = working.receive_cache.len.val + 1 := by
   by_cases top : working.receive_sequence = core.num.U64.MAX
   · rw [advance_receive_max working top] at step
     cases RustM.ok.inj step
@@ -171,14 +190,15 @@ theorem advance_window (entry working : RatchetState) (count : Nat) (window : Wi
   · rw [advance_receive_full working full] at step
     cases RustM.ok.inj step
     cases yielded
-  obtain ⟨next, nextEq, nextSequence, _, _, nextYield, nextCache⟩ :=
+  obtain ⟨next, nextEq, nextSequence, _, nextLength, nextYield, nextCache⟩ :=
     advance_receive_cacheSeqs working top (by omega)
   cases RustM.ok.inj (nextEq.symm.trans step)
   rw [nextYield] at yielded
   cases yielded
-  refine ⟨⟨by rw [nextSequence, window.sequence]; omega, advance_receive_wf working window.capacity _ nextEq, ?_⟩,
-    by rw [nextSequence, window.sequence]⟩
-  rw [nextCache, window.cache, List.range_succ, List.map_append, List.append_assoc, window.sequence]
+  obtain ⟨kept, sublist, cache⟩ := window.cache
+  refine ⟨⟨by rw [nextSequence, window.sequence]; omega, advance_receive_wf working window.capacity _ nextEq,
+    kept, sublist, ?_⟩, by rw [nextSequence, window.sequence], nextLength⟩
+  rw [nextCache, cache, List.range_succ, List.map_append, List.append_assoc, window.sequence]
   simp only [List.map_cons, List.map_nil]
 
 /-- A successful `RustM` bind succeeded on its first computation. -/
@@ -194,7 +214,7 @@ theorem resume_admitted (kernel : RefinedRatchet Send Receive Material) (target 
     (pending : RawCtxChainReceive.Kdf Send Receive Material Context) (reply : Receive × Material)
     (admitted : Admitted kernel target (.kdfRequested pending)) :
     Admitted kernel target (RawCtxChainReceive.normalResume pending reply) := by
-  obtain ⟨entry, aimed, future, first, window⟩ := admitted
+  obtain ⟨entry, aimed, future, evicts, window, filled⟩ := admitted
   have exact := RawCtxChainReceive.normalResume_exact pending reply
   generalize RawCtxChainReceive.normalResume pending reply = effect at exact ⊢
   unfold RawCtxChainReceive.resume at exact
@@ -222,10 +242,13 @@ theorem resume_admitted (kernel : RefinedRatchet Send Receive Material) (target 
       split at exact
       · simp only [RustM.ok.injEq] at exact
         subst exact
-        refine ⟨entry, future, first, hit.trans aimed, ?_, ?_, ?_⟩
+        obtain ⟨kept, sublist, cache⟩ := window.cache
+        refine ⟨entry, future, evicts, hit.trans aimed, ?_, ?_, ⟨kept, sublist, ?_⟩, ?_⟩
         · rw [← aimed, ← hit, advancedSequence, window.sequence]
         · simpa only [RatchetState.Wf, advancedCache] using window.capacity
-        · rw [advancedCache, window.cache]
+        · rw [advancedCache, cache]
+        · rw [advancedCache]
+          exact filled
       · exact rejectedCase _ exact
     · rw [ite_eq_right hit] at exact
       exact rejectedCase _ exact
@@ -237,14 +260,16 @@ theorem resume_admitted (kernel : RefinedRatchet Send Receive Material) (target 
     exact rejectedCase _ exact
   | some sequence =>
     simp only [yielded] at exact
-    obtain ⟨extended, _⟩ := advance_window _ _ _ window advanced advancedEq sequence yielded
-    have bump : ∀ next : Std.U8, pending.skipped + 1#u8 = ok next → Window kernel.control next.val advanced.state := by
+    obtain ⟨extended, _, longer⟩ := advance_window _ _ _ window advanced advancedEq sequence yielded
+    have bump : ∀ next : Std.U8, pending.skipped + 1#u8 = ok next →
+        Window kernel.control next.val advanced.state ∧
+          pending.first_slot.val + next.val = advanced.state.receive_cache.len.val := by
       intro next nextEq
       have := UScalar.add_equiv pending.skipped 1#u8
       rw [nextEq] at this
       have value : next.val = pending.skipped.val + 1 := by scalar_tac
       rw [value]
-      exact extended
+      exact ⟨extended, by omega⟩
     cases slotted : advanced.slot with
     | none =>
       simp only [slotted] at exact
@@ -256,7 +281,7 @@ theorem resume_admitted (kernel : RefinedRatchet Send Receive Material) (target 
         | exact rejectedCase _ exact
         | (simp only [RustM.ok.injEq] at exact
            subst exact
-           exact ⟨entry, aimed, future, first, bump _ ‹_›⟩)
+           exact ⟨entry, aimed, future, evicts, (bump _ ‹_›).1, (bump _ ‹_›).2⟩)
 
 /-- Publication after a rejected opening returns the opening's entry kernel. -/
 theorem finish_none {Plaintext : Type} (opening : RawCtxInterpretedOpening.Opening Send Receive Material Context) :
@@ -306,15 +331,24 @@ theorem finish_some {Plaintext : Type} (kernel : RefinedRatchet Send Receive Mat
       exact fun inErase => old.2 (List.mem_of_mem_erase inErase)
   | PreparedReceiveFutureCase pending =>
     rw [shape] at prepared
-    obtain ⟨future, first, committedSequence, targetValue, committedCapacity, committedCache⟩ := prepared
-    have length := congrArg List.length committedCache
-    simp only [cacheSeqs_length, List.length_append, List.length_map, List.length_range] at length
+    obtain ⟨future, evicts, committedSequence, targetValue, committedCapacity, ⟨kept, sublist, committedCache⟩,
+      filled⟩ := prepared
     have bound : pending.first_slot.val + pending.skipped.val ≤ 50 := by
       have := committedCapacity
       simp only [RatchetState.Wf, SequenceCache.Wf] at this
-      rw [first]
       omega
-    obtain ⟨published, publishedEq, publishedControl, _, _, _⟩ := publish_future_receive_exact opening.entry pending bound
+    obtain ⟨published, publishedEq, publishedControl⟩ : ∃ published,
+        publish_future_receive opening.entry pending = ok published ∧
+          published.control = pending.committed_control := by
+      by_cases zero : pending.evicted.val = 0
+      · obtain ⟨published, publishedEq, publishedControl, _⟩ :=
+          publish_future_receive_exact opening.entry pending bound zero
+        exact ⟨published, publishedEq, publishedControl⟩
+      · obtain ⟨eviction, evictEq, first, sources, distinct⟩ := evicts
+        obtain ⟨published, publishedEq, publishedControl, _⟩ :=
+          publish_future_receive_evicting_exact opening.entry pending eviction bound (by omega) evictEq first
+            sources distinct
+        exact ⟨published, publishedEq, publishedControl⟩
     simp only [RawCtxInterpretedOpening.finish, shape, publishedEq, bind_tc_ok, RustM.ok.injEq] at exact
     subst exact
     have fresh : ∀ n ∈ cacheSeqs pending.committed_control.receive_cache,
@@ -322,17 +356,18 @@ theorem finish_some {Plaintext : Type} (kernel : RefinedRatchet Send Receive Mat
       intro n member
       rw [committedCache, List.mem_append, List.mem_map] at member
       rcases member with old | ⟨j, _, rfl⟩
-      · exact Or.inl old
+      · exact Or.inl (sublist.subset old)
       · exact Or.inr (by omega)
     refine ⟨rfl, ?_, ⟨?_, ?_⟩, fun n old => ⟨?_, ?_⟩⟩
     · rw [publishedControl]
-      exact valid.extend pending.skipped.val committedCapacity (by rw [committedSequence]; omega) committedCache
+      exact valid.extend_sublist kept sublist pending.skipped.val committedCapacity
+        (by rw [committedSequence]; omega) committedCache
     · rw [publishedControl, committedSequence]
     · rw [publishedControl]
       intro member
       rw [committedCache, List.mem_append, List.mem_map] at member
       rcases member with old | ⟨j, range, same⟩
-      · have := valid.past _ old
+      · have := valid.past _ (sublist.subset old)
         omega
       · have := List.mem_range.mp range
         omega

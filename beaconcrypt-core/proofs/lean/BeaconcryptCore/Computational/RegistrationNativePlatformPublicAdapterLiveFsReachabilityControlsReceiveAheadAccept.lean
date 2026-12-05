@@ -210,9 +210,10 @@ theorem owner_raw_accepts (hmac : HmacSha512) (codec : PqxdhServerAuthExperiment
   obtain ⟨received, called, same⟩ := rawSupport
   rw [← QueryImpl.simulateQ_compose] at called
   change received ∈ support ((simulateQ (callback hmac codec) _).run before) at called
+  -- Admission now needs only the gap bound (a full cache is evicted, not refused); the empty-cache hypothesis is kept so that the statement is unchanged.
+  have _admittedWithoutCacheRoom := empty
   obtain ⟨pending, opened, began, trace, relative⟩ := relative_begin_receive_future_trace (model (execute hmac)) (execute hmac)
-    owner.owner.kernel (⟨bytes, frame, owner.owner.associatedData⟩ : RawCtxWholeOwner.OpenContext) frame.sequence valid future
-    (by rw [empty]; omega)
+    owner.owner.kernel (⟨bytes, frame, owner.owner.associatedData⟩ : RawCtxWholeOwner.OpenContext) frame.sequence valid future gap
   have beginEq : RawCtxOwnerOracle.begin owner.owner.kernel frame.sequence
       (⟨bytes, frame, owner.owner.associatedData⟩ : RawCtxWholeOwner.OpenContext) = .ReceiveKdfRequested pending :=
     RustM.ok.inj ((RawCtxOwnerOracle.begin_exact _ _ _).symm.trans began)

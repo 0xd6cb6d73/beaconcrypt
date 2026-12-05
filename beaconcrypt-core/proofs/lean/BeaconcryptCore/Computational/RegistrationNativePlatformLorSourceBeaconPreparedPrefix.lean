@@ -128,15 +128,19 @@ private theorem complete_only (setup : Setup base KemSK) (scalar : Option PqxdhJ
 private theorem after_none (setup : Setup base KemSK) (scalar : Option PqxdhJointGapDh.ScalarBytes)
     (crypto : PqxdhJointKdfGame.FixedHkdfSha512NoSaltSource) (writer : RawCtxMixedShared.Writer)
     (owner current : SelectedOwner source) (env : EnvState Auxiliary)
-    (ready : RustM (Option BeaconReady)) (noReady : ∀reference,ready≠.ok (some reference)) :
-    (compile (n := n) setup scalar (((RegistrationNativePlatformSecretWordFinish.afterPrepared crypto writer owner ready).run current).run env)).AllQueriesSatisfy
+    (ready : RustM (RegistrationBeaconReferenceCompiler.Preparation BeaconReady))
+    (noReady : ∀reference,ready≠.ok (.finished (some reference))) :
+    (compile (n := n) setup scalar (((RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none))
+      (RegistrationNativePlatformSecretWordFinish.afterPrepared crypto writer owner) ready).run current).run env)).AllQueriesSatisfy
       (NoDemand (KemSK := KemSK)) := by
   cases ready with
   | fail error=>exact abort_allowed setup scalar NoDemand (fun _=>trivial) owner current env (.fail error)
   | div=>exact abort_allowed setup scalar NoDemand (fun _=>trivial) owner current env .div
   | ok result=>cases result with
-    | none=>exact abort_allowed setup scalar NoDemand (fun _=>trivial) owner current env (.ok none)
-    | some reference=>exact False.elim (noReady reference rfl)
+    | rejected=>exact allQueriesSatisfy_pure _ _
+    | finished result=>cases result with
+      | none=>exact abort_allowed setup scalar NoDemand (fun _=>trivial) owner current env (.ok none)
+      | some reference=>exact False.elim (noReady reference rfl)
 
 private noncomputable def close {Value : Type} (setup : Setup base KemSK) (scalar : Option PqxdhJointGapDh.ScalarBytes)
     (work : RegistrationNativePlatformSecretWordFinish.M n KemSK RegistrationServerRoleBackend.State source Value)
@@ -153,7 +157,7 @@ private theorem finish_close (setup : Setup base KemSK) (wire : RegistrationNati
         | .div => pure ((.div, owner), env)
         | .ok _ => do
             let reached ← close setup ownScalar (RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet) owner env
-            close setup ownScalar (RegistrationNativePlatformSecretWordFinish.afterPrepared setup.source wire.frameWrite owner reached.1.1) reached.1.2 reached.2
+            close setup ownScalar (RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none)) (RegistrationNativePlatformSecretWordFinish.afterPrepared setup.source wire.frameWrite owner) reached.1.1) reached.1.2 reached.2
       | _ => pure ((.ok none, owner), env) := by
   cases ownerPhase : owner.phase with
   | fresh | freshWithCoins _ | established _ | aborted _ =>
@@ -169,11 +173,14 @@ private theorem finish_close (setup : Setup base KemSK) (wire : RegistrationNati
           apply bind_congr
           intro accepted
           cases accepted with
-          | fail error | div => simp only [StateT.run_pure, simulateQ_pure, pure_bind, RegistrationNativePlatformSecretWordFinish.afterPrepared]
+          | fail error | div => simp only [StateT.run_pure, simulateQ_pure, pure_bind, RegistrationBeaconReferenceCompiler.Preparation.after, RegistrationNativePlatformSecretWordFinish.afterPrepared]
           | ok response => cases response with
-            | Err _ => simp only [StateT.run_pure, simulateQ_pure, pure_bind, RegistrationNativePlatformSecretWordFinish.afterPrepared]
+            | Err failure => cases failure with
+              | Rejected _ => simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, simulateQ_pure, pure_bind,
+                  RegistrationBeaconReferenceCompiler.Preparation.after]
+              | Aborted _ => simp only [StateT.run_pure, simulateQ_pure, pure_bind, RegistrationBeaconReferenceCompiler.Preparation.after, RegistrationNativePlatformSecretWordFinish.afterPrepared]
             | Ok authenticated =>
-                simp only [RegistrationNativePlatformSecretWordFinish.phase, StateT.run_bind, StateT.run_lift, StateT.run_map, bind_pure_comp, bind_map_left, simulateQ_bind, simulateQ_map]
+                simp only [RegistrationNativePlatformSecretWordFinish.phase, StateT.run_bind, StateT.run_lift, StateT.run_map, bind_pure_comp, bind_map_left, simulateQ_bind, simulateQ_map, RegistrationBeaconReferenceCompiler.Preparation.after_ofResult]
 
 
 variable (implementation : QueryImpl (Spec n KemSK) (StateT Current ProbComp))
@@ -259,13 +266,17 @@ theorem local_finish (wire : RegistrationNativeWire.Wire) (scalar : Option Pqxdh
           have quiet := after_none (n := n) (KemSK := KemSK) setup scalar setup.source wire.frameWrite owner reached.1.2 reached.2 reached.1.1 (by intro reference;rw [readyEq];intro h;cases h)
           exact False.elim (no_demand implementation quiet message tail laterPath)
         | ok selected=>cases selected with
+          | rejected=>
+            have quiet := after_none (n := n) (KemSK := KemSK) setup scalar setup.source wire.frameWrite owner reached.1.2 reached.2 reached.1.1 (by intro reference;rw [readyEq];intro h;cases h)
+            exact False.elim (no_demand implementation quiet message tail laterPath)
+          | finished selected=>cases selected with
           | none=>
             have quiet := after_none (n := n) (KemSK := KemSK) setup scalar setup.source wire.frameWrite owner reached.1.2 reached.2 reached.1.1 (by intro reference;rw [readyEq];intro h;cases h)
             exact False.elim (no_demand implementation quiet message tail laterPath)
           | some ready=>
             have prepared := RegistrationNativePlatformLorSourceBeaconPreparedSeen.preparation setup implementation input echo seen recorded scalar packet owner env before (reached,middle)
               (by rw [scalar_compose,QueryImpl.simulateQ_compose];exact called) ready readyEq
-            exact only_prepared implementation seen keeps ready.reference _ (complete_only setup scalar setup.source wire.frameWrite owner reached.1.2 ready reached.2) middle after prepared message tail (by simpa only [close,readyEq,RegistrationNativePlatformSecretWordFinish.afterPrepared] using laterPath)
+            exact only_prepared implementation seen keeps ready.reference _ (complete_only setup scalar setup.source wire.frameWrite owner reached.1.2 ready reached.2) middle after prepared message tail (by simpa only [close,readyEq,RegistrationBeaconReferenceCompiler.Preparation.after,RegistrationNativePlatformSecretWordFinish.afterPrepared] using laterPath)
 
 
 omit keeps echo recorded in

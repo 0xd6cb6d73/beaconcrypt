@@ -4,7 +4,7 @@ import BeaconcryptCore.Refinement.AdapterInitAuthenticationSourceLoop
 import BeaconcryptCore.Refinement.AdapterAuthenticationStatefulResponse
 import BeaconcryptCore.Refinement.AdapterRegistrationStatefulWriter
 
-/-! Actual child source request bodies interpret in the same parent native/platform monad. Init and response authentication share the same hash callback. Only response authentication uses the parent ML verification callback. Registration writers expand their checked source request programs. Rust failure/divergence and all shared poststates remain under RustT. -/
+/-! Actual child source request bodies interpret in the same parent native/platform monad. Init and response authentication share the same hash callback. Only response authentication uses the parent ML verification callback, and its result is re-tagged into the wrapper's failure type by `bridgeResponse`. Registration writers expand their checked source request programs. Rust failure/divergence and all shared poststates remain under RustT. -/
 open CoreModels Aeneas OracleComp OracleSpec
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core
@@ -43,6 +43,22 @@ def response (authentication : QueryImpl AuthenticationSpec m) :
   | .hash request => authentication (.hash request)
   | .verify request => authentication (.verifyResponseMldsa request)
 
+/-- Re-tag the authentication extraction's failure into the wrapper's identical two-constructor failure type, exactly as the wrapper's own `auth.authenticate_response` does; rejections stay rejections (with the same pending registration) and aborts stay aborts. -/
+def bridgeResponse
+    (result : RustM (core.result.Result registration.AuthenticatedResponse beaconcrypt.auth.ResponseFailure)) :
+    RustM (core.result.Result registration.AuthenticatedResponse beaconcrypt_public_wrapper.auth.ResponseFailure) := do
+  let result ← result
+  match result with
+  | .Ok authenticated => ok (.Ok authenticated)
+  | .Err failure => ok (.Err (beaconcrypt_public_wrapper.auth.ResponseFailure.ofAuthentication failure))
+
+omit primitive in
+/-- The wrapper's response authentication is the bridged adapter authentication. -/
+theorem authenticate_response_bridge [beaconcrypt.auth.Operations]
+    (pending : registration.BeaconPending) (packet : core.option.Option registration.ResponsePacket) :
+    beaconcrypt_public_wrapper.auth.authenticate_response pending packet =
+      bridgeResponse (beaconcrypt.auth.authenticate_response pending packet) := rfl
+
 @[instance_reducible] def children (authentication : QueryImpl AuthenticationSpec m)
     (recording : QueryImpl AdapterRecordRequestMonad.Spec m)
     (writer : QueryImpl (AdapterRegistrationWriterRequestMonad.Spec E) m) :
@@ -50,7 +66,7 @@ def response (authentication : QueryImpl AuthenticationSpec m) :
   executeHash request := ⟨authentication (.hash request)⟩
   authenticateInit pin packet := ⟨simulateQ (initQueries authentication)
     (AdapterInitAuthenticationSourceLoop.authenticate (m := AdapterInitAuthenticationRequestMonad.Program) pin packet).run⟩
-  authenticateResponse pending packet := ⟨simulateQ (response authentication)
+  authenticateResponse pending packet := ⟨bridgeResponse <$> simulateQ (response authentication)
     (AdapterAuthenticationRequestExtraction.authenticate (m := AdapterAuthenticationRequestMonad.Program) pending packet).run⟩
   commitmentHash transcript := ⟨recording (.hash transcript)⟩
   openRequest request := ⟨recording (.aead request)⟩
@@ -76,7 +92,7 @@ theorem response_run (authentication : QueryImpl AuthenticationSpec m)
     (writer : QueryImpl (AdapterRegistrationWriterRequestMonad.Spec E) m)
     (pending : registration.BeaconPending) (packet : Option registration.ResponsePacket) :
     ((children authentication recording writer).authenticateResponse pending packet).run =
-      simulateQ (response authentication)
+      bridgeResponse <$> simulateQ (response authentication)
         (AdapterAuthenticationRequestExtraction.authenticate (m := AdapterAuthenticationRequestMonad.Program) pending packet).run := rfl
 
 theorem init_writer_run (authentication : QueryImpl AuthenticationSpec m)

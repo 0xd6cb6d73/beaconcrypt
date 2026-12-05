@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: 0BSD
 import BeaconcryptCore.Computational.RegistrationNativeResponseAuthentication
 
-/-! Successful original Beacon completion contains its mandatory pinned-response verification cut and the actual supported continuation to its returned plaintext. The terminal owner is consumed before authentication, with every failure retained. -/
+/-! Successful original Beacon completion contains its mandatory pinned-response verification cut and the actual supported continuation to its returned plaintext. The owner is set to aborted before authentication; a pre-verification rejection restores its pending phase (c5ed42a8) and every other failure is retained. -/
 open OracleComp OracleSpec CoreModels Aeneas
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core
@@ -72,7 +72,8 @@ private theorem finish_eq (setup : Setup base KemSK) (wire : RegistrationNativeW
             match authenticated with
             | .fail error => abort owner *> pure (.fail error)
             | .div => abort owner *> pure .div
-            | .ok (.Err _) => abort owner *> pure (.ok none)
+            | .ok (.Err (.Rejected _)) => updatePhase index (.initSent pending oneTime) *> pure (.ok none)
+            | .ok (.Err (.Aborted _)) => abort owner *> pure (.ok none)
             | .ok (.Ok accepted) => afterAuthentication setup wire index owner oneTime accepted
         | _ => pure (.ok none)) := rfl
 
@@ -153,9 +154,14 @@ theorem cut (setup : Setup base KemSK) (checks : Checks)
                   have impossible := terminal setup checks representation created (abort owner) _ middle after application continued
                   cases impossible
               | ok result => cases result with
-                | Err aborted =>
-                    have impossible := terminal setup checks representation created (abort owner) _ middle after application continued
-                    cases impossible
+                | Err failure => cases failure with
+                  | Rejected rejected =>
+                      have impossible := terminal setup checks representation created
+                        (updatePhase index (.initSent pending oneTime)) _ middle after application continued
+                      cases impossible
+                  | Aborted aborted =>
+                      have impossible := terminal setup checks representation created (abort owner) _ middle after application continued
+                      cases impossible
                 | Ok accepted => exact ⟨owner, pending, oneTime, aborted, accepted, middle, rfl, phase, moved, called, continued⟩
 
 /-- The whole original successful finish verifies its original pending pin and actual response, and retains that exact unsigned-message hash in the returned global cache. -/

@@ -95,10 +95,52 @@ theorem preparation_bound (setup : Setup base KemSK) (source : RegistrationNativ
           cases accepted with
           | fail error | div => trivial
           | ok reply => cases reply with
-            | Err error => trivial
+            | Err error => cases error with
+              | Rejected _ => simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind]; trivial
+              | Aborted _ => trivial
             | Ok authenticated =>
                 simpa only [StateT.run_lift, StateT.run_map, bind_pure_comp, map_apply, isQueryBoundP_map_iff] using
                   agreement_bound setup owner oneTime authenticated before
+
+/-- Path-wise preparation (c5ed42a8): after the actual aborted-state move, an instrumented preparation path either ends in a pre-verification rejection having made no decapsulation (only the response authentication ran before the pending phase was written back), or leaves the owner terminal. -/
+theorem preparation_paths (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Source)
+    (packet : Option registration.ResponsePacket) (owner : SelectedOwner source) (before : EnvState Auxiliary)
+    (pending : registration.BeaconPending) (oneTime : PqxdhJointGapDh.ScalarBytes) (aborted : pqxdh.BeaconAborted)
+    (sent : owner.phase = .initSent pending oneTime) (moved : pending.aborted_state = .ok aborted) (count : Nat)
+    (prepared : ((RustM (RegistrationBeaconReferenceCompiler.Preparation RegistrationNativeSecretWordMessage.BeaconReady) × SelectedOwner source) × EnvState Auxiliary) × Nat)
+    (reached : prepared ∈ support ((simulateQ (RegistrationNativeSecretWordLifecycleCore.monitor (IsDecap (n := n) (KemSK := KemSK)))
+      (((finishPreparation (n := n) setup source packet).run owner).run before)).run count)) :
+    (prepared.1.1.1 = .ok .rejected ∧ prepared.2 ≤ count) ∨
+      RegistrationNativeSecretWordLifecycleOwnerPhase.Terminal prepared.1.1.2.phase := by
+  simp only [finishPreparation, StateT.run_bind, StateT.run_get, pure_bind, sent, moved, StateT.run_set, StateT.run_lift,
+    bind_assoc] at reached
+  rw [simulateQ_bind, StateT.run_bind, mem_support_bind_iff] at reached
+  obtain ⟨accepted, authAt, restAt⟩ := reached
+  have authCount := RegistrationNativeSecretWordLifecycleCore.count_bound _ _ 0 (environment_free _) count accepted authAt
+  rcases accepted with ⟨reply, middle⟩
+  dsimp only at authCount restAt
+  cases reply with
+  | fail error | div =>
+      simp only [StateT.run_pure, simulateQ_pure, mem_support_pure_iff] at restAt
+      subst restAt
+      exact .inr trivial
+  | ok reply => cases reply with
+    | Err failure => cases failure with
+      | Rejected _ =>
+          simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind,
+            simulateQ_pure, mem_support_pure_iff] at restAt
+          subst restAt
+          exact .inl ⟨rfl, by dsimp only; omega⟩
+      | Aborted _ =>
+          simp only [StateT.run_pure, simulateQ_pure, mem_support_pure_iff] at restAt
+          subst restAt
+          exact .inr trivial
+    | Ok authenticated =>
+        have src := RegistrationNativeSecretWordLifecycleCore.source_support _ _ _ _ restAt
+        simp only [StateT.run_map, StateT.run_lift, bind_pure_comp, Functor.map_map, support_map, Set.mem_image] at src
+        obtain ⟨_, _, equal⟩ := src
+        rw [← equal]
+        exact .inr trivial
 
 private theorem abort_free {source : RegistrationNativeMldsa.Source}
     (owner current : SelectedOwner source) (before : EnvState Auxiliary) :
@@ -142,10 +184,12 @@ theorem finish_bound (setup : Setup base KemSK) (source : RegistrationNativeMlds
               simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
                 (abort_free (KemSK := KemSK) owner current env)
           | ok prepared => cases prepared with
-            | none =>
-                simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
-                  (abort_free (KemSK := KemSK) owner current env)
-            | some ready => exact complete_free setup.source owner current ready env
+            | rejected => trivial
+            | finished prepared => cases prepared with
+              | none =>
+                  simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
+                    (abort_free (KemSK := KemSK) owner current env)
+              | some ready => exact complete_free setup.source owner current ready env
 
 end BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomLifecycleBeaconCaps
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomLifecycleBeaconCaps.collect_bound' depends on axioms: [propext,
@@ -168,3 +212,8 @@ end BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomLifecycleBeaco
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomLifecycleBeaconCaps.finish_bound
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomLifecycleBeaconCaps.preparation_paths' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomLifecycleBeaconCaps.preparation_paths

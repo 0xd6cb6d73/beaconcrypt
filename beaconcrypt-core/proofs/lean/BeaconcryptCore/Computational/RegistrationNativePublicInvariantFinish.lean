@@ -99,23 +99,35 @@ theorem reference_coherent (setup : Setup base KemSK) (packet : Option registrat
     PhaseCoherent result.1.2.phase := by
   rw [RegistrationBeaconReferenceNativeFinish.reference_factor] at supported
   have kept : Keeps (RegistrationBeaconReferenceNativeFinish.incoming (n := n) (KemSK := KemSK) setup source packet) := by
-    apply bind_keeps _ _ get_keeps
-    intro current
-    cases phase : current.phase <;> dsimp only
-    all_goals try { exact pure_keeps _ }
-    case initSent pending oneTime =>
-      cases moved : pending.aborted_state <;> dsimp only
-      all_goals try { exact pure_keeps _ }
-      case ok aborted =>
-        apply bind_keeps _ _ (phase_keeps (.aborted aborted) trivial)
-        intro _
-        apply bind_keeps _ _ (env_keeps _)
-        intro authenticated
-        cases authenticated with
-        | fail error | div => exact abort_return_keeps current _
-        | ok result => cases result with
-          | Err error => exact abort_return_keeps current _
-          | Ok accepted => exact root_phase_keeps setup current oneTime accepted
+    intro start env result valid supported
+    simp only [RegistrationBeaconReferenceNativeFinish.incoming, StateT.run_bind, StateT.run_get, pure_bind] at supported
+    cases phase : start.phase with
+    | initSent pending oneTime =>
+      have coherent : PhaseCoherent (.initSent pending oneTime) := phase ▸ valid
+      simp only [phase] at supported
+      cases moved : pending.aborted_state with
+      | fail error | div =>
+          simp only [moved, StateT.run_pure, mem_support_pure_iff] at supported
+          subst supported
+          exact valid
+      | ok aborted =>
+          simp only [moved] at supported
+          refine (bind_keeps _ _ (phase_keeps (.aborted aborted) trivial) (fun _ => ?_)) start env result valid supported
+          apply bind_keeps _ _ (env_keeps _)
+          intro authenticated
+          cases authenticated with
+          | fail error | div => exact abort_return_keeps start _
+          | ok result => cases result with
+            | Err error => cases error with
+              | Rejected _ =>
+                  simp only [seqRight_eq_bind]
+                  exact bind_keeps _ _ (phase_keeps _ coherent) (fun _ => pure_keeps _)
+              | Aborted _ => exact abort_return_keeps start _
+            | Ok accepted => exact root_phase_keeps setup start oneTime accepted
+    | fresh | freshWithCoins _ | established _ | aborted _ =>
+        simp only [phase, StateT.run_pure, mem_support_pure_iff] at supported
+        subst supported
+        exact valid
   exact kept owner env result valid supported
 
 private theorem write_coherent (roster : RegistrationNativePublicOwners.State source)

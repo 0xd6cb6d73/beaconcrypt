@@ -61,7 +61,7 @@ theorem finish (implementation : QueryImpl (Spec n KemSK) (StateT Runtime ProbCo
     (supported : ((.ok (some application), afterOwner), after) ∈ support
       ((lower implementation ((RegistrationBeaconReferenceFinish.finish setup source packet).run owner)).run before)) :
     ∃ ready : RegistrationBeaconReferenceRoot.Ready, ∃ preparedOwner : SelectedOwner source, ∃ middle,
-      ((.ok (some ready), preparedOwner), middle) ∈ support
+      ((.ok (.finished (some ready)), preparedOwner), middle) ∈ support
         ((lower implementation ((RegistrationBeaconReferenceCompiler.finishPreparation setup source packet).run owner)).run before) ∧
       ((.ok (some application), afterOwner), after) ∈ support
         ((lower implementation ((RegistrationBeaconReferenceFinish.complete setup.source owner ready).run preparedOwner)).run middle) := by
@@ -87,18 +87,23 @@ theorem finish (implementation : QueryImpl (Spec n KemSK) (StateT Runtime ProbCo
               obtain ⟨reply, _called, equal⟩ := continued
               cases equal
           | ok result => cases result with
-            | none =>
-                simp only [outcome, seqRight_eq_bind, RegistrationBeaconReferenceFinish.abort, bind_pure_comp,
-                  lower, StateT.run, simulateQ_map, state_map_apply, state_lift_apply, state_bind_apply,
-                  state_pure_apply, Functor.map_map, support_map] at continued
-                obtain ⟨reply, _called, equal⟩ := continued
-                cases equal
-            | some ready =>
-                refine ⟨ready, prepared.1.2, prepared.2, ?_, ?_⟩
-                · have same : prepared = ((.ok (some ready), prepared.1.2), prepared.2) :=
-                    Prod.ext (Prod.ext outcome rfl) rfl
-                  exact same ▸ possible
-                · simpa only [outcome] using continued
+            | rejected =>
+                simp only [outcome, lower, StateT.run, simulateQ_pure, state_pure_apply, support_pure,
+                  Set.mem_singleton_iff] at continued
+                cases continued
+            | finished result => cases result with
+              | none =>
+                  simp only [outcome, seqRight_eq_bind, RegistrationBeaconReferenceFinish.abort, bind_pure_comp,
+                    lower, StateT.run, simulateQ_map, state_map_apply, state_lift_apply, state_bind_apply,
+                    state_pure_apply, Functor.map_map, support_map] at continued
+                  obtain ⟨reply, _called, equal⟩ := continued
+                  cases equal
+              | some ready =>
+                  refine ⟨ready, prepared.1.2, prepared.2, ?_, ?_⟩
+                  · have same : prepared = ((.ok (.finished (some ready)), prepared.1.2), prepared.2) :=
+                      Prod.ext (Prod.ext outcome rfl) rfl
+                    exact same ▸ possible
+                  · simpa only [outcome] using continued
 
 end BeaconcryptCore.Computational.RegistrationNativeBeaconFinishController
 

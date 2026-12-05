@@ -20,17 +20,19 @@ theorem rejected_quiet (owner : RegistrationNativeBeaconFrontend.Owner source) (
     ((((beaconRejectedH owner reply).run owners).run env).run state).AllQueriesSatisfy NonReveal :=
   frontend_observed_quiet _ _ owners env state
 
-/-- Every unsuccessful authentication result takes the actual abort branch before returning. -/
-theorem prepare_choice_quiet (owner : RegistrationNativeBeaconFrontend.Owner source)
+/-- Every unsuccessful authentication result takes the actual abort branch or the pure stored-phase write-back before returning. -/
+theorem prepare_choice_quiet (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
     (oneTime : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (owners : RegistrationNativeBeaconFrontend.State source) (env : EnvH)
     (state : List (Option Handle) × StateH n source P KemSK) :
-    ((((prepareChoiceH owner oneTime reply).run owners).run env).run state).AllQueriesSatisfy NonReveal := by
+    ((((prepareChoiceH index owner oneTime reply).run owners).run env).run state).AllQueriesSatisfy NonReveal := by
   cases reply with
   | fail error => exact state_map_quiet3 _ _ (rejected_quiet owner _) owners env state
   | div => exact state_map_quiet3 _ _ (rejected_quiet owner _) owners env state
   | ok outcome => cases outcome with
-    | Err previous => exact state_map_quiet3 _ _ (rejected_quiet owner _) owners env state
+    | Err previous => cases previous with
+      | Rejected _ => exact state_map_quiet3 _ _ (fun owners env state => frontend_observed_quiet _ _ owners env state) owners env state
+      | Aborted _ => exact state_map_quiet3 _ _ (rejected_quiet owner _) owners env state
     | Ok authenticated => exact allQueriesSatisfy_pure _ _
 
 /-- Active preparation interprets the original prefix/authentication AST with its accepted scope fact. -/
@@ -43,7 +45,7 @@ theorem prepare_active_quiet (setup : PqxdhServerAuthExperiment.Setup base KemSK
   apply state_bind_quiet3
   · exact frontend_observed_quiet _ _
   · intro reply current environment before
-    exact prepare_choice_quiet owner oneTime reply current environment before
+    exact prepare_choice_quiet index owner oneTime reply current environment before
 
 /-- Complete actual Finish preparation keeps all owner/phase/aborted-state outcomes. -/
 theorem prepare_finish_quiet (setup : PqxdhServerAuthExperiment.Setup base KemSK)

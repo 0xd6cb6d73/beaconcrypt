@@ -179,34 +179,8 @@ theorem prepareAuthentication_owners (setup : PqxdhServerAuthExperiment.Setup ba
   simp only [Component.BeaconFinish.prepareAuthentication, StateT.run_bind, phaseRun, pure_bind] at supported
   exact authentication_owners setup _ _ _ _ _ supported
 
-private theorem prepareChoice_frame
-    (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
-    (reply : RustM RegistrationResponseExecutor.ResponseResult)
-    (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
-    (before : List (Option CellService.Handle) × State n source P KemSK) :
-    Component.BeaconFinish.prepareChoice owner oneTime reply owners environment before =
-      (fun result => (((result.1.1.1, owners), result.1.2), result.2)) <$>
-        Component.BeaconFinish.prepareChoice owner oneTime reply [] environment before := by
-  change (((Component.BeaconFinish.prepareChoice owner oneTime reply).run owners).run environment).run before =
-    (fun result => (((result.1.1.1, owners), result.1.2), result.2)) <$>
-      (((Component.BeaconFinish.prepareChoice owner oneTime reply).run []).run environment).run before
-  cases reply with
-  | fail error =>
-    simp only [Component.BeaconFinish.prepareChoice, StateT.run_map]
-    simp [Component.BeaconFinish.rejectedBase, StateT.run]
-  | div =>
-    simp only [Component.BeaconFinish.prepareChoice, StateT.run_map]
-    simp [Component.BeaconFinish.rejectedBase, StateT.run]
-  | ok reply =>
-    cases reply with
-    | Ok authenticated =>
-      simp only [Component.BeaconFinish.prepareChoice, StateT.run_pure, map_pure]
-    | Err aborted =>
-      simp only [Component.BeaconFinish.prepareChoice, StateT.run_map]
-      simp [Component.BeaconFinish.rejectedBase, StateT.run]
-
-/-- Every actual preparation choice keeps the current owner state, including every rejection. -/
-theorem prepareChoice_owners
+/-- Every actual preparation choice keeps the current owner state, except a pre-verification rejection: it returns `.finished (.ok none)` and writes the saved phase back at `index` (upstream c5ed42a8). -/
+theorem prepareChoice_owners {index : Nat}
     (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
@@ -214,13 +188,82 @@ theorem prepareChoice_owners
     (result : ((Prepared source × RegistrationNativeBeaconFrontend.State source) × Env) ×
       (List (Option CellService.Handle) × State n source P KemSK))
     (supported : result ∈ support
-      (Component.BeaconFinish.prepareChoice owner oneTime reply owners environment before)) :
-    result.1.1.2 = owners := by
-  rw [prepareChoice_frame, support_map] at supported
-  obtain ⟨original, _, rfl⟩ := supported
-  rfl
+      (Component.BeaconFinish.prepareChoice index owner oneTime reply owners environment before)) :
+    result.1.1.2 = owners ∨ (result.1.1.1 = .finished (.ok none) ∧ result.1.1.2 = (match owners[index]? with
+      | none => owners
+      | some current => owners.set index {current with phase := owner.phase})) := by
+  change result ∈ support
+    ((((Component.BeaconFinish.prepareChoice index owner oneTime reply).run owners).run environment).run before) at supported
+  cases reply with
+  | fail error =>
+    left
+    simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
+    obtain ⟨actual, called, rfl⟩ := supported
+    simp only [Component.BeaconFinish.rejectedBase, StateT.run, support_map] at called
+    obtain ⟨raw, _, rfl⟩ := called
+    rfl
+  | div =>
+    left
+    simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
+    obtain ⟨actual, called, rfl⟩ := supported
+    simp only [Component.BeaconFinish.rejectedBase, StateT.run, support_map] at called
+    obtain ⟨raw, _, rfl⟩ := called
+    rfl
+  | ok reply =>
+    cases reply with
+    | Ok authenticated =>
+      left
+      simp only [Component.BeaconFinish.prepareChoice, StateT.run_pure, support_pure, Set.mem_singleton_iff] at supported
+      subst result
+      rfl
+    | Err failure =>
+      cases failure with
+      | Rejected _ =>
+        right
+        simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
+        obtain ⟨actual, called, rfl⟩ := supported
+        rw [Component.BeaconFinish.restored_base_run, support_pure, Set.mem_singleton_iff] at called
+        subst actual
+        exact ⟨rfl, rfl⟩
+      | Aborted _ =>
+        left
+        simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
+        obtain ⟨actual, called, rfl⟩ := supported
+        simp only [Component.BeaconFinish.rejectedBase, StateT.run, support_map] at called
+        obtain ⟨raw, _, rfl⟩ := called
+        rfl
 
-/-- Actual active preparation returns the consumed owner state after every authentication outcome. -/
+/-- Writing a phase over the aborted owner at the same index is the same as writing it over the entering owner. -/
+private theorem restore_after_abort (index : Nat) (aborted : pqxdh.BeaconAborted)
+    (phase : RegistrationNativeBeaconFrontend.Phase) (owners : RegistrationNativeBeaconFrontend.State source) :
+    (match (match owners[index]? with
+        | none => owners
+        | some current => owners.set index {current with phase := .aborted aborted})[index]? with
+      | none => (match owners[index]? with
+        | none => owners
+        | some current => owners.set index {current with phase := .aborted aborted})
+      | some current => (match owners[index]? with
+        | none => owners
+        | some current => owners.set index {current with phase := .aborted aborted}).set index {current with phase := phase}) =
+    (match owners[index]? with
+      | none => owners
+      | some current => owners.set index {current with phase := phase}) := by
+  cases found : owners[index]? with
+  | none =>
+    show (match owners[index]? with
+      | none => owners
+      | some reread => owners.set index {reread with phase := phase}) = owners
+    rw [found]
+  | some current =>
+    have inside : index < owners.length := (List.getElem?_eq_some_iff.mp found).1
+    show (match (owners.set index {current with phase := .aborted aborted})[index]? with
+      | none => owners.set index {current with phase := .aborted aborted}
+      | some reread => (owners.set index {current with phase := .aborted aborted}).set index {reread with phase := phase}) =
+        owners.set index {current with phase := phase}
+    rw [List.getElem?_set_self inside]
+    exact List.set_set ..
+
+/-- Actual active preparation returns the consumed owner state after every authentication outcome, except a pre-verification rejection, which returns `.finished (.ok none)` and leaves the saved phase written back at `index`. -/
 theorem prepareActive_owners (setup : PqxdhServerAuthExperiment.Setup base KemSK)
     (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
     (oneTime : PqxdhJointGapDh.ScalarBytes) (pending : registration.BeaconPending)
@@ -233,7 +276,10 @@ theorem prepareActive_owners (setup : PqxdhServerAuthExperiment.Setup base KemSK
       (Component.BeaconFinish.prepareActive setup index owner oneTime pending aborted packet owners environment before)) :
     result.1.1.2 = (match owners[index]? with
       | none => owners
-      | some current => owners.set index {current with phase := .aborted aborted}) := by
+      | some current => owners.set index {current with phase := .aborted aborted}) ∨
+    (result.1.1.1 = .finished (.ok none) ∧ result.1.1.2 = (match owners[index]? with
+      | none => owners
+      | some current => owners.set index {current with phase := owner.phase})) := by
   change result ∈ support
     ((((Component.BeaconFinish.prepareActive setup index owner oneTime pending aborted packet).run owners).run environment).run before) at supported
   simp only [Component.BeaconFinish.prepareActive, StateT.run_bind] at supported
@@ -241,10 +287,14 @@ theorem prepareActive_owners (setup : PqxdhServerAuthExperiment.Setup base KemSK
   obtain ⟨authenticated, authSupported, supported⟩ := supported
   have afterAuthentication := prepareAuthentication_owners setup index pending aborted packet
     owners environment before authenticated authSupported
-  exact (prepareChoice_owners owner oneTime authenticated.1.1.1 authenticated.1.1.2
-    authenticated.1.2 authenticated.2 result supported).trans afterAuthentication
+  rcases prepareChoice_owners owner oneTime authenticated.1.1.1 authenticated.1.1.2
+    authenticated.1.2 authenticated.2 result supported with kept | ⟨rejected, restored⟩
+  · exact Or.inl (kept.trans afterAuthentication)
+  · refine Or.inr ⟨rejected, ?_⟩
+    rw [restored, afterAuthentication]
+    exact restore_after_abort index aborted owner.phase owners
 
-/-- On the normal active branch the stored owner is aborted, regardless of its reply. -/
+/-- On the normal active branch the stored owner is aborted, regardless of its reply, unless a pre-verification rejection returned `.finished (.ok none)` and restored the entering owner. -/
 theorem prepareActive_at (setup : PqxdhServerAuthExperiment.Setup base KemSK)
     (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
     (oneTime : PqxdhJointGapDh.ScalarBytes) (pending : registration.BeaconPending)
@@ -256,11 +306,19 @@ theorem prepareActive_at (setup : PqxdhServerAuthExperiment.Setup base KemSK)
       (List (Option CellService.Handle) × State n source P KemSK))
     (supported : result ∈ support
       (Component.BeaconFinish.prepareActive setup index owner oneTime pending aborted packet owners environment before)) :
-    result.1.1.2[index]? = some {owner with phase := .aborted aborted} := by
-  rw [prepareActive_owners setup index owner oneTime pending aborted packet owners environment before result supported,
-    found]
+    result.1.1.2[index]? = some {owner with phase := .aborted aborted} ∨
+      (result.1.1.1 = .finished (.ok none) ∧ result.1.1.2[index]? = some owner) := by
   have bound : index < owners.length := List.getElem?_eq_some_iff.mp found |>.1
-  simp [bound]
+  rcases prepareActive_owners setup index owner oneTime pending aborted packet owners environment before result supported
+    with kept | ⟨rejected, restored⟩
+  · left
+    rw [kept, found]
+    simp [bound]
+  · right
+    refine ⟨rejected, ?_⟩
+    rw [restored, found]
+    show (owners.set index {owner with phase := owner.phase})[index]? = some owner
+    rw [List.getElem?_set_self bound]
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsNonceOccurrence
 

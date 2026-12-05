@@ -33,8 +33,13 @@ theorem FutureKdfRefines.resume_last
     have hremaining := h.remaining
     have hposition := h.position
     omega
+  obtain ⟨eviction, hev, hfirst, hcontrol⟩ := h.eviction
+  have hevrs : eviction.state.receive_sequence.val = entry.refined.control.receive_sequence.val := by
+    rw [hev.receiveSequence]
+  have hevlen : eviction.state.receive_cache.len.val = pending.first_slot.val := by
+    rw [hev.length, hfirst]
   have hmax : pending.working_control.receive_sequence ≠ core.num.U64.MAX := by
-    have hsequence := h.control.receiveSequence
+    have hsequence := hcontrol.receiveSequence
     have hreceive := h.entryRefines.receiveControl.seq
     have hfuture := h.future
     simp only [core.num.U64.MAX, U64.rMax]
@@ -42,7 +47,7 @@ theorem FutureKdfRefines.resume_last
   obtain ⟨advanced, hadvanced, hadvsequence, hadvsend, hadvcache, hadvresult⟩ :=
     advance_receive_target_ok pending.working_control hmax
   have hadvtarget : advanced.state.receive_sequence = target := by
-    have hsequence := h.control.receiveSequence
+    have hsequence := hcontrol.receiveSequence
     have hreceive := h.entryRefines.receiveControl.seq
     have hfuture := h.future
     scalar_tac
@@ -52,18 +57,23 @@ theorem FutureKdfRefines.resume_last
     staged_slots := pending.staged_slots,
     target_sequence := target,
     target_material := cr.kdfMsg (Ratchet.chainAt cr receive.ck count),
-    first_slot := pending.first_slot, skipped := pending.skipped
+    first_slot := pending.first_slot, skipped := pending.skipped, evicted := pending.evicted
   }
   have htransaction : FuturePendingRefines cr origin send receive entry target transaction := by
-    refine ⟨h.entryRefines, h.future, h.capacity, h.firstSlot,
-      h.skipped.trans hcount, hadvsend.trans h.control.sendSequence, hadvtarget,
-      by simpa only [transaction, hadvcache, hcount] using h.control.cacheLength,
-      by simpa only [transaction, hadvcache] using h.control.cachePrefix,
-      by simpa only [transaction, hadvcache, hcount, h.entryRefines.receiveControl.seq] using h.control.cacheAppended,
-      by simpa only [transaction, hcount] using h.staging,
+    refine ⟨h.entryRefines, h.future, h.gapBound, h.evictedCount, h.firstSlot,
+      ⟨eviction, hev, hfirst, fun i hi => by
+        simpa only [transaction, hadvcache] using hcontrol.cachePrefix i (by rw [hev.length]; exact hi)⟩,
+      h.skipped.trans hcount, hadvsend.trans (hcontrol.sendSequence.trans hev.sendSequence), hadvtarget,
+      ?_, ?_, by simpa only [transaction, hcount] using h.staging,
       ?_, rfl, by simp only [transaction, Ratchet.msgKeyAt, hcount]⟩
-    have hsteps : target.val - receive.n = count + 1 := by have hfuture := h.future; omega
-    simp only [transaction, hsteps, Ratchet.chainAt, Function.iterate_succ_apply']
+    · show advanced.state.receive_cache.len.val = pending.first_slot.val + _
+      rw [hadvcache, hcontrol.cacheLength, hevlen, hcount]
+    · intro j hj
+      show (advanced.state.receive_cache.entries.val[pending.first_slot.val + j]!).val = _
+      rw [hadvcache, ← hevlen, hcontrol.cacheAppended j (by omega), hevrs,
+        h.entryRefines.receiveControl.seq]
+    · have hsteps : target.val - receive.n = count + 1 := by have hfuture := h.future; omega
+      simp only [transaction, hsteps, Ratchet.chainAt, Function.iterate_succ_apply']
   refine ⟨{ entry, context, prepared := ratchet.refined.PreparedReceive.PreparedReceiveFutureCase transaction },
     ?_, ⟨transaction, rfl, rfl, rfl, htransaction⟩⟩
   simp only [ReceiveKdf.resume, ite_eq_right (show pending.remaining ≠ 0#u8 by scalar_tac),
@@ -122,7 +132,7 @@ theorem FutureKdfRefines.trace
       FutureOpenRefines (withInterpreter cr execute) origin send receive entry context target opened :=
   future_kdf_trace_count cr execute origin send receive entry context target pending.remaining.val count pending rfl h
 
-/-- An admitted future receive constructively reaches the ideal target's authentication phase. -/
+/-- An admitted future receive, that is, one whose target skips at most 50 keys, constructively reaches the ideal target's authentication phase, whatever the cache holds. -/
 theorem KernelRefines.begin_receive_future_trace
     (cr : Ratchet.Crypto ratchet.RatchetChain ratchet.RatchetMaterial AD PT CT)
     (execute : KdfInterpreter) (origin : ratchet.RatchetChain)
@@ -131,14 +141,14 @@ theorem KernelRefines.begin_receive_future_trace
     (entry : ConcreteRatchetKernel) (context : Context) (target : Std.U64)
     (h : KernelRefines (withInterpreter cr execute) origin send receive entry)
     (hfuture : receive.n < target.val)
-    (hcapacity : entry.refined.control.receive_cache.len.val + (target.val - receive.n - 1) ≤ 50) :
+    (hgap : target.val - receive.n - 1 ≤ 50) :
     ∃ pending opened,
       begin_receive entry target context = ok (ReceiveEffect.ReceiveKdfRequested pending) ∧
       ReceiveKdfTrace execute (ReceiveEffect.ReceiveKdfRequested pending)
         (ReceiveEffect.ReceiveOpenRequested opened) (target.val - receive.n) ∧
       FutureOpenRefines (withInterpreter cr execute) origin send receive entry context target opened := by
   obtain ⟨pending, hbegin, hpending⟩ := h.begin_receive_future (withInterpreter cr execute) origin send receive
-    entry context target hfuture hcapacity
+    entry context target hfuture hgap
   obtain ⟨opened, htrace, hopen⟩ := hpending.trace cr execute origin send receive entry context target 0 pending
   exact ⟨pending, opened, hbegin, by simpa only [hpending.remaining, Nat.sub_zero] using htrace, hopen⟩
 

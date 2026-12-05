@@ -106,7 +106,7 @@ attribute [local irreducible] RegistrationResponseExecutor.begin
 theorem preparation (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Source)
     (packet : Option registration.ResponsePacket) (owner afterOwner : SelectedOwner source)
     (ready : BeaconReady) (before after : Auxiliary Private)
-    (supported : ((.ok (some ready), afterOwner), after) ∈ support
+    (supported : ((.ok (.finished (some ready)), afterOwner), after) ∈ support
       ((lower implementation ((finishPreparation setup source packet).run owner)).run before)) :
     ∃ pending oneTime aborted authenticated middle,
       owner.phase = .initSent pending oneTime ∧ pending.aborted_state = .ok aborted ∧
@@ -137,18 +137,30 @@ theorem preparation (setup : Setup base KemSK) (source : RegistrationNativeMldsa
               cases supported
           | ok reply => cases reply with
             | Err error =>
-                simp only [verdict, lower, StateT.run] at supported
-                cases supported
+                cases error with
+                | Rejected _ =>
+                    simp only [verdict, lower, StateT.run, seqRight_eq_bind] at supported
+                    cases supported
+                | Aborted _ =>
+                    simp only [verdict, lower, StateT.run] at supported
+                    cases supported
             | Ok authenticated =>
                 simp only [verdict, lower, StateT.run, state_lift_apply, state_map_apply, simulateQ_map,
                   Functor.map_map, support_map] at supported
                 obtain ⟨reached, possible, equal⟩ := supported
+                have outcome := congrArg (fun result => result.1.1) equal
+                have shape : reached.1.1 = .ok (some ready) := by
+                  revert outcome
+                  rcases reached with ⟨⟨replied, _⟩, _⟩
+                  cases replied with
+                  | fail error | div => intro impossible; cases impossible
+                  | ok value => intro same; cases same; rfl
                 refine ⟨pending, oneTime, aborted, authenticated, accepted.2, rfl, moved, ?_, ?_⟩
                 · have same : accepted = (.ok (.Ok authenticated), accepted.2) := Prod.ext verdict rfl
                   exact same ▸ checked
                 · simp only [lower, StateT.run, support_map]
                   refine ⟨reached, possible, ?_⟩
-                  exact Prod.ext (congrArg (fun result => result.1.1) equal) (congrArg (fun result => result.2) equal)
+                  exact Prod.ext shape (congrArg (fun result => result.2) equal)
 
 /-- A result of the actual closed local lowering is a possible result of that same original open environment program. -/
 theorem output (work : StateT RegistrationServerReferenceCompiler.Environment

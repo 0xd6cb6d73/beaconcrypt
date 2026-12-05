@@ -38,7 +38,10 @@ noncomputable def choice (setup : PqxdhServerAuthExperiment.Setup base KemSK)
   | .div => literal setup ambient selected pairs publicKey challenge candidate
       (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected owner (.div : RustM (Option Pqxdh.Bytes)))
       (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment before
-  | .ok (.Err _) => literal setup ambient selected pairs publicKey challenge candidate
+  | .ok (.Err (.Rejected _)) => literal setup ambient selected pairs publicKey challenge candidate
+      (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored index owner (.ok none : RustM (Option Pqxdh.Bytes)))
+      (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner _) owners environment before
+  | .ok (.Err (.Aborted _)) => literal setup ambient selected pairs publicKey challenge candidate
       (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected owner (.ok none : RustM (Option Pqxdh.Bytes)))
       (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment before
   | .ok (.Ok accepted) => RegistrationNativePlatformPublicAdapterArchivalWordBeaconAfterAuthentication.word setup ambient
@@ -63,9 +66,13 @@ theorem choice_source (setup : PqxdhServerAuthExperiment.Setup base KemSK)
       _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment before
   | ok result =>
     cases result with
-    | Err aborted =>
-      exact RegistrationNativePlatformPublicAdapterArchivalWordWorldOnly.frontend_source setup ambient selected pairs publicKey challenge candidate
-        _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment before
+    | Err failure => cases failure with
+      | Rejected _ =>
+        exact RegistrationNativePlatformPublicAdapterArchivalWordWorldOnly.frontend_source setup ambient selected pairs publicKey challenge candidate
+          _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner _) owners environment before
+      | Aborted _ =>
+        exact RegistrationNativePlatformPublicAdapterArchivalWordWorldOnly.frontend_source setup ambient selected pairs publicKey challenge candidate
+          _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment before
     | Ok accepted =>
       exact RegistrationNativePlatformPublicAdapterArchivalWordBeaconAfterAuthentication.word_source setup ambient selected pairs publicKey challenge candidate
         wire index owner oneTime accepted owners environment before

@@ -66,6 +66,7 @@ theorem finish_registration_preserves (contracts : Contracts) (self : beacon.Bea
       | with_reducible exact contracts.decode _
       | with_reducible exact contracts.initialKdf _
       | exact RegistrationTrivial.BeaconPending_aborted_state_total _
+      | exact RegistrationTrivial.RejectedResponse_into_pending_total _
       | exact response_option_total _
       | exact AdapterResponseAuthentication.authenticate_response_total contracts.response _ _
       | exact KeyAgreement.begin_beacon_agreement_total _

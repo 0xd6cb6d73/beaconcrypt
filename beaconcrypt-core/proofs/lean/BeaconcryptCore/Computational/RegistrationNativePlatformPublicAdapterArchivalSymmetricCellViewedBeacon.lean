@@ -205,7 +205,8 @@ noncomputable def finish (setup : Setup base KemSK) (wire : RegistrationNativeWi
         match authenticated with
         | .fail error => liftOld (RegistrationNativeBeaconFrontend.abort owner) *> pure (.fail error)
         | .div => liftOld (RegistrationNativeBeaconFrontend.abort owner) *> pure .div
-        | .ok (.Err _) => liftOld (RegistrationNativeBeaconFrontend.abort owner) *> pure (.ok none)
+        | .ok (.Err (.Rejected _)) => liftOld (RegistrationNativeBeaconFrontend.updatePhase index (.initSent pending oneTime) *> pure (.ok none))
+        | .ok (.Err (.Aborted _)) => liftOld (RegistrationNativeBeaconFrontend.abort owner) *> pure (.ok none)
         | .ok (.Ok accepted) => afterAuthentication setup wire index owner oneTime accepted
     | _ => pure (.ok none)
 
@@ -240,7 +241,7 @@ theorem finish_source (setup : Setup base KemSK) (wire : RegistrationNativeWire.
         | fail error | div => simp only [seqRight_eq_bind, lower_bind, liftOld_source, lower_pure]
         | ok outcome =>
           cases outcome with
-          | Err previous => simp only [seqRight_eq_bind, lower_bind, liftOld_source, lower_pure]
+          | Err previous => cases previous <;> simp only [seqRight_eq_bind, lower_bind, liftOld_source, lower_pure]
           | Ok accepted => exact afterAuthentication_source setup wire index owner oneTime accepted
 
 noncomputable def beacon

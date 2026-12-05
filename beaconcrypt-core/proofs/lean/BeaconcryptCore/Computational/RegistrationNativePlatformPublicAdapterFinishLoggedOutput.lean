@@ -109,24 +109,26 @@ theorem accepted_output (self :beaconcrypt_public_wrapper.beacon.Beacon) (contro
   | _=>simp only [suffix,RegistrationNativePlatformPublicAdapterFinishLoggedTree.afterAgreement,
       AdapterPublicFinishNormalized.output,StateT.run_pure,map_pure]
 
-noncomputable def afterAuthentication (self :beaconcrypt_public_wrapper.beacon.Beacon) (owner :Owner mlSource)
+/-- `self` is the Beacon after the early Aborted update and `original` the Beacon before the call; a pre-verification rejection restores `original`'s keys with the returned pending registration (c5ed42a8). -/
+noncomputable def afterAuthentication (self original :beaconcrypt_public_wrapper.beacon.Beacon) (owner :Owner mlSource)
     (scalar :PqxdhJointGapDh.ScalarBytes) (reply :RustM RegistrationResponseExecutor.ResponseResult) :M n KemSK Log (RustM AdapterPublicFinishBody.Result):=
   match reply with
   | .fail error=>pure (.fail error)
   | .div=>pure .div
-  | .ok (.Err control)=>pure (.ok (.None,{self with state:=.Aborted control}))
+  | .ok (.Err (.Rejected rejected))=>pure (.ok (.None,AdapterPublicFinishTree.restored original rejected.pending))
+  | .ok (.Err (.Aborted control))=>pure (.ok (.None,{self with state:=.Aborted control}))
   | .ok (.Ok authenticated)=>accepted setup wire note self owner scalar authenticated
 
 noncomputable def program (self :beaconcrypt_public_wrapper.beacon.Beacon) (pending :registration.BeaconPending) (input :Slice U8)
     (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes) :M n KemSK Log (RustM AdapterPublicFinishBody.Result):=do
   let reply←StateT.lift (simulateQ (AdapterPublicFinishFreeTree.authentication (source:=mlSource) setup)
     (RegistrationResponseExecutor.begin pending (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input))))
-  afterAuthentication setup wire note {self with state:=.Aborted (RegistrationResponse.abortedState pending)} owner scalar reply
+  afterAuthentication setup wire note {self with state:=.Aborted (RegistrationResponse.abortedState pending)} self owner scalar reply
 
 theorem program_output (self :beaconcrypt_public_wrapper.beacon.Beacon) (pending :registration.BeaconPending) (input :Slice U8)
     (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes) (past :List Log) :
     (program (n:=n) setup wire note self pending input owner scalar).run past=
-      (fun result=>(AdapterPublicFinishNormalized.output {self with state:=.Aborted (RegistrationResponse.abortedState pending)} result.1,result.2)) <$>
+      (fun result=>(AdapterPublicFinishNormalized.outputEnding {self with state:=.Aborted (RegistrationResponse.abortedState pending)} self pending result.1,result.2)) <$>
         (RegistrationNativePlatformPublicAdapterFinishLoggedTree.body setup wire note pending
           (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input)) owner scalar).run past :=by
   simp only [program,RegistrationNativePlatformPublicAdapterFinishLoggedTree.body,StateT.run_bind,map_bind]
@@ -135,17 +137,22 @@ theorem program_output (self :beaconcrypt_public_wrapper.beacon.Beacon) (pending
   have actual:=AdapterPublicFinishNormalized.simulation_support (AdapterPublicFinishFreeTree.authentication (source:=mlSource) setup)
     (RegistrationResponseExecutor.begin pending (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input)))
     (lift_support _ past (reply,log) reached)
-  rcases RegistrationResponseNormal.begin_shape pending _ reply actual with rejected |⟨supplied,authenticated,_packet,_acceptedPacket,retained,accepted⟩
+  rcases RegistrationResponseNormal.begin_shape pending _ reply actual with (rejected | aborted) |⟨supplied,authenticated,_packet,_acceptedPacket,retained,accepted⟩
   · rw [rejected]
     simp only [afterAuthentication,RegistrationNativePlatformPublicAdapterFinishLoggedTree.afterAuthentication,
-      AdapterPublicFinishNormalized.output,StateT.run_pure,map_pure]
+      AdapterPublicFinishNormalized.outputEnding,StateT.run_pure,map_pure,RegistrationResponse.rejectedResponse]
+  · rw [aborted]
+    simp only [afterAuthentication,RegistrationNativePlatformPublicAdapterFinishLoggedTree.afterAuthentication,
+      AdapterPublicFinishNormalized.outputEnding,AdapterPublicFinishNormalized.output,StateT.run_pure,map_pure]
   · rw [accepted]
+    simp only [afterAuthentication,RegistrationNativePlatformPublicAdapterFinishLoggedTree.afterAuthentication,
+      StateT.run_map,Functor.map_map,AdapterPublicFinishNormalized.outputEnding_ofResult]
     exact accepted_output setup wire note _ (RegistrationResponse.abortedState pending) rfl owner scalar authenticated (by rw [retained.1]; rfl) log
 
 theorem program_projection (self :beaconcrypt_public_wrapper.beacon.Beacon) (pending :registration.BeaconPending) (input :Slice U8)
     (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes) (before :EnvState Auxiliary×List Log) :
     (program (n:=n) setup wire note self pending input owner scalar).run before.2=
-      (fun result=>(AdapterPublicFinishNormalized.output {self with state:=.Aborted (RegistrationResponse.abortedState pending)} result.1,result.2.2)) <$>
+      (fun result=>(AdapterPublicFinishNormalized.outputEnding {self with state:=.Aborted (RegistrationResponse.abortedState pending)} self pending result.1,result.2.2)) <$>
         (RegistrationNativePlatformPublicAdapterFinishLoggedFactor.body setup wire note pending
           (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input)) owner scalar).run before :=by
   rw [program_output]
@@ -161,8 +168,8 @@ theorem program_erase (self :beaconcrypt_public_wrapper.beacon.Beacon) (pending 
   rw [program_projection setup wire note self pending input owner scalar (env,past),Functor.map_map]
   have erased:=RegistrationNativePlatformPublicAdapterFinishLoggedFactor.body_erase (n:=n) setup wire note pending
     (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input)) owner scalar (env,past)
-  have mapped:=congrArg (fun tree=>(fun result=>AdapterPublicFinishNormalized.output
-    {self with state:=.Aborted (RegistrationResponse.abortedState pending)} result.1) <$>tree) erased
+  have mapped:=congrArg (fun tree=>(fun result=>AdapterPublicFinishNormalized.outputEnding
+    {self with state:=.Aborted (RegistrationResponse.abortedState pending)} self pending result.1) <$>tree) erased
   simp only [Functor.map_map,Prod.map,id_eq] at mapped
   exact mapped.trans (AdapterPublicFinishNormalized.program_journal setup wire self pending input owner scalar env).symm
 

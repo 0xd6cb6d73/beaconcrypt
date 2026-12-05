@@ -182,25 +182,44 @@ theorem slots_property_get (property : CachedReceiveKey (Label Slot) → Prop) (
   rw [← found, getElem!_pos slots.val index inside]
   exact List.getElem_mem inside
 
-/-- Successful future publication copies only previously certified cache or staged entries. -/
+/-- Successful future publication copies only previously certified cache or staged entries; under the staged eviction facts of the pending transaction, an evicting publication only drops or moves certified cache entries. -/
 theorem future_publication (property : CachedReceiveKey (Label Slot) → Prop)
     (entry : LabeledKernel Slot) (pending : PendingReceive (Label Slot) (Label Slot))
     (prior : ∀ cached, core.option.Option.Some cached ∈ entry.receive_slots.val → property cached)
     (staged : ∀ cached, core.option.Option.Some cached ∈ pending.staged_slots.val → property cached)
-    (bounded : pending.first_slot.val + pending.skipped.val ≤ 50) :
+    (bounded : pending.first_slot.val + pending.skipped.val ≤ 50)
+    (evicts : PqxdhFirstRecordReplay.Evicts entry.control pending.evicted pending.first_slot) :
     ∃ out, publish_future_receive entry pending = ok out ∧
       ∀ cached, core.option.Option.Some cached ∈ out.receive_slots.val → property cached := by
-  obtain ⟨out, executed, _, _, _, slots⟩ := publish_future_receive_exact entry pending bounded
-  refine ⟨out, executed, ?_⟩
-  intro cached member
-  obtain ⟨index, inside, found⟩ := List.getElem_of_mem member
-  have bound : index < 50 := by rw [out.receive_slots.property] at inside; scalar_tac
-  have located : out.receive_slots.val[index]! = core.option.Option.Some cached := by
-    simpa only [getElem!_pos out.receive_slots.val index inside] using found
-  rw [slots index bound] at located
-  split at located
-  · exact slots_property_get property pending.staged_slots staged index bound cached located
-  · exact slots_property_get property entry.receive_slots prior index bound cached located
+  by_cases zero : pending.evicted.val = 0
+  · obtain ⟨out, executed, _, _, _, slots⟩ := publish_future_receive_exact entry pending bounded zero
+    refine ⟨out, executed, ?_⟩
+    intro cached member
+    obtain ⟨index, inside, found⟩ := List.getElem_of_mem member
+    have bound : index < 50 := by rw [out.receive_slots.property] at inside; scalar_tac
+    have located : out.receive_slots.val[index]! = core.option.Option.Some cached := by
+      simpa only [getElem!_pos out.receive_slots.val index inside] using found
+    rw [slots index bound] at located
+    split at located
+    · exact slots_property_get property pending.staged_slots staged index bound cached located
+    · exact slots_property_get property entry.receive_slots prior index bound cached located
+  · obtain ⟨eviction, evictEq, first, sources, distinct⟩ := evicts
+    obtain ⟨out, executed, _, _, _, slots⟩ := publish_future_receive_evicting_exact entry pending eviction
+      bounded (by omega) evictEq first sources distinct
+    refine ⟨out, executed, ?_⟩
+    intro cached member
+    obtain ⟨index, inside, found⟩ := List.getElem_of_mem member
+    have bound : index < 50 := by rw [out.receive_slots.property] at inside; scalar_tac
+    have located : out.receive_slots.val[index]! = core.option.Option.Some cached := by
+      simpa only [getElem!_pos out.receive_slots.val index inside] using found
+    rw [slots index bound] at located
+    split at located
+    · exact slots_property_get property pending.staged_slots staged index bound cached located
+    · split at located
+      · rename_i before
+        exact slots_property_get property entry.receive_slots prior _
+          (sources index (by rw [← first]; exact before)) cached located
+      · cases located
 
 /-- Cached publication consumes or moves complete certified entries without inventing labels. -/
 theorem cached_publication (property : CachedReceiveKey (Label Slot) → Prop)
@@ -421,7 +440,7 @@ theorem finish_erasure {Plaintext : Type} (seeds : Seeds Slot) (table : Table Sl
   simp only [eraseOpening, RawCtxInterpretedReceive.normalFinish_map,
     RawCtxChainReceive.normalFinish_native, eraseKernel]
 
-/-- Any property of complete existing/staged entries survives actual admitted publication or rollback. -/
+/-- Any property of complete existing/staged entries survives actual admitted publication or rollback, including the compaction of the surviving entries after an eviction. -/
 theorem finish_property {Plaintext : Type} (property : CachedReceiveKey (Label Slot) → Prop)
     (opening : RawCtxInterpretedOpening.Opening (Label Slot) (Label Slot) (Label Slot) Context)
     (target : Std.U64) (prepared : PqxdhFirstRecordReplay.Prepared opening.entry target opening.prepared)
@@ -448,14 +467,12 @@ theorem finish_property {Plaintext : Type} (property : CachedReceiveKey (Label S
           exact run ▸ certified
       | PreparedReceiveFutureCase pending =>
           rw [shape] at prepared staged
-          obtain ⟨_, first, _, _, capacity, cached⟩ := prepared
-          have length := congrArg List.length cached
-          simp only [control.cacheSeqs_length, List.length_append, List.length_map, List.length_range] at length
+          obtain ⟨_, evicts, _, _, capacity, _, filled⟩ := prepared
           have bounded : pending.first_slot.val + pending.skipped.val ≤ 50 := by
             simp only [control.RatchetState.Wf, control.SequenceCache.Wf] at capacity
-            rw [first]
             omega
-          obtain ⟨out, executed, certified⟩ := future_publication property opening.entry pending prior staged bounded
+          obtain ⟨out, executed, certified⟩ :=
+            future_publication property opening.entry pending prior staged bounded evicts
           simp only [RawCtxInterpretedOpening.finish, shape, executed, bind_tc_ok, RustM.ok.injEq] at run
           exact run ▸ certified
 

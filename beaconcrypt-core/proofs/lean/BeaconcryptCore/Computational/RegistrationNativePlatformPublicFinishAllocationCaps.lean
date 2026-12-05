@@ -173,7 +173,7 @@ noncomputable def program (setup : Setup base KemSK) (wire : RegistrationNativeW
       | .div => pure .div
       | .ok _ => do
           let ready ← RegistrationBeaconReferenceCompiler.finishPreparation setup source packet
-          RegistrationNativePlatformBeaconContinuation.afterPrepared setup.source wire.frameWrite owner ready
+          RegistrationBeaconReferenceCompiler.Preparation.after (pure (.ok none)) (RegistrationNativePlatformBeaconContinuation.afterPrepared setup.source wire.frameWrite owner) ready
   | _ => pure (.ok none)
 
 /-- The actual corrected public finish factors through its unchanged literal preparation helper and actual assigned-ID material continuation. -/
@@ -194,11 +194,12 @@ theorem source_eq (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire
       apply bind_congr
       intro authenticated
       cases authenticated with
-      | fail error | div => simp only [StateT.run_pure, pure_bind, RegistrationNativePlatformBeaconContinuation.afterPrepared]
+      | fail error | div => rfl
       | ok value => cases value with
-        | Err previous => simp only [StateT.run_pure, pure_bind, RegistrationNativePlatformBeaconContinuation.afterPrepared]
+        | Err previous => cases previous <;> rfl
         | Ok authenticated => simp only [RegistrationNativePlatformBeaconPhase.phase, StateT.run_bind, StateT.run_lift,
-            StateT.run_map, bind_pure_comp, bind_map_left]
+            StateT.run_map, bind_pure_comp, bind_map_left,
+            RegistrationBeaconReferenceCompiler.Preparation.after_ofResult]
 
 attribute [local irreducible] RegistrationBeaconReferenceCompiler.finishPreparation
 
@@ -221,7 +222,13 @@ private theorem finish_all (kind : RegistrationNativeKemBeaconFootprint.Kind) (s
         · exact (isQueryBoundP_zero_iff _ _).mp (by
             simpa only [not_not, StateT.run] using (RegistrationNativeOpenKeyKemBeacon.preparation_free (kind := kind) setup source packet owner before))
       · intro reached
-        exact prepared_safe kind setup.source wire.frameWrite owner reached.1.2 reached.1.1 reached.2
+        rcases reached with ⟨⟨result, current⟩, afterEnv⟩
+        cases result with
+        | fail error => exact prepared_safe kind setup.source wire.frameWrite owner current (.fail error) afterEnv
+        | div => exact prepared_safe kind setup.source wire.frameWrite owner current .div afterEnv
+        | ok outcome => cases outcome with
+          | rejected => trivial
+          | finished ready => exact prepared_safe kind setup.source wire.frameWrite owner current (.ok ready) afterEnv
 
 /-- The complete actual corrected finish contains no physical append capability on any reply or failure branch. -/
 theorem finish_safe (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire) (packet : Option registration.ResponsePacket)

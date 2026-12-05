@@ -81,7 +81,8 @@ noncomputable def afterAuthentication (setup : Setup base KemSK) (wire : Registr
       RegistrationNativeIdentityFrontend.M n KemSK Auxiliary source (RustM (Option Pqxdh.Bytes))
   | .fail error => RegistrationNativeIdentityFrontend.abort owner *> pure (.fail error)
   | .div => RegistrationNativeIdentityFrontend.abort owner *> pure .div
-  | .ok (.Err _) => RegistrationNativeIdentityFrontend.abort owner *> pure (.ok none)
+  | .ok (.Err (.Rejected _)) => RegistrationNativeIdentityFrontend.updatePhase index owner.phase *> pure (.ok none)
+  | .ok (.Err (.Aborted _)) => RegistrationNativeIdentityFrontend.abort owner *> pure (.ok none)
   | .ok (.Ok accepted) => do
       let agreed ← simulateQ (RegistrationNativeIdentityFrontend.agreement setup owner oneTime) (RegistrationAgreementExecutor.beacon accepted)
       afterAgreement setup wire index owner agreed
@@ -92,7 +93,8 @@ noncomputable def oldAfterAuthentication (setup : Setup base KemSK) (wire : Regi
       RegistrationNativeBeaconFrontend.M n KemSK source Auxiliary (RustM (Option Pqxdh.Bytes))
   | .fail error => RegistrationNativeBeaconFrontend.abort owner *> pure (.fail error)
   | .div => RegistrationNativeBeaconFrontend.abort owner *> pure .div
-  | .ok (.Err _) => RegistrationNativeBeaconFrontend.abort owner *> pure (.ok none)
+  | .ok (.Err (.Rejected _)) => RegistrationNativeBeaconFrontend.updatePhase index owner.phase *> pure (.ok none)
+  | .ok (.Err (.Aborted _)) => RegistrationNativeBeaconFrontend.abort owner *> pure (.ok none)
   | .ok (.Ok accepted) => do
       let agreed ← simulateQ (RegistrationNativeBeaconFrontend.agreement setup owner oneTime) (RegistrationAgreementExecutor.beacon accepted)
       oldAfterAgreement setup wire index owner agreed
@@ -109,7 +111,14 @@ theorem authentication_source (setup : Setup base KemSK) (checks : Checks)
   cases reply with
   | fail error | div => exact abort_value_source setup checks representation created seeds owner seed _
   | ok result => cases result with
-    | Err previous => exact abort_value_source setup checks representation created seeds owner seed _
+    | Err previous => cases previous with
+      | Rejected _ =>
+          simp only [afterAuthentication, oldAfterAuthentication, seqRight_eq_bind]
+          exact related_bind setup checks representation created seeds _ _ _ _
+            (RegistrationNativeIdentityBundleSource.phase_source setup checks representation created seeds index owner.phase)
+            (RegistrationNativeIdentityBundleSource.phase_keeps setup checks representation created index owner.phase)
+            (fun _ => related_pure setup checks representation created seeds _)
+      | Aborted _ => exact abort_value_source setup checks representation created seeds owner seed _
     | Ok accepted =>
         exact related_bind setup checks representation created seeds _ _ _ _
           (RegistrationNativeIdentityAgreementSource.program_source setup checks representation created seeds owner seed oneTime found _)
@@ -125,7 +134,13 @@ theorem authentication_keeps (setup : Setup base KemSK) (checks : Checks)
   cases reply with
   | fail error | div => exact abort_value_keeps setup checks representation created owner _
   | ok result => cases result with
-    | Err previous => exact abort_value_keeps setup checks representation created owner _
+    | Err previous => cases previous with
+      | Rejected _ =>
+          simp only [afterAuthentication, seqRight_eq_bind]
+          exact keeps_bind setup checks representation created _ _
+            (RegistrationNativeIdentityBundleSource.phase_keeps setup checks representation created index owner.phase)
+            (fun _ => keeps_pure setup checks representation created _)
+      | Aborted _ => exact abort_value_keeps setup checks representation created owner _
     | Ok accepted =>
         exact keeps_bind setup checks representation created _ _
           (RegistrationNativeIdentityAgreementSource.program_keeps setup checks representation created owner oneTime _)

@@ -223,15 +223,21 @@ theorem local_finish {ι : Type} {base : OracleSpec ι} (setup : PqxdhServerAuth
               simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
                 (RegistrationNativeSecretWordAtomOwnerInstallPrefix.abort_free role (KemSK := KemSK) owner current reachedEnv)
           | ok prepared => cases prepared with
-            | none =>
+            | rejected =>
                 apply RegistrationNativeSecretWordPairedSafe.free
                 intro role
                 apply RegistrationNativeSecretWordAtomOwnerSource.routing_bound setup role scalar _ 0
-                simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
-                  (RegistrationNativeSecretWordAtomOwnerInstallPrefix.abort_free role (KemSK := KemSK) owner current reachedEnv)
-            | some ready =>
-                simp only [RegistrationNativeSecretWordBeaconCompiler.complete, StateT.run, routing_paired]
-                exact complete setup.source owner current ready reachedEnv
+                trivial
+            | finished prepared => cases prepared with
+              | none =>
+                  apply RegistrationNativeSecretWordPairedSafe.free
+                  intro role
+                  apply RegistrationNativeSecretWordAtomOwnerSource.routing_bound setup role scalar _ 0
+                  simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
+                    (RegistrationNativeSecretWordAtomOwnerInstallPrefix.abort_free role (KemSK := KemSK) owner current reachedEnv)
+              | some ready =>
+                  simp only [RegistrationNativeSecretWordBeaconCompiler.complete, StateT.run, routing_paired]
+                  exact complete setup.source owner current ready reachedEnv
 
 /-- The actual mixed owner-roster finish keeps every attempted hidden installation attached to its own just-demanded slot. -/
 theorem owners {ι : Type} {base : OracleSpec ι} (setup : PqxdhServerAuthExperiment.Setup base KemSK)

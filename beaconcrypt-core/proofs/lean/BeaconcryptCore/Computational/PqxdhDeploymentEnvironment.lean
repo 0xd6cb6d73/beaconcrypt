@@ -265,7 +265,7 @@ noncomputable def buildStep (session : Nat) (payload : Option Pqxdh.Bytes) :
               ghost := { game.ghost with seals := game.ghost.seals ++ result.2.map (fun context => (session, context)) } }) }
           pure (settled.1, { state with native := strip native })
 
-/-- The owner finish of the scheduler (`PqxdhRegistrationSchedule.ownerFinish`) with every coin a coin effect and both BLAKE2b requests forwarded: an InitSent owner with its retained Phase 1 bundle and a decodable response forwards the transcript as one `.hash` and runs the native owner at the completed binding of its digest; an undecodable response (or a missing bundle) aborts before hashing, and a non-InitSent owner answers nothing. -/
+/-- The owner finish of the scheduler (`PqxdhRegistrationSchedule.ownerFinish`) with every coin a coin effect and both BLAKE2b requests forwarded: an InitSent owner with its retained Phase 1 bundle and a decodable response forwards the transcript as one `.hash` and runs the native owner at the completed binding of its digest; an undecodable response (or a missing bundle) aborts before hashing, and a non-InitSent owner answers nothing. Like `ownerFinish`, this is the single-shot finish of a verified response; the retried finish of the registration-retry change is `PqxdhRegistrationScheduleAttempt.ownerAttempt`. -/
 noncomputable def ownerFinishFwd (retained : Option PqxdhEd25519EufCma.Phase1Candidate) (raw : Pqxdh.Bytes)
     (owner : PqxdhRegistrationSchedule.Owner KemSK) :
     StateT (NativeState KemSK) (OracleComp (EnvEffects n)) (Option Pqxdh.Bytes × PqxdhRegistrationSchedule.Owner KemSK) :=
@@ -967,7 +967,7 @@ theorem buildStep_idle (session : Nat) (payload : Option Pqxdh.Bytes) (state : E
   unfold buildStep
   simp only [absent]
 
-/-- A finish at a terminal owner (established or aborted) issues no effect and changes no stripped state (`PqxdhRegistrationSchedule.no_retry`, `terminal_native`). -/
+/-- A finish at a terminal owner (established or aborted) issues no effect and changes no stripped state (`PqxdhRegistrationSchedule.no_retry`, `terminal_native`). With retried responses a terminal owner is one that passed verification and was accepted or aborted, and the retried finish is likewise a pure rejection there (`PqxdhRegistrationScheduleAttempt.terminal_attempt`); an owner that only rejected unverified responses is still InitSent and is not covered here. -/
 theorem finishStep_retry (owner : Nat) (raw : Pqxdh.Bytes) (state : EnvState KemSK Bk)
     (stripped : Stripped state.native) (before : PqxdhRegistrationSchedule.Owner KemSK)
     (found : state.native.owners[owner]? = some before) (terminal : PqxdhRegistrationSchedule.Terminal before) :

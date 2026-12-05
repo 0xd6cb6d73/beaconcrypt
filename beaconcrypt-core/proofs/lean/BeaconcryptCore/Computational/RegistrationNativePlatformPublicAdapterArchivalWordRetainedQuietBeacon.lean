@@ -139,7 +139,9 @@ theorem choice_quiet (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire 
   cases reply with
   | fail error | div => exact world_quiet _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment
   | ok reply => cases reply with
-    | Err previous => exact world_quiet _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment
+    | Err previous => cases previous with
+      | Rejected _ => exact world_quiet _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner _) owners environment
+      | Aborted _ => exact world_quiet _ (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner _) owners environment
     | Ok authenticated => exact afterAuthentication_quiet setup wire index owner oneTime authenticated owners environment
 
 private theorem active_quiet (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)

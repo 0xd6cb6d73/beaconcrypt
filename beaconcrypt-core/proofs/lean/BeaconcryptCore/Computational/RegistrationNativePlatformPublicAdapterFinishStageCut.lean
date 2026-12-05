@@ -37,6 +37,11 @@ private theorem pure_run (value :A) (env :EnvState Auxiliary) (past :List Log) (
     logged implementation (pure value:Logged A) env past before=pure ((value,(env,past)),before) :=by
   simp only [logged,StateT.run_pure,simulateQ_pure]
 
+private theorem map_run {B :Type} (observe :A→B) (work :Logged A) (env :EnvState Auxiliary) (past :List Log) (before :S) :
+    logged implementation (observe <$>work) env past before=
+      (fun result=>((observe result.1.1,result.1.2),result.2)) <$>logged implementation work env past before :=by
+  simp only [logged,StateT.run_map,simulateQ_map]
+
 variable (setup :PqxdhServerAuthExperiment.Setup base KemSK) (wire :RegistrationNativeWire.Wire) (note :Stage→Log)
 
 theorem first_run (initial :registration.BeaconInitialKdf) (env :EnvState Auxiliary) (past :List Log) (before :S) :
@@ -143,7 +148,7 @@ theorem body_cut (injective :Function.Injective note)
     (pending :registration.BeaconPending) (packet :core.option.Option registration.ResponsePacket)
     (owner :Owner mlSource) (scalar :PqxdhJointGapDh.ScalarBytes)
     (env :EnvState Auxiliary) (past :List Log) (before :S)
-    (result :(RustM (Option registration.CompletedBeacon)×(EnvState Auxiliary×List Log))×S)
+    (result :(RustM RegistrationNativeFinishFactor.Ending×(EnvState Auxiliary×List Log))×S)
     (supported :result∈support (logged implementation
       (RegistrationNativePlatformPublicAdapterFinishLoggedFactor.body setup wire note pending packet owner scalar) env past before))
     (present :note (.beaconFirstRecord initial (.ok (.Ok completed)))∈result.1.2.2) :
@@ -157,7 +162,7 @@ theorem body_cut (injective :Function.Injective note)
       registration.begin_beacon_completion initial.agreement=.ok initial ∧
       ((.ok (.Ok completed),result.1.2.1),result.2)∈support (run implementation
         (simulateQ (RegistrationNativeBeaconPhaseCommutation.record setup wire) (RegistrationBeaconRecordExecutor.fromInitial initial)) middleEnv middle) ∧
-      result.1.1=.ok (some completed) :=by
+      result.1.1=.ok (.finished (some completed)) :=by
   unfold RegistrationNativePlatformPublicAdapterFinishLoggedFactor.body logged at supported
   simp only [StateT.run_bind,simulateQ_bind,StateT.run_bind,mem_support_bind_iff] at supported
   obtain ⟨middle,first,later⟩:=supported
@@ -179,20 +184,28 @@ theorem body_cut (injective :Function.Injective note)
     exact Or.inl present
   | ok status=>cases status with
     | Err control=>
-      simp only [RegistrationNativePlatformPublicAdapterFinishLoggedFactor.afterAuthentication,reply] at later
-      change result∈support (logged implementation (pure _) authenticated.1.2 past authenticated.2) at later
-      rw [pure_run] at later
-      simp only [support_pure,Set.mem_singleton_iff] at later
-      cases later
-      exact Or.inl present
+      cases control <;>
+      · simp only [RegistrationNativePlatformPublicAdapterFinishLoggedFactor.afterAuthentication,reply] at later
+        change result∈support (logged implementation (pure _) authenticated.1.2 past authenticated.2) at later
+        rw [pure_run] at later
+        simp only [support_pure,Set.mem_singleton_iff] at later
+        cases later
+        exact Or.inl present
     | Ok response=>
       simp only [RegistrationNativePlatformPublicAdapterFinishLoggedFactor.afterAuthentication,reply] at later
       change result∈support (logged implementation
-        (RegistrationNativePlatformPublicAdapterFinishLoggedFactor.accepted setup wire note owner scalar response) authenticated.1.2 past authenticated.2) at later
-      rcases accepted_cut implementation setup wire note injective initial completed owner scalar response authenticated.1.2 past authenticated.2 result later present with prior|⟨middleEnv,middle,agreement,begun,recorded,answer⟩
+        (RegistrationNativeFinishFactor.Ending.ofResult <$>
+          RegistrationNativePlatformPublicAdapterFinishLoggedFactor.accepted setup wire note owner scalar response) authenticated.1.2 past authenticated.2) at later
+      rw [map_run,support_map] at later
+      obtain ⟨inner,innerAt,equal⟩:=later
+      subst result
+      rcases accepted_cut implementation setup wire note injective initial completed owner scalar response authenticated.1.2 past authenticated.2 inner innerAt present with prior|⟨middleEnv,middle,agreement,begun,recorded,answer⟩
       · exact Or.inl prior
-      · refine Or.inr ⟨response,authenticated.1.2,authenticated.2,middleEnv,middle,?_,agreement,begun,recorded,answer⟩
-        simpa only [←reply] using called
+      · refine Or.inr ⟨response,authenticated.1.2,authenticated.2,middleEnv,middle,?_,agreement,begun,recorded,?_⟩
+        · simpa only [←reply] using called
+        · show RegistrationNativeFinishFactor.Ending.ofResult inner.1.1=_
+          rw [answer]
+          rfl
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterFinishStageCut
 

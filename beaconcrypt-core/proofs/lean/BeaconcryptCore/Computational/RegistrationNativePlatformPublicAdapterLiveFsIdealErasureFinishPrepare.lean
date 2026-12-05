@@ -58,7 +58,7 @@ theorem finish_authentication_owners {I : Type} {base : OracleSpec I}
   exact authentication_program_owners setup _ _ environment before result supported
 
 /-- A negative choice cannot become an authenticated result; the positive choice retains the actual saved owner and current owner list. -/
-theorem finish_choice_authenticated
+theorem finish_choice_authenticated {index : Nat}
     (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
@@ -67,7 +67,7 @@ theorem finish_choice_authenticated
       (List (Option CellService.Handle) × State n source P KemSK))
     (saved : RegistrationNativeBeaconFrontend.Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
     (authenticated : registration.AuthenticatedResponse)
-    (supported : result ∈ support ((((prepareChoice owner oneTime reply).run owners).run environment).run before))
+    (supported : result ∈ support ((((prepareChoice index owner oneTime reply).run owners).run environment).run before))
     (selected : result.1.1.1 = .authenticated saved scalar authenticated) :
     result.1.1.2 = owners ∧ saved = owner := by
   cases reply with
@@ -84,10 +84,11 @@ theorem finish_choice_authenticated
   | ok value =>
       cases value with
       | Err error =>
-          simp only [prepareChoice, StateT.run_map] at supported
-          obtain ⟨actual, _, equal⟩ := OracleComp.mem_support_map_peel _ _ supported
-          subst result
-          cases selected
+          cases error <;>
+          · simp only [prepareChoice, StateT.run_map] at supported
+            obtain ⟨actual, _, equal⟩ := OracleComp.mem_support_map_peel _ _ supported
+            subst result
+            cases selected
       | Ok accepted =>
           change result ∈ support (pure (((Prepared.authenticated owner oneTime accepted, owners), environment), before) : OracleComp ServiceSpec _) at supported
           have same : result = (((Prepared.authenticated owner oneTime accepted, owners), environment), before) := by simpa using supported

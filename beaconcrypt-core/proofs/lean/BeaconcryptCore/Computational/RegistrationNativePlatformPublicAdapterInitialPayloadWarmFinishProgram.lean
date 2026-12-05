@@ -45,7 +45,7 @@ open RegistrationNativePlatformPublicAdapterInitialPayloadUnfilteredFinishComple
 open RegistrationNativePlatformPublicAdapterInitialPayloadWarmNativeService (View demand)
 
 abbrev PrefixResult (mldsa : RegistrationNativeMldsa.Source) (Auxiliary : Type) :=
-  (RustM (Option RegistrationBeaconReferenceRoot.Ready) × SelectedOwner mldsa) × EnvState Auxiliary
+  (RustM (RegistrationBeaconReferenceCompiler.Preparation RegistrationBeaconReferenceRoot.Ready) × SelectedOwner mldsa) × EnvState Auxiliary
 
 private theorem prefix_program {X : Type} (ordinaryScalar : Option PqxdhJointGapDh.ScalarBytes)
     (work : OracleComp (RegistrationNativePlatformPublicAdapterInitialPayloadStageFinish.PrefixSpec n KemSK) X) :
@@ -102,8 +102,9 @@ noncomputable def continued {mldsa : RegistrationNativeMldsa.Source}
     (current : SelectedOwner mldsa) (env : EnvState Auxiliary) :
     StateT (View n KemSK ProviderState) ProbComp (LocalResult mldsa Auxiliary) := do
   let result ← prepared setup codec route wire sign seed scalar candidate provider key ordinaryScalar packet current env
-  RegistrationNativePlatformPublicAdapterInitialPayloadWarmFinishAfter.after setup codec route wire sign seed scalar candidate provider
-    current result.1.2 result.1.1 result.2
+  RegistrationBeaconReferenceCompiler.Preparation.after (pure (localView (((.ok none : RustM (Option Pqxdh.Bytes)), result.1.2), result.2)))
+    (fun prepared => RegistrationNativePlatformPublicAdapterInitialPayloadWarmFinishAfter.after setup codec route wire sign seed scalar candidate provider
+      current result.1.2 prepared result.2) result.1.1
 
 /-- Preparation and every subsequent failure, refusal or complete Finish branch compose on the same internally maintained source representation. -/
 theorem continued_source {mldsa : RegistrationNativeMldsa.Source}
@@ -114,7 +115,9 @@ theorem continued_source {mldsa : RegistrationNativeMldsa.Source}
       (simulateQ (RegistrationNativePlatformPublicAdapterInitialPayloadUnfilteredWarmClosure.actual setup codec route wire sign seed scalar candidate provider key)
         (simulateQ (RegistrationNativePlatformPublicAdapterInitialPayloadFrontend.finishEmbedding setup ordinaryScalar)
           (((do let result ← RegistrationNativePlatformPublicAdapterInitialPayloadStageFinish.prepared setup mldsa packet
-                RegistrationNativePlatformPublicAdapterInitialPayloadStageFinish.after setup.source wire.frameWrite selectedSlot knownKeys current result).run current).run env))).run
+                RegistrationBeaconReferenceCompiler.Preparation.after (pure (RustM.ok none : RustM (Option Pqxdh.Bytes)))
+                  (RegistrationNativePlatformPublicAdapterInitialPayloadStageFinish.after setup.source wire.frameWrite selectedSlot knownKeys current)
+                  result).run current).run env))).run
         (embed (table selectedSlot key knownKeys nonces) before) =
       (continued setup codec route wire sign seed scalar candidate provider key ordinaryScalar packet current env).run
         (view (embed (table selectedSlot key knownKeys nonces) before)) := by
@@ -128,8 +131,20 @@ theorem continued_source {mldsa : RegistrationNativeMldsa.Source}
     selectedSlot knownKeys nonces current env before (_,afterSource) reached
   dsimp only at same
   subst afterSource
-  exact RegistrationNativePlatformPublicAdapterInitialPayloadWarmFinishAfter.source setup codec route wire sign seed scalar candidate provider key
-    ordinaryScalar selectedSlot knownKeys nonces current nextOwner answer nextEnv after
+  cases answer with
+  | fail error =>
+    exact RegistrationNativePlatformPublicAdapterInitialPayloadWarmFinishAfter.source setup codec route wire sign seed scalar candidate provider key
+      ordinaryScalar selectedSlot knownKeys nonces current nextOwner (.fail error) nextEnv after
+  | div =>
+    exact RegistrationNativePlatformPublicAdapterInitialPayloadWarmFinishAfter.source setup codec route wire sign seed scalar candidate provider key
+      ordinaryScalar selectedSlot knownKeys nonces current nextOwner .div nextEnv after
+  | ok outcome => cases outcome with
+    | rejected =>
+      simp only [RegistrationBeaconReferenceCompiler.Preparation.after, StateT.run_pure, simulateQ_pure, map_pure, Prod.map_apply]
+      rfl
+    | finished ready =>
+      exact RegistrationNativePlatformPublicAdapterInitialPayloadWarmFinishAfter.source setup codec route wire sign seed scalar candidate provider key
+        ordinaryScalar selectedSlot knownKeys nonces current nextOwner (.ok ready) nextEnv after
 
 noncomputable def native {mldsa : RegistrationNativeMldsa.Source}
     (ordinaryScalar : Option PqxdhJointGapDh.ScalarBytes) (packet : Option registration.ResponsePacket)

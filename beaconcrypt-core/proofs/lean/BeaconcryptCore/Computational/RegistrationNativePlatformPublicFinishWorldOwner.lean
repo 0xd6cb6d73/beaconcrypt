@@ -166,9 +166,13 @@ theorem finish (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
         rw [seqRight_eq_bind]
         exact bind_keeps owner.worldOwner _ _ (abort_keeps owner.worldOwner _ owner) (fun _ => pure_keeps owner.worldOwner _)
       | ok selected => cases selected with
-        | Err error =>
-          rw [seqRight_eq_bind]
-          exact bind_keeps owner.worldOwner _ _ (abort_keeps owner.worldOwner _ owner) (fun _ => pure_keeps owner.worldOwner _)
+        | Err error => cases error with
+          | Rejected _ =>
+            simp only [seqRight_eq_bind]
+            exact bind_keeps owner.worldOwner _ _ (phase_keeps owner.worldOwner _) (fun _ => pure_keeps owner.worldOwner _)
+          | Aborted _ =>
+            simp only [seqRight_eq_bind]
+            exact bind_keeps owner.worldOwner _ _ (abort_keeps owner.worldOwner _ owner) (fun _ => pure_keeps owner.worldOwner _)
         | Ok accepted => exact agreement_keeps owner.worldOwner setup wire owner oneTime accepted
 
 private theorem pure_apply {S X : Type} {m : Type → Type} [Monad m] (value : X) (before : S) :

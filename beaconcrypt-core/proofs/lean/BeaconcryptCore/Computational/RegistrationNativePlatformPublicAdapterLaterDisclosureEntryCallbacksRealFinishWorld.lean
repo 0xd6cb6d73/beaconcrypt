@@ -229,10 +229,10 @@ theorem bodyAt_owners (start : RegistrationNativeKemServerState.State n mlSource
 
 /-- The tail form of the source authentication choice tracks the Word-level choice. -/
 theorem choice_tracks (start : RegistrationNativeKemServerState.State n mlSource) (cache : RootOracle.QueryCache)
-    (owner : RegistrationNativeBeaconFrontend.Owner mlSource) (oneTime : PqxdhJointGapDh.ScalarBytes)
+    (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner mlSource) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) :
-    TRACKS start cache (RegistrationNativePlatformPublicAdapterLaterDisclosureEntryCallbacksFinish.choiceTail owner oneTime reply)
-      (RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.choice owner oneTime reply) := by
+    TRACKS start cache (RegistrationNativePlatformPublicAdapterLaterDisclosureEntryCallbacksFinish.choiceTail index owner oneTime reply)
+      (RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.choice index owner oneTime reply) := by
   have rejected := fun (result : RustM (Option Pqxdh.Bytes)) =>
     tracks_map setup checks representation created selected pairs publicKey challenge wire route reserveFrame writer
       credential view failure allocation reserveRegistration reservePeer erased helper candidate exposed start cache
@@ -241,6 +241,14 @@ theorem choice_tracks (start : RegistrationNativeKemServerState.State n mlSource
         view failure allocation reserveRegistration reservePeer erased helper candidate exposed start cache
         (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected owner result)
         (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner result))
+  have restored := fun (result : RustM (Option Pqxdh.Bytes)) =>
+    tracks_map setup checks representation created selected pairs publicKey challenge wire route reserveFrame writer
+      credential view failure allocation reserveRegistration reservePeer erased helper candidate exposed start cache
+      (RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.Prepared.finished (mlSource := mlSource)) _ _
+      (frontend_tracks setup checks representation created selected pairs publicKey challenge wire route reserveFrame writer credential
+        view failure allocation reserveRegistration reservePeer erased helper candidate exposed start cache
+        (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored index owner result)
+        (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner result))
   have pureCase := tracks_pure setup checks representation created selected pairs publicKey challenge wire route
     reserveFrame writer credential view failure allocation reserveRegistration reservePeer erased helper candidate exposed
     (Value := RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.Prepared mlSource) start cache
@@ -249,7 +257,9 @@ theorem choice_tracks (start : RegistrationNativeKemServerState.State n mlSource
   | div => exact rejected _
   | ok result =>
     cases result with
-    | Err error => exact rejected _
+    | Err error => cases error with
+      | Rejected _ => exact restored _
+      | Aborted _ => exact rejected _
     | Ok authenticated => exact pureCase _
 
 /-- The tail form of the source Finish prefix tracks the Word-level prefix `ArchivalRootReferenceBeaconPreparation.prepare`. -/
@@ -280,7 +290,7 @@ theorem prepare_tracks (start : RegistrationNativeKemServerState.State n mlSourc
       (frontend_tracks setup checks representation created selected pairs publicKey challenge wire route reserveFrame writer credential
         view failure allocation reserveRegistration reservePeer erased helper candidate exposed start cache _ _)
       (fun reply => choice_tracks setup checks representation created selected pairs publicKey challenge wire route reserveFrame writer
-        credential view failure allocation reserveRegistration reservePeer erased helper candidate exposed start cache _ _ reply) tail
+        credential view failure allocation reserveRegistration reservePeer erased helper candidate exposed start cache _ _ _ reply) tail
 
 /-- The memo-side Beacon post tracks the source reference-only post `ArchivalRootReferenceBeaconClient.post`. -/
 theorem post_tracks (start : RegistrationNativeKemServerState.State n mlSource) (cache : RootOracle.QueryCache)

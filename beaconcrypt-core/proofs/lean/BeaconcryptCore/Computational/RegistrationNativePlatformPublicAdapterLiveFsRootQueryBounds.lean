@@ -103,7 +103,7 @@ private theorem choice_bound (setup : PqxdhServerAuthExperiment.Setup base KemSK
   cases reply with
   | fail error | div => exact (liftOld_zero _ owners environment).mono (by decide)
   | ok reply => cases reply with
-    | Err previous => exact (liftOld_zero _ owners environment).mono (by decide)
+    | Err previous => cases previous <;> exact (liftOld_zero _ owners environment).mono (by decide)
     | Ok authenticated => exact afterAuthentication_bound setup wire index owner oneTime authenticated owners environment
 
 /-- Every actual Beacon Finish branch makes at most one root query, including authentication and installation failures. -/

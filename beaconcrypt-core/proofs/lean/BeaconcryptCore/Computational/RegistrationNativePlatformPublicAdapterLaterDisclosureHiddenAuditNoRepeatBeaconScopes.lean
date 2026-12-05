@@ -151,6 +151,14 @@ private theorem rejected_install_free {Value : Type} (role : Role) (owner : Owne
   simp only [seqRight_eq_bind, bind_assoc, pure_bind]
   exact fr_bind role 0 0 _ _ (fr_effect role (.inr (.advanceOwner owner.worldOwner .aborted)) (by intro impossible; cases impossible)) (fun _ => fr_pure role 0 reply)
 
+/-- A pre-verification rejection (c5ed42a8) only writes back the stored phase and makes no World request. -/
+private theorem restored_install_free {Value : Type} (role : Role) (index : Nat) (owner : Owner mlSource) (reply : Value) :
+    FrontRole (n := n) (KemSK := KemSK) (Auxiliary := Auxiliary) role 0
+      (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored index owner reply) := by
+  unfold RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored
+  simp only [seqRight_eq_bind]
+  exact fr_bind role 0 0 _ _ (fr_phase role index _) (fun _ => fr_pure role 0 reply)
+
 /-- The actual active Finish prefix emits no hidden installation, for every slot route and authentication/failure outcome. The local early-Aborted phase update is retained. -/
 theorem beacon_prefix_hidden_free (role : Role) (slot : Option (Slot n))
     (setup : PqxdhServerAuthExperiment.Setup base KemSK) (index : Nat) (pending : registration.BeaconPending)
@@ -169,10 +177,10 @@ theorem beacon_rejected_hidden_free {Value : Type} (role : Role) (slot : Option 
       (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner reply)).run before).IsQueryBoundP
       (HiddenEnv role) 0 := frontend_role_bound role slot _ _ 0 (rejected_install_free role owner reply) before
 
-private theorem choice_hidden_free (role : Role) (owner : Owner mlSource) (oneTime : PqxdhJointGapDh.ScalarBytes)
+private theorem choice_hidden_free (role : Role) (index : Nat) (owner : Owner mlSource) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (before : RegistrationNativePlatformPublicAdapterLaterDisclosureEntryCallbacksAccept.Tail n mlSource KemSK P) :
-    ((RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail owner oneTime reply).run before).IsQueryBoundP
+    ((RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail index owner oneTime reply).run before).IsQueryBoundP
       (HiddenEnv role) 0 := by
   cases reply with
   | fail error | div =>
@@ -181,8 +189,13 @@ private theorem choice_hidden_free (role : Role) (owner : Owner mlSource) (oneTi
   | ok outcome =>
     cases outcome with
     | Err previous =>
-      simp only [RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail, StateT.run_map, isQueryBoundP_map_iff]
-      exact beacon_rejected_hidden_free role none owner _ before
+      cases previous with
+      | Rejected _ =>
+        simp only [RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail, StateT.run_map, isQueryBoundP_map_iff]
+        exact frontend_role_bound role none _ _ 0 (restored_install_free role index owner _) before
+      | Aborted _ =>
+        simp only [RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail, StateT.run_map, isQueryBoundP_map_iff]
+        exact beacon_rejected_hidden_free role none owner _ before
     | Ok authenticated =>
       simp only [RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail, StateT.run_pure]
       trivial
@@ -205,7 +218,7 @@ private theorem prepare_action_hidden_free (role : Role) (setup : PqxdhServerAut
     simp only [RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.activeTail, StateT.run_bind]
     simpa only [Nat.zero_add] using isQueryBoundP_bind
       (beacon_prefix_hidden_free role none setup index pending control packet before)
-      (fun middle _ => choice_hidden_free role owner oneTime middle.1 middle.2)
+      (fun middle _ => choice_hidden_free role index owner oneTime middle.1 middle.2)
 
 private theorem prepare_phase_hidden_free (role : Role) (setup : PqxdhServerAuthExperiment.Setup base KemSK)
     (index : Nat) (packet : Option registration.ResponsePacket) (owner : Owner mlSource)

@@ -88,15 +88,25 @@ private theorem prepare_auth_safe (setup : PqxdhServerAuthExperiment.Setup base 
   intro _
   exact authentication_program setup _
 
-private theorem choice_safe (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
+private theorem restored_safe (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source) (reply : A) :
+    Safe (n := n) (source := source) (P := P) (KemSK := KemSK) (Component.BeaconFinish.restoredBase index owner reply) := by
+  intro owners environment before result reached
+  rw [Component.BeaconFinish.restored_base_run, support_pure, Set.mem_singleton_iff] at reached
+  subst result
+  exact phase_safe index owner.phase owners environment before _
+    (by simp only [Component.BeaconFinish.phaseBase, StateT.run, support_pure, Set.mem_singleton_iff]; rfl)
+
+private theorem choice_safe (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) :
-    Safe (n := n) (source := source) (P := P) (KemSK := KemSK) (Component.BeaconFinish.prepareChoice owner oneTime reply) := by
+    Safe (n := n) (source := source) (P := P) (KemSK := KemSK) (Component.BeaconFinish.prepareChoice index owner oneTime reply) := by
   cases reply with
   | fail error => exact safe_map _ _ (rejected_safe owner _)
   | div => exact safe_map _ _ (rejected_safe owner _)
   | ok outcome =>
       cases outcome with
-      | Err previous => exact safe_map _ _ (rejected_safe owner _)
+      | Err previous => cases previous with
+        | Rejected _ => exact safe_map _ _ (restored_safe index owner _)
+        | Aborted _ => exact safe_map _ _ (rejected_safe owner _)
       | Ok authenticated => exact safe_pure _
 
 private theorem active_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK) (index : Nat)
@@ -105,7 +115,7 @@ private theorem active_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK)
     Safe (n := n) (source := source) (P := P) (KemSK := KemSK) (Component.BeaconFinish.prepareActive setup index owner oneTime pending aborted packet) := by
   apply safe_bind _ _ (prepare_auth_safe setup index pending aborted packet)
   intro reply
-  exact choice_safe owner oneTime reply
+  exact choice_safe index owner oneTime reply
 
 private theorem prepared_safe (setup : PqxdhServerAuthExperiment.Setup base KemSK)
     (index : Nat) (packet : Option registration.ResponsePacket) :
@@ -279,13 +289,13 @@ theorem finish_old_client (rootIndex index : Nat) (packet : Option registration.
   RegistrationNativePlatformPublicAdapterLiveFsIdealTestSlotInstallation.coherent_existing client before.1.1 result.2.1.1 held
     (finish_existing setup selected pairs publicKey challenge exposed rootIndex index packet before result reached)
 
-private theorem choice_member (saved : RegistrationNativeBeaconFrontend.Owner source) (savedOneTime : PqxdhJointGapDh.ScalarBytes)
+private theorem choice_member {index : Nat} (saved : RegistrationNativeBeaconFrontend.Owner source) (savedOneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
     (before : List (Option CellService.Handle) × State n source P KemSK)
     (result : ((Prepared source × RegistrationNativeBeaconFrontend.State source) × Env) ×
       (List (Option CellService.Handle) × State n source P KemSK))
-    (reached : result ∈ support ((((Component.BeaconFinish.prepareChoice saved savedOneTime reply).run owners).run environment).run before))
+    (reached : result ∈ support ((((Component.BeaconFinish.prepareChoice index saved savedOneTime reply).run owners).run environment).run before))
     (found : RegistrationNativeBeaconFrontend.Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (authenticated : registration.AuthenticatedResponse)
     (returned : result.1.1.1 = .authenticated found oneTime authenticated) : saved = found := by
@@ -301,9 +311,10 @@ private theorem choice_member (saved : RegistrationNativeBeaconFrontend.Owner so
   | ok outcome =>
       cases outcome with
       | Err previous =>
-          simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at reached
-          obtain ⟨actual, _, rfl⟩ := reached
-          cases returned
+          cases previous <;>
+          · simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at reached
+            obtain ⟨actual, _, rfl⟩ := reached
+            cases returned
       | Ok actual =>
           simp only [Component.BeaconFinish.prepareChoice, StateT.run_pure, support_pure, Set.mem_singleton_iff] at reached
           subst result
@@ -376,13 +387,13 @@ theorem body_fields (rootIndex index : Nat) (packet : Option registration.Respon
     Retains result.2.2.1.1 before.2.1.1 ∧ OwnerIndices result.1.1.2 = OwnerIndices owners :=
   program_fields setup selected pairs publicKey challenge exposed rootIndex index packet _ owners environment before result reached
 
-private theorem choice_finished (saved : RegistrationNativeBeaconFrontend.Owner source) (savedOneTime : PqxdhJointGapDh.ScalarBytes)
+private theorem choice_finished {index : Nat} (saved : RegistrationNativeBeaconFrontend.Owner source) (savedOneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
     (before : List (Option CellService.Handle) × State n source P KemSK)
     (result : ((Prepared source × RegistrationNativeBeaconFrontend.State source) × Env) ×
       (List (Option CellService.Handle) × State n source P KemSK))
-    (reached : result ∈ support ((((Component.BeaconFinish.prepareChoice saved savedOneTime reply).run owners).run environment).run before))
+    (reached : result ∈ support ((((Component.BeaconFinish.prepareChoice index saved savedOneTime reply).run owners).run environment).run before))
     (bytes : Pqxdh.Bytes) (returned : result.1.1.1 = .finished (.ok (some bytes))) : False := by
   cases reply with
   | fail error =>
@@ -400,11 +411,19 @@ private theorem choice_finished (saved : RegistrationNativeBeaconFrontend.Owner 
   | ok outcome =>
       cases outcome with
       | Err previous =>
-          simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at reached
-          obtain ⟨actual, called, rfl⟩ := reached
-          simp only [Component.BeaconFinish.rejectedBase, StateT.run, support_map] at called
-          obtain ⟨raw, _, rfl⟩ := called
-          cases returned
+          cases previous with
+          | Rejected _ =>
+              simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at reached
+              obtain ⟨actual, called, rfl⟩ := reached
+              rw [Component.BeaconFinish.restored_base_run, support_pure, Set.mem_singleton_iff] at called
+              subst actual
+              cases returned
+          | Aborted _ =>
+              simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at reached
+              obtain ⟨actual, called, rfl⟩ := reached
+              simp only [Component.BeaconFinish.rejectedBase, StateT.run, support_map] at called
+              obtain ⟨raw, _, rfl⟩ := called
+              cases returned
       | Ok actual =>
           simp only [Component.BeaconFinish.prepareChoice, StateT.run_pure, support_pure, Set.mem_singleton_iff] at reached
           subst result

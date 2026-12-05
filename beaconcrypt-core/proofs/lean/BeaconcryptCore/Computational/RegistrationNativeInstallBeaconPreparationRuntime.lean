@@ -28,7 +28,8 @@ theorem preparation_count (setup : Setup base KemSK) (wire : RegistrationNativeW
     (role : PqxdhRecordLiftInterface.Role) (ordinaryScalar : Option PqxdhJointGapDh.ScalarBytes)
     (owner : SelectedOwner source) (env : EnvState Auxiliary) (packet : Option registration.ResponsePacket)
     (before : Runtime n KemSK ProviderState Secret)
-    (result : (RustM (Option RegistrationBeaconReferenceRoot.Ready) × SelectedOwner source) × (EnvState Auxiliary × Runtime n KemSK ProviderState Secret))
+    (result : (RustM (RegistrationBeaconReferenceCompiler.Preparation RegistrationBeaconReferenceRoot.Ready) × SelectedOwner source) ×
+      (EnvState Auxiliary × Runtime n KemSK ProviderState Secret))
     (supported : result ∈ support
       ((RegistrationNativeBeaconFinishController.lower
         (RegistrationNativeTypedBeaconAllController.interpreter

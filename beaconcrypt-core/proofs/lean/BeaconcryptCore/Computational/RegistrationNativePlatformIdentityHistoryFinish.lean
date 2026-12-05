@@ -79,7 +79,13 @@ private theorem after_authentication (setup : Setup base KemSK) (checks : Checks
   cases reply with
   | fail error | div => exact aborting setup checks representation created index owner.identity.handle owner _
   | ok result => cases result with
-    | Err previous => exact aborting setup checks representation created index owner.identity.handle owner _
+    | Err previous => cases previous with
+      | Rejected _ =>
+          simp only [RegistrationNativePlatformIdentityFinishSteps.afterAuthentication, seqRight_eq_bind]
+          exact bind_preserves setup checks representation created index owner.identity.handle _ _
+            (phase_preserves setup checks representation created index owner.identity.handle index _)
+            (fun _ => pure_preserves setup checks representation created index owner.identity.handle _)
+      | Aborted _ => exact aborting setup checks representation created index owner.identity.handle owner _
     | Ok accepted =>
         exact bind_preserves setup checks representation created index owner.identity.handle _ _
           (RegistrationNativeIdentityHistoryOutgoing.program_preserves setup checks representation created index owner.identity.handle _

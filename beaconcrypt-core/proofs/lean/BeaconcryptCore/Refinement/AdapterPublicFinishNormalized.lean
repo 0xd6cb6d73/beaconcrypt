@@ -50,6 +50,20 @@ def output (self : beaconcrypt_public_wrapper.beacon.Beacon) (result : RustM (Op
   | .ok none => .ok (.None, self)
   | .ok (some completed) => .ok (.Some completed.application, AdapterPublicFinishEndpoint.completedSelf self completed)
 
+/-- The SDK result of a native Finish body (c5ed42a8). A pre-verification rejection returns no plaintext and the pre-call Beacon `original` with its keys and the pending registration `pending`; every finished attempt is `output self`, where `self` is the Beacon after the early Aborted update. -/
+def outputEnding (self original : beaconcrypt_public_wrapper.beacon.Beacon) (pending : registration.BeaconPending)
+    (result : RustM RegistrationNativeFinishFactor.Ending) : RustM AdapterPublicFinishBody.Result :=
+  match result with
+  | .fail error => .fail error
+  | .div => .div
+  | .ok .rejected => .ok (.None, AdapterPublicFinishTree.restored original pending)
+  | .ok (.finished completed) => output self (.ok completed)
+
+theorem outputEnding_ofResult (self original : beaconcrypt_public_wrapper.beacon.Beacon) (pending : registration.BeaconPending)
+    (result : RustM (Option registration.CompletedBeacon)) :
+    outputEnding self original pending (RegistrationNativeFinishFactor.Ending.ofResult result) = output self result := by
+  cases result <;> rfl
+
 theorem record_output (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (self : beaconcrypt_public_wrapper.beacon.Beacon) (control : pqxdh.BeaconAborted) (aborted : self.state = .Aborted control)
     (agreed : agreement.BeaconAgreement) (key : control.server_key_id = agreed.candidate.server_binding.identity_key_id) :
@@ -102,7 +116,7 @@ theorem program_output (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wir
     (self : beaconcrypt_public_wrapper.beacon.Beacon) (pending : registration.BeaconPending) (input : Slice U8)
     (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes) :
     AdapterPublicFinishFreeTree.program (n := n) setup wire self pending input owner scalar =
-      output {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} <$>
+      outputEnding {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} self pending <$>
         RegistrationNativeFinishLowerErasure.body setup wire pending
           (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input)) owner scalar := by
   simp only [AdapterPublicFinishFreeTree.program, RegistrationNativeFinishLowerErasure.body, map_bind]
@@ -110,10 +124,15 @@ theorem program_output (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wir
   intro reply reached
   have actual := simulation_support (AdapterPublicFinishFreeTree.authentication (source := source) setup)
     (RegistrationResponseExecutor.begin pending (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input))) reached
-  rcases RegistrationResponseNormal.begin_shape pending _ reply actual with rejected | ⟨supplied, authenticated, _packet, _acceptedPacket, retained, accepted⟩
+  rcases RegistrationResponseNormal.begin_shape pending _ reply actual with (rejected | aborted) | ⟨supplied, authenticated, _packet, _acceptedPacket, retained, accepted⟩
   · rw [rejected]
-    simp only [AdapterPublicFinishFreeTree.afterAuthentication, RegistrationNativeFinishLowerErasure.afterAuthentication, output, map_pure]
+    simp only [AdapterPublicFinishFreeTree.afterAuthentication, RegistrationNativeFinishLowerErasure.afterAuthentication, outputEnding,
+      BeaconcryptCore.Refinement.RegistrationResponse.rejectedResponse, map_pure]
+  · rw [aborted]
+    simp only [AdapterPublicFinishFreeTree.afterAuthentication, RegistrationNativeFinishLowerErasure.afterAuthentication, outputEnding, output, map_pure]
   · rw [accepted]
+    simp only [AdapterPublicFinishFreeTree.afterAuthentication, RegistrationNativeFinishLowerErasure.afterAuthentication, Functor.map_map,
+      outputEnding_ofResult]
     exact accepted_output setup wire _ (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending) rfl owner scalar authenticated (by rw [retained.1]; rfl)
 
 
@@ -121,13 +140,13 @@ theorem program_journal {Auxiliary : Type} (setup : PqxdhServerAuthExperiment.Se
     (self : beaconcrypt_public_wrapper.beacon.Beacon) (pending : registration.BeaconPending) (input : Slice U8)
     (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes) (env : RegistrationWorldAgreementCompiler.EnvState Auxiliary) :
     AdapterPublicFinishFreeTree.program (n := n) setup wire self pending input owner scalar =
-      (fun result => output {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} result.1) <$>
+      (fun result => outputEnding {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} self pending result.1) <$>
         (RegistrationNativeFinishFactor.body setup wire pending
           (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input)) owner scalar).run env := by
   rw [program_output]
   have erased := RegistrationNativeFinishLowerErasure.body_erasure (n := n) setup wire pending
     (RegistrationNativeConcreteCodec.wire.decodeResponse (TranscriptAuthParts.absSlice input)) owner scalar env
-  have projected := congrArg (fun work => output {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} <$> work) erased
+  have projected := congrArg (fun work => outputEnding {self with state := .Aborted (BeaconcryptCore.Refinement.RegistrationResponse.abortedState pending)} self pending <$> work) erased
   simpa only [Functor.map_map] using projected.symm
 
 omit material ed in

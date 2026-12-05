@@ -124,7 +124,11 @@ theorem reference_keeps (setup : Setup base KemSK) (packet : Option registration
         cases authenticated with
         | fail error | div => exact abort_return_keeps current _
         | ok result => cases result with
-          | Err error => exact abort_return_keeps current _
+          | Err error => cases error with
+            | Rejected _ =>
+                simp only [seqRight_eq_bind]
+                exact bind_keeps _ _ (owner_keeps _) (fun _ => pure_keeps _)
+            | Aborted _ => exact abort_return_keeps current _
           | Ok accepted => exact phase_keeps setup current oneTime accepted
   exact kept owner env result supported
 

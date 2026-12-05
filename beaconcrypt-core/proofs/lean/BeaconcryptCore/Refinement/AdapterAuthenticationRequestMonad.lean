@@ -2,7 +2,7 @@
 import BeaconcryptCore.Refinement.AdapterRecordRequestMonad
 import BeaconcryptCore.AdapterAuthenticationExtraction.Funs
 
-/-! Exact response-authentication primitive requests. Each dynamic occurrence is a separate request, retaining optional hash failure, ordinary verifier rejection, failure/divergence and the complete primitive state. The primitive implementations and their security guarantees remain explicit parameters. -/
+/-! Exact response-authentication primitive requests. Each dynamic occurrence is a separate request, retaining optional hash failure, ordinary verifier rejection, failure/divergence and the complete primitive state. The primitive implementations and their security guarantees remain explicit parameters. Since c5ed42a8 the lifted body is a plain match over the six core continuations (no `?` operator), so only those continuations are lifted. -/
 
 open CoreModels Aeneas OracleComp OracleSpec
 open Aeneas.Std hiding namespace core alloc
@@ -28,9 +28,6 @@ variable {m : Type → Type} [LiftRust m]
 def begin (pending : registration.BeaconPending) (packet : Option registration.ResponsePacket) :=
   liftRust (registration.begin_response_authentication pending packet) (m := m)
 
-def branch {Input : Type} (value : core.result.Result Input pqxdh.BeaconAborted) :=
-  liftRust (core.result.Result.Insts.CoreOpsTry_traitTry.branch value) (m := m)
-
 def hashRequest (pending : registration.ResponseHash) :=
   liftRust (registration.ResponseHash.request pending) (m := m)
 
@@ -48,10 +45,6 @@ def adHashRequest (pending : registration.BeaconAdHash) :=
 
 def adHashResume (pending : registration.BeaconAdHash) (digest : Option (Array Std.U8 64#usize)) :=
   liftRust (registration.BeaconAdHash.resume pending digest) (m := m)
-
-def fromResidual (residual : _) :=
-  liftRust (core.result.Result.Insts.CoreOpsTry_traitFromResidualResultInfallibleE.from_residual
-    registration.AuthenticatedResponse (core.convert.From.Blanket pqxdh.BeaconAborted) residual) (m := m)
 
 end Lifted
 

@@ -216,7 +216,11 @@ private theorem afterAuthentication_stable (placeholder : Ed25519Signature) (set
   cases result with
   | fail error | div => exact bind_stable placeholder _ _ (abort_stable placeholder before) (fun _ => pure_stable placeholder _)
   | ok result => cases result with
-    | Err error => exact bind_stable placeholder _ _ (abort_stable placeholder before) (fun _ => pure_stable placeholder _)
+    | Err error => cases error with
+      | Rejected _ =>
+          simp only [RegistrationNativePlatformIdentityFinishSteps.afterAuthentication, seqRight_eq_bind]
+          exact bind_stable placeholder _ _ (phase_stable placeholder _ _) (fun _ => pure_stable placeholder _)
+      | Aborted _ => exact bind_stable placeholder _ _ (abort_stable placeholder before) (fun _ => pure_stable placeholder _)
     | Ok accepted =>
       exact bind_stable placeholder _ _
         (program_stable placeholder _ (agreement_stable placeholder setup before oneTime) _)

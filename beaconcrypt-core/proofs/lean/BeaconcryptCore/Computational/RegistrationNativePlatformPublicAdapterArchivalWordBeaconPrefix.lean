@@ -35,13 +35,24 @@ theorem rejected_quiet (owner : Owner source) (reply : Value) :
     Quiet (rejected owner reply : M n KemSK source Auxiliary Value) :=
   bind_quiet _ _ (abort_quiet _) (fun _ => pure_quiet _)
 
+/-- After a pre-verification rejection (c5ed42a8) the stored pending phase is written back and the reply returned, with no World call. -/
+def restored (index : Nat) (owner : Owner source) (reply : Value) : M n KemSK source Auxiliary Value :=
+  RegistrationNativeBeaconFrontend.updatePhase index owner.phase *> pure reply
+
+/-- Writing back the stored phase after a rejection makes no private KEM call. -/
+theorem restored_quiet (index : Nat) (owner : Owner source) (reply : Value) :
+    Quiet (restored index owner reply : M n KemSK source Auxiliary Value) :=
+  bind_quiet _ _ (modify_quiet _) (fun _ => pure_quiet _)
+
 noncomputable def sourceChoice (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (index : Nat) (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult) :
     RegistrationNativePlatformPublicAdapterArchivalRootBeacon.M (n := n) (source := source) (E := E) (KemSK := KemSK)
       (Auxiliary := Auxiliary) (RustM (Option Pqxdh.Bytes)) := match reply with
   | .fail error => RegistrationNativePlatformPublicAdapterArchivalRootBeacon.liftOld (rejected owner (.fail error))
   | .div => RegistrationNativePlatformPublicAdapterArchivalRootBeacon.liftOld (rejected owner .div)
-  | .ok (.Err _) => RegistrationNativePlatformPublicAdapterArchivalRootBeacon.liftOld (rejected owner (.ok none))
+  | .ok (.Err (.Rejected _)) => RegistrationNativePlatformPublicAdapterArchivalRootBeacon.liftOld
+      (RegistrationNativeBeaconFrontend.updatePhase index owner.phase *> pure (.ok none))
+  | .ok (.Err (.Aborted _)) => RegistrationNativePlatformPublicAdapterArchivalRootBeacon.liftOld (rejected owner (.ok none))
   | .ok (.Ok accepted) => RegistrationNativePlatformPublicAdapterArchivalRootBeacon.afterAuthentication setup wire index owner oneTime accepted
 
 noncomputable def factored (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : RegistrationNativeWire.Wire)
@@ -87,3 +98,8 @@ end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchiva
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.source_factor
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet

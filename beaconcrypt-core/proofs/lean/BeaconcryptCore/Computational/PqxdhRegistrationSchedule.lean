@@ -4,7 +4,7 @@ import BeaconcryptCore.Computational.PqxdhRegistrationPending
 import BeaconcryptCore.Computational.PqxdhRegistrationResponse
 import BeaconcryptCore.Computational.PqxdhRegistrationBeacon
 
-/-! An operational registration scheduler runs the existing complete Server and Beacon source programs. Owner indices are public addresses, not cryptographic identities. The single live Server and dynamically created Beacons share the original Extract and CTX tables. Each owner retains the exact Phase 1 bundle it handed to the writer, and its finish hashes the 2638-byte registration transcript (that bundle followed by the decoded response fields) with the shared BLAKE2b oracle before running the unchanged native owner at the completed binding `PqxdhTranscriptAd.completedOf control digest`, exactly where the Rust Beacon hashes (`registration.rs:320-397`). The Server builds through `PqxdhServerAuthNative.nativeBuild`, which hashes its own transcript the same way. The root slice and CTX ROM are inherited idealizations; this module supplies no cryptographic soundness or applied-pi compiler theorem. -/
+/-! An operational registration scheduler runs the existing complete Server and Beacon source programs. Owner indices are public addresses, not cryptographic identities. The single live Server and dynamically created Beacons share the original Extract and CTX tables. Each owner retains the exact Phase 1 bundle it handed to the writer, and its finish hashes the 2638-byte registration transcript (that bundle followed by the decoded response fields) with the shared BLAKE2b oracle before running the unchanged native owner at the completed binding `PqxdhTranscriptAd.completedOf control digest`, exactly where the Rust Beacon hashes (`registration.rs:320-397`). Since the registration-retry change this finish is the single-shot finish of a response that passed the pre-verification checks: the Rust now rejects every response that fails before the pinned Server signature verifies and keeps the pending owner, which `PqxdhRegistrationScheduleAttempt.ownerAttempt` models on top of `ownerFinish`. The Server builds through `PqxdhServerAuthNative.nativeBuild`, which hashes its own transcript the same way. The root slice and CTX ROM are inherited idealizations; this module supplies no cryptographic soundness or applied-pi compiler theorem. -/
 
 open OracleComp OracleSpec CoreModels Aeneas
 open Aeneas.Std hiding namespace core alloc
@@ -66,7 +66,7 @@ noncomputable def callbacks (setup : Setup baseSpec KemSK) (codec : Codec Reader
   | .inl query => nativeCoins (preparation setup codec query)
   | .inr query => sourceBeaconTail setup codec query
 
-/-- One owner's finish on the shared native state. An InitSent owner with its retained Phase 1 bundle and a decodable response hashes the transcript of that bundle and the response's four fields on the shared BLAKE2b cache (the Rust Beacon hashes right after decoding and before agreement, `registration.rs:320-397`), then runs the literal complete native owner at `completedOf control digest`. An undecodable response (or, unreachably, a missing bundle) aborts before hashing, as the Rust does; a non-InitSent owner answers nothing and is unchanged, which is the native owner's own outcome there (`terminal_native`). -/
+/-- One owner's finish on the shared native state. An InitSent owner with its retained Phase 1 bundle and a decodable response hashes the transcript of that bundle and the response's four fields on the shared BLAKE2b cache (the Rust Beacon hashes right after decoding and before agreement, `registration.rs:320-397`), then runs the literal complete native owner at `completedOf control digest`. An undecodable response (or, unreachably, a missing bundle) aborts before hashing, which was the Rust behaviour before the registration-retry change; the Rust now rejects such a response and keeps the owner pending (`PqxdhRegistrationScheduleAttempt.ownerAttempt`, which calls `ownerFinish` only for a decodable response whose digest passed the verification gate, so this abort branch is unreachable from it). A non-InitSent owner answers nothing and is unchanged, which is the native owner's own outcome there (`terminal_native`). -/
 noncomputable def ownerFinish (setup : Setup baseSpec KemSK) (codec : Codec Reader Response)
     (retained : Option PqxdhEd25519EufCma.Phase1Candidate) (raw : Pqxdh.Bytes) (owner : Owner KemSK) :
     NativeGame KemSK (Option Pqxdh.Bytes × Owner KemSK) :=
@@ -246,7 +246,7 @@ theorem ownerFinish_hashed (setup : Setup baseSpec KemSK) (codec : Codec Reader 
           codec.frameRead raw owner)) := by
   simp only [ownerFinish, active, decoded]
 
-/-- Without a decodable response (or a retained bundle) an InitSent owner aborts before any callback or hash. -/
+/-- Without a decodable response (or a retained bundle) the single-shot finish of an InitSent owner aborts before any callback or hash; the retried finish instead rejects such a response with the owner unchanged (`PqxdhRegistrationScheduleAttempt.ownerAttempt_outcome`). -/
 theorem ownerFinish_unhashed (setup : Setup baseSpec KemSK) (codec : Codec Reader Response)
     (retained : Option PqxdhEd25519EufCma.Phase1Candidate) (raw : Pqxdh.Bytes) (owner : Owner KemSK)
     (control : pqxdh.BeaconInitSent) (prekey oneTime : ScalarBytes)
@@ -336,7 +336,7 @@ theorem native_attempt_terminal (completedBinding : beaconcrypt_core.session.Com
           (callbacks setup codec) codec.frameRead raw owner next state final supported
       simp only [aborted, PqxdhBeaconPhase2Preparation.abort, Terminal]
 
-/-- Every supported hashed finish of an active owner ends in its actual established or aborted owner, including the undecodable abort before hashing. -/
+/-- Every supported single-shot finish of an active owner ends in its actual established or aborted owner, including the undecodable abort before hashing. For retried responses, a rejected attempt keeps the owner pending instead (`PqxdhRegistrationScheduleAttempt.ownerAttempt_outcome`). -/
 theorem owner_attempt_terminal (setup : Setup baseSpec KemSK) (codec : Codec Reader Response)
     (retained : Option PqxdhEd25519EufCma.Phase1Candidate)
     (raw : Pqxdh.Bytes) (owner : Owner KemSK) (control : pqxdh.BeaconInitSent)
@@ -366,7 +366,7 @@ theorem owner_attempt_terminal (setup : Setup baseSpec KemSK) (codec : Codec Rea
           obtain ⟨hashed, _, reached⟩ := supported
           exact native_attempt_terminal _ setup codec raw owner control prekey oneTime kem active hashed.2 result reached
 
-/-- An active public finish reinstalls the same reached terminal owner at its stable numeric address, including every rejection outcome. -/
+/-- An active public single-shot finish reinstalls the same reached terminal owner at its stable numeric address, including every rejection outcome. Since the registration-retry change this holds for the finish of a verified response; for retried responses an undecodable or unverified response leaves the owner pending and only acceptance or a post-verification failure closes it (`PqxdhRegistrationScheduleAttempt.attempt_closes`). -/
 theorem finish_closes (setup : Setup baseSpec KemSK) (codec : Codec Reader Response)
     (index : Nat) (raw : Pqxdh.Bytes) (state : State KemSK) (owner : Owner KemSK)
     (found : state.owners[index]? = some owner) (control : pqxdh.BeaconInitSent)
@@ -508,7 +508,7 @@ theorem program_terminal {Result : Type} (setup : Setup baseSpec KemSK) (codec :
       handler_terminal setup codec checks serverSeed query index owner before reached present terminal member)
     program state result supported found
 
-/-- After any active initial-response attempt, every later adaptive registration continuation leaves both finish and Phase-1 bundle as exact pure rejections for that owner. This includes the first attempt's rejection paths and retains the complete final shared state. -/
+/-- After any active single-shot finish, every later adaptive registration continuation leaves both finish and Phase-1 bundle as exact pure rejections for that owner. This includes the first finish's rejection paths and retains the complete final shared state. Since the registration-retry change this is the statement after a verified response; for retried responses the restatement is `PqxdhRegistrationScheduleAttempt.attempt_no_retry` (after an attempt that closed the owner), and rejected attempts before verification keep the owner pending. -/
 theorem no_retry {Result : Type} (setup : Setup baseSpec KemSK) (codec : Codec Reader Response)
     (checks : Checks) (serverSeed : IdentitySeed) (index : Nat) (raw retry : Pqxdh.Bytes)
     (state : State KemSK) (owner : Owner KemSK) (found : state.owners[index]? = some owner)

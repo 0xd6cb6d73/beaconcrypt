@@ -116,7 +116,11 @@ theorem finish_natural (mapping : Map left right) (sameVerify : left.verify = ri
               | fail error => exact abort_pure_natural mapping current _
               | div => exact abort_pure_natural mapping current _
               | ok outcome => cases outcome with
-                | Err previous => exact abort_pure_natural mapping current _
+                | Err previous => cases previous with
+                  | Rejected _ =>
+                      simp only [seqRight_eq_bind]
+                      exact bind_natural mapping id id _ _ _ _ (phase_natural mapping index _) (fun _ => pure_natural mapping id _)
+                  | Aborted _ => exact abort_pure_natural mapping current _
                 | Ok accepted =>
                     apply bind_natural mapping id id _ _ _ _ (simulate_natural mapping _ _ (agreement_natural mapping setup current oneTime) _)
                     intro agreed

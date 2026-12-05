@@ -217,7 +217,8 @@ noncomputable def finish (setup : Setup base KemSK) (source : RegistrationNative
           match authenticated with
           | .fail error => abort owner *> pure (.fail error)
           | .div => abort owner *> pure .div
-          | .ok (.Err _) => abort owner *> pure (.ok none)
+          | .ok (.Err (.Rejected _)) => updatePhase index (.initSent pending oneTime) *> pure (.ok none)
+          | .ok (.Err (.Aborted _)) => abort owner *> pure (.ok none)
           | .ok (.Ok accepted) => do
               let agreed ← simulateQ (agreement setup owner oneTime) (RegistrationAgreementExecutor.beacon accepted)
               match agreed with

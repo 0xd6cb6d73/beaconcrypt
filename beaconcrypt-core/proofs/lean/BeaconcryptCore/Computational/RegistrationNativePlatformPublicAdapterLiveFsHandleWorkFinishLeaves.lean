@@ -19,7 +19,7 @@ variable {n : Nat} {source : RegistrationNativeMldsa.Source} {P KemSK I Value : 
 private theorem response_begin_queries (pending : registration.BeaconPending)
     (packet : core.option.Option registration.ResponsePacket) :
     (RegistrationResponseExecutor.begin pending packet).IsTotalQueryBound 3 := by
-  unfold RegistrationResponseExecutor.begin RegistrationResponseExecutor.continueResult
+  unfold RegistrationResponseExecutor.begin RegistrationResponseExecutor.continueRejected
     RegistrationAuthenticationExecutor.continueWith
   repeat' (
     try dsimp only
@@ -77,19 +77,33 @@ theorem beacon_rejected_cost (owner : RegistrationNativeBeaconFrontend.Owner sou
     bind_pure_comp, IsTotalQueryBound]
   exact (isQueryBound_query_iff _ 1 (fun _ b => 0 < b) (fun _ b => b - 1)).2 (by decide)
 
-private theorem prepare_choice_budget (owner : RegistrationNativeBeaconFrontend.Owner source)
+/-- The pre-verification stored-phase write-back makes no oracle query. -/
+private theorem beacon_restored_cost (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source) (reply : Value)
+    (owners : RegistrationNativeBeaconFrontend.State source) (env : EnvH)
+    (before : List (Option Handle) × StateH n source P KemSK) :
+    ((((beaconRestoredH index owner reply).run owners).run env).run before).IsTotalQueryBound 64 := by
+  unfold beaconRestoredH
+  apply frontend_observed_cost _ _ 1 _ owners env before
+  intro current environment
+  trivial
+
+private theorem prepare_choice_budget (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
     (oneTime : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (owners : RegistrationNativeBeaconFrontend.State source) (env : EnvH)
     (before : List (Option Handle) × StateH n source P KemSK) :
-    ((((prepareChoiceH owner oneTime reply).run owners).run env).run before).IsTotalQueryBound 64 := by
+    ((((prepareChoiceH index owner oneTime reply).run owners).run env).run before).IsTotalQueryBound 64 := by
   cases reply with
   | fail error | div =>
     simpa only [prepareChoiceH, StateT.run_map, IsTotalQueryBound, isQueryBound_map_iff] using
       beacon_rejected_cost owner _ owners env before
   | ok value => cases value with
-    | Err aborted =>
-      simpa only [prepareChoiceH, StateT.run_map, IsTotalQueryBound, isQueryBound_map_iff] using
-        beacon_rejected_cost owner _ owners env before
+    | Err failure => cases failure with
+      | Rejected _ =>
+        simpa only [prepareChoiceH, StateT.run_map, IsTotalQueryBound, isQueryBound_map_iff] using
+          beacon_restored_cost index owner _ owners env before
+      | Aborted _ =>
+        simpa only [prepareChoiceH, StateT.run_map, IsTotalQueryBound, isQueryBound_map_iff] using
+          beacon_rejected_cost owner _ owners env before
     | Ok authenticated => trivial
 
 /-- Every actual preparation state retains local terminal movement before three-call response authentication and rejection. -/
@@ -118,7 +132,7 @@ theorem finish_prepare_cost (setup : PqxdhServerAuthExperiment.Setup base KemSK)
           (fun current environment state => frontend_observed_cost _ _ 3
             (fun next localEnv => preparation_queries (n := n) setup index pending aborted packet next localEnv)
             current environment state)
-          (fun reply current environment state => prepare_choice_budget owner oneTime reply current environment state)
+          (fun reply current environment state => prepare_choice_budget index owner oneTime reply current environment state)
           owners env before
 
 /-- Typed Beacon installation preserves real guards/admin charge and the current mask, without an oracle query. -/

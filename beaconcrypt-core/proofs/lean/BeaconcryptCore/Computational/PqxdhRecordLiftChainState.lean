@@ -77,7 +77,7 @@ theorem request_sequence (entry : Kernel Slot Material) (context : Context) (tar
     (aligned : Aligned entry) (tracked : Tracked entry context (.kdfRequested pending))
     (admitted : PqxdhFirstRecordReplay.Admitted entry target (.kdfRequested pending)) :
     pending.request.position = pending.working_control.receive_sequence.val := by
-  simpa only [tracked.2.2, advance, aligned.2] using admitted.2.2.2.2.sequence.symm
+  simpa only [tracked.2.2, advance, aligned.2] using admitted.2.2.2.2.1.sequence.symm
 
 /-- The final future-chain coordinate matches the committed source counter, not the number of receive attempts. -/
 theorem future_sequence (entry : Kernel Slot Material) (context : Context) (target : Std.U64)

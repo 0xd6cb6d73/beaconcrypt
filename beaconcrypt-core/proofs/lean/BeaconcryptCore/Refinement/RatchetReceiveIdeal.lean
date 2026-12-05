@@ -4,7 +4,7 @@ import BeaconcryptCore.Refinement.RatchetFutureTrace
 import BeaconcryptCore.Refinement.RatchetReceiveDriver
 import BeaconcryptCore.PanicFreedom.Effects
 
-/-! Complete correspondence between extracted receive execution and the unchanged ideal ratchet model. The authentication callback decrypts using the material returned by the actual extracted open request. -/
+/-! Complete correspondence between extracted receive execution and the ideal ratchet model, which rejects only a gap of more than 50 skipped keys and otherwise evicts the excess oldest stored keys. The authentication callback decrypts using the material returned by the actual extracted open request. -/
 
 open CoreModels Aeneas
 open Aeneas.Std hiding namespace core alloc
@@ -93,9 +93,9 @@ theorem KernelRefines.receive_ideal_run
       rw [hideal]
       exact ⟨entry, ⟨_, h.begin_receive_replay (withInterpreter cr execute) origin send receive entry target context
         hpast hpositive hlookup, ReceiveExecution.rejected entry context⟩, h, fun _ _ => rfl⟩
-    · by_cases hcapacity : entry.refined.control.receive_cache.len.val + (target.val - receive.n - 1) ≤ 50
+    · by_cases hgap : target.val - receive.n - 1 ≤ 50
       · obtain ⟨pending, opened, hbegin, htrace, hopen⟩ := h.begin_receive_future_trace cr execute origin send receive
-          entry context target (by omega) hcapacity
+          entry context target (by omega) hgap
         have hmaterial := hopen.material_exact (withInterpreter cr execute) origin send receive entry context target opened
         cases hdecrypt : (withInterpreter cr execute).dec
             (Ratchet.msgKeyAt (withInterpreter cr execute) receive.ck (target.val - receive.n - 1)) ad ciphertext with
@@ -120,8 +120,8 @@ theorem KernelRefines.receive_ideal_run
           ⟨target.val - 1, ciphertext⟩ hlookup (by change receive.n ≤ target.val - 1; omega)
           (by simp only [Ratchet.maxSkip]; omega)
         rw [hideal]
-        exact ⟨entry, ⟨_, h.begin_receive_capacity_rejected (withInterpreter cr execute) origin send receive
-          entry target context (by omega) (by omega), ReceiveExecution.rejected entry context⟩, h, fun _ _ => rfl⟩
+        exact ⟨entry, ⟨_, h.begin_receive_gap_rejected (withInterpreter cr execute) origin send receive
+          entry target context (by omega), ReceiveExecution.rejected entry context⟩, h, fun _ _ => rfl⟩
 
 /-- The complete synchronous composition terminates and matches the ideal receive outcome and poststate. -/
 theorem KernelRefines.receive_ideal

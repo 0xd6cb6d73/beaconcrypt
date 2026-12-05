@@ -169,7 +169,7 @@ include contract in
 theorem prepared_handle (scalar : Option PqxdhJointGapDh.ScalarBytes) (packet : Option registration.ResponsePacket)
     (owner afterOwner : SelectedOwner source) (ready : BeaconReady) (before after : Auxiliary Private)
     (atom : ready.reference.kem=Word.atom)
-    (supported : ((.ok (some ready),afterOwner),after)∈support
+    (supported : ((.ok (.finished (some ready)),afterOwner),after)∈support
       ((lower (scalarLocal setup implementation scalar)
         ((RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source packet).run owner)).run before)) :
     owner.kemHandle=selected := by

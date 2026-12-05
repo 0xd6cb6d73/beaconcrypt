@@ -2,7 +2,7 @@
 import BeaconcryptCore.Refinement.AdapterPublicFinishBody
 import BeaconcryptCore.Refinement.AdapterPublicConcreteCodecs
 import BeaconcryptCore.Refinement.AdapterPublicWrapperChildNative
-/-! The complete literal Beacon finish wrapper composes the concrete all-input source response parser with actual native authentication while retaining the early Aborted update and literal source agreement and record suffix. This is the authentication prefix composition; it introduces no whole agreement law or success premise. -/
+/-! The complete literal Beacon finish wrapper composes the concrete all-input source response parser with actual native authentication while retaining the early Aborted update, the restore of InitSent (with the pending registration returned by the rejection and the same keys) after a pre-verification rejection, and literal source agreement and record suffix. This is the authentication prefix composition; it introduces no whole agreement law or success premise. -/
 open CoreModels Aeneas OracleComp OracleSpec
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core
@@ -36,7 +36,8 @@ noncomputable def after (self : beaconcrypt_public_wrapper.beacon.Beacon)
   match reply with
   | .fail error => pure (.fail error)
   | .div => pure .div
-  | .ok (.Err control) => pure (.ok (.None, {self with state := .Aborted control}))
+  | .ok (.Err (.Rejected rejected)) => pure (.ok (.None, {self with state := .InitSent rejected.pending prekey oneTime kem}))
+  | .ok (.Err (.Aborted control)) => pure (.ok (.None, {self with state := .Aborted control}))
   | .ok (.Ok authenticated) => (accepted self prekey oneTime kem authenticated).run
 
 omit children in
@@ -70,17 +71,27 @@ theorem active (native : QueryImpl RegistrationAuthenticationExecutor.Spec m)
       let packet ← AdapterPublicConcreteCodecs.responsePacket input
       let authenticated ← ChildOperations.authenticateResponse pending packet
       match authenticated with
-      | .Err control => pure (.None, { self with state := .Aborted control })
+      | .Err (.Rejected rejected) =>
+          let restored ← liftRust rejected.into_pending
+          pure (.None, { self with state := .InitSent restored prekey oneTime kem })
+      | .Err (.Aborted control) => pure (.None, { self with state := .Aborted control })
       | .Ok authenticated => accepted self prekey oneTime kem authenticated) := by
     simp only [AdapterPublicFinishBody.active, AdapterPublicConcreteCodecs.responsePacket, bind_assoc, accepted]
     rfl
   rw [grouped, parsed]
-  simp only [pure_bind, RustT.run_bind, AdapterPublicWrapperChildNative.response]
+  simp only [pure_bind, RustT.run_bind, AdapterPublicWrapperChildNative.response, bind_map_left]
   apply bind_congr
   intro reply
   cases reply with
   | fail error | div => rfl
-  | ok result => cases result <;> rfl
+  | ok result => cases result with
+    | Ok authenticated => rfl
+    | Err failure => cases failure with
+      | Rejected rejected =>
+          simp only [AdapterPublicWrapperChildren.bridgeResponse, beaconcrypt_public_wrapper.auth.ResponseFailure.ofAuthentication,
+            bind_tc_ok, RustT.run_bind, RustT.run_liftRust, registration.RejectedResponse.into_pending, pure_bind,
+            RustT.run_pure, after]
+      | Aborted control => rfl
 
 omit children in
 theorem source (native : QueryImpl RegistrationAuthenticationExecutor.Spec m)

@@ -67,32 +67,41 @@ private theorem prepare_rejected_session_closed {B : Type} (owner : Owner source
   obtain ⟨actual, actualSupported, rfl⟩ := supported
   exact world_query_atom_sessions_closed _ before.2 held actual actualSupported
 
-private theorem choice_session_closed (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
+private theorem choice_session_closed {index : Nat} (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult)
     (owners : RegistrationNativeBeaconFrontend.State source) (environment : Env)
     (before : List (Option CellService.Handle) × State n source P KemSK) (held : AtomSessionsClosed before.2)
     (result : ((Prepared source × RegistrationNativeBeaconFrontend.State source) × Env) ×
       (List (Option CellService.Handle) × State n source P KemSK))
-    (supported : result ∈ support (Component.BeaconFinish.prepareChoice owner scalar reply owners environment before)) :
+    (supported : result ∈ support (Component.BeaconFinish.prepareChoice index owner scalar reply owners environment before)) :
     AtomSessionsClosed result.2.2 := by
   cases reply with
   | fail error =>
-    change result ∈ support ((((Component.BeaconFinish.prepareChoice owner scalar (.fail error)).run owners).run environment).run before) at supported
+    change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar (.fail error)).run owners).run environment).run before) at supported
     simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
     obtain ⟨actual, queried, rfl⟩ := supported
     exact prepare_rejected_session_closed owner _ owners environment before held actual queried
   | div =>
-    change result ∈ support ((((Component.BeaconFinish.prepareChoice owner scalar .div).run owners).run environment).run before) at supported
+    change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar .div).run owners).run environment).run before) at supported
     simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
     obtain ⟨actual, queried, rfl⟩ := supported
     exact prepare_rejected_session_closed owner _ owners environment before held actual queried
   | ok reply =>
     cases reply with
-    | Err error =>
-      change result ∈ support ((((Component.BeaconFinish.prepareChoice owner scalar (.ok (.Err error))).run owners).run environment).run before) at supported
-      simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
-      obtain ⟨actual, queried, rfl⟩ := supported
-      exact prepare_rejected_session_closed owner _ owners environment before held actual queried
+    | Err failure =>
+      cases failure with
+      | Rejected rejected =>
+        change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar (.ok (.Err (.Rejected rejected)))).run owners).run environment).run before) at supported
+        simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
+        obtain ⟨actual, queried, rfl⟩ := supported
+        rw [Component.BeaconFinish.restored_base_run, support_pure, Set.mem_singleton_iff] at queried
+        subst actual
+        exact held
+      | Aborted abortedFailure =>
+        change result ∈ support ((((Component.BeaconFinish.prepareChoice index owner scalar (.ok (.Err (.Aborted abortedFailure)))).run owners).run environment).run before) at supported
+        simp only [Component.BeaconFinish.prepareChoice, StateT.run_map, support_map] at supported
+        obtain ⟨actual, queried, rfl⟩ := supported
+        exact prepare_rejected_session_closed owner _ owners environment before held actual queried
     | Ok authenticated => exact pure_session_step_closed _ owners environment before held result supported
 
 private theorem authentication_prefix_session_closed (setup : PqxdhServerAuthExperiment.Setup base KemSK)

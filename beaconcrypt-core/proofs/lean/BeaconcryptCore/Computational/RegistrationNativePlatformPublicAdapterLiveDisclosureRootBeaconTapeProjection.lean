@@ -98,8 +98,8 @@ theorem authentication (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBy
   cases reply with
   | fail error | div => exact pure_project select _ before
   | ok result => cases result with
-    | Err control => exact pure_project select _ before
-    | Ok authenticated => exact accepted setup wire note select faithful owner scalar authenticated before
+    | Err control => cases control <;> exact pure_project select _ before
+    | Ok authenticated => exact map_project select _ _ _ (accepted setup wire note select faithful owner scalar authenticated) before
 
 /-- The complete actual Finish factor has the identical free trusted tree and full environment when a richer original log is projected to its reached Stage entries. -/
 theorem body (pending : registration.BeaconPending) (packet : core.option.Option registration.ResponsePacket)

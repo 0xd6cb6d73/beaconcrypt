@@ -77,7 +77,9 @@ theorem preparation_free (setup : Setup base KemSK) (mlSource : RegistrationNati
           | fail error => trivial
           | div => trivial
           | ok reply => cases reply with
-            | Err error => trivial
+            | Err error => cases error with
+              | Rejected _ => simp only [seqRight_eq_bind, StateT.run_bind, StateT.run_modify, StateT.run_pure, pure_bind]; trivial
+              | Aborted _ => trivial
             | Ok authenticated =>
                 simpa only [StateT.run_lift, StateT.run_map, bind_pure_comp, map_apply, isQueryBoundP_map_iff] using
                   agreement_free setup owner oneTime authenticated before
@@ -131,10 +133,12 @@ theorem finish_free (setup : Setup base KemSK) (source : RegistrationNativeMldsa
               simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
                 (abort_free (KemSK := KemSK) owner current env)
           | ok prepared => cases prepared with
-            | none =>
-                simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
-                  (abort_free (KemSK := KemSK) owner current env)
-            | some ready => exact complete_free setup.source owner current ready env
+            | rejected => trivial
+            | finished prepared => cases prepared with
+              | none =>
+                  simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
+                    (abort_free (KemSK := KemSK) owner current env)
+              | some ready => exact complete_free setup.source owner current ready env
 
 end BeaconcryptCore.Computational.RegistrationNativeSecretWordTargetNoCreateBeacon
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordTargetNoCreateBeacon.collect_free' depends on axioms: [propext,

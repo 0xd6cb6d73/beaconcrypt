@@ -187,9 +187,13 @@ theorem finish (setup : Setup base KemSK) (scalar : Option PqxdhJointGapDh.Scala
         rw [seqRight_eq_bind]
         exact bind_safe setup scalar _ _ (abort_safe setup scalar owner) (fun _ => pure_safe setup scalar _)
       | ok result => cases result with
-        | Err previous =>
-          rw [seqRight_eq_bind]
-          exact bind_safe setup scalar _ _ (abort_safe setup scalar owner) (fun _ => pure_safe setup scalar _)
+        | Err previous => cases previous with
+          | Rejected _ =>
+            simp only [seqRight_eq_bind]
+            exact bind_safe setup scalar _ _ (modify_safe setup scalar _) (fun _ => pure_safe setup scalar _)
+          | Aborted _ =>
+            simp only [seqRight_eq_bind]
+            exact bind_safe setup scalar _ _ (abort_safe setup scalar owner) (fun _ => pure_safe setup scalar _)
         | Ok accepted => exact phase setup scalar wire owner oneTime accepted
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicSlotBeaconFinishSafe
 

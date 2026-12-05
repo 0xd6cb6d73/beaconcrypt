@@ -45,10 +45,12 @@ theorem finish (setup : Setup base KemSK) (source : RegistrationNativeMldsa.Sour
           | fail error => rfl
           | div => rfl
           | ok prepared => cases prepared with
-            | none => rfl
-            | some ready =>
-                exact RegistrationNativeG3MaterializedTracedBeaconComplete.complete setup.source writer sign seeds service fallback
-                  owner current ready environment privateState
+            | rejected => rfl
+            | finished prepared => cases prepared with
+              | none => rfl
+              | some ready =>
+                  exact RegistrationNativeG3MaterializedTracedBeaconComplete.complete setup.source writer sign seeds service fallback
+                    owner current ready environment privateState
 
 end BeaconcryptCore.Computational.RegistrationNativeG3MaterializedTracedBeaconFinish
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeG3MaterializedTracedBeaconFinish.finish' depends on axioms: [propext,

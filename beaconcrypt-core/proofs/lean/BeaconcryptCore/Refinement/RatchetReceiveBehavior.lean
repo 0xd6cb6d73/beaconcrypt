@@ -32,7 +32,7 @@ private theorem ideal_receive_success_consumes
     refine ⟨by simp, Ratchet.lookup_eq_none_of_keys_lt (base := message.idx) ?_ (Nat.le_refl _)⟩
     intro p hp
     rcases List.mem_append.mp hp with hp | hp
-    · exact Nat.lt_of_lt_of_le (hwf.keys_lt p hp) hfuture
+    · exact Nat.lt_of_lt_of_le (hwf.keys_lt p (Ratchet.evictOldest_sublist _ _ |>.subset hp)) hfuture
     · simpa only [Nat.add_sub_of_le hfuture] using (Ratchet.mem_skipKeys_index cr receive.ck receive.n (message.idx - receive.n) hp).2
   · simp only [hstep, reduceCtorEq] at hsuccess
 

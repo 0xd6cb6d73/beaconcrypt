@@ -101,7 +101,8 @@ noncomputable def finish (setup : Setup base KemSK) (mlSource : RegistrationNati
           match authenticated with
           | .fail error => abort owner *> pure (.fail error)
           | .div => abort owner *> pure .div
-          | .ok (.Err _) => abort owner *> pure (.ok none)
+          | .ok (.Err (.Rejected _)) => modify (fun current => { current with phase := .initSent pending oneTime }) *> pure (.ok none)
+          | .ok (.Err (.Aborted _)) => abort owner *> pure (.ok none)
           | .ok (.Ok accepted) => do
               let agreed ← StateT.lift (simulateQ (RegistrationBeaconReferenceNativeCallbacks.source setup
                 owner.prekeyScalar (eraseOwner owner) oneTime) (RegistrationAgreementExecutor.beacon accepted))
@@ -175,7 +176,11 @@ theorem finish_source (setup : Setup base KemSK) (wire : RegistrationNativeWire.
           cases authenticated with
           | fail error | div => exact abort_frame _ _ _ _ _ _
           | ok response => cases response with
-            | Err error => exact abort_frame _ _ _ _ _ _
+            | Err error => cases error with
+              | Rejected _ =>
+                  simp only [RegistrationNativeBeaconFrontend.updatePhase, seqRight_eq_bind, StateT.run_bind,
+                    StateT.run_modify, pure_bind, StateT.run_pure, List.getElem?_set_self within, set_twice, map_pure]
+              | Aborted _ => exact abort_frame _ _ _ _ _ _
             | Ok accepted =>
                 simp only [StateT.run_bind, StateT.run_lift, bind_pure_comp,
                   bind_map_left, map_bind]

@@ -2,7 +2,7 @@
 import BeaconcryptCore.Computational.RegistrationNativeSecretWordPendingPinInterface
 import BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish
 
-/-! The actual incoming Word controller never creates a new pending capability. Failed aborted-state moves retain the original controller; a successful move consumes it before authentication or material effects. Thus the stored-pin invariant survives every incoming outcome. -/
+/-! The actual incoming Word controller never creates a new pending capability. Failed aborted-state moves retain the original controller; a successful move consumes it before authentication or material effects, and a response rejected before the pinned signature verifies restores exactly the original controller (upstream c5ed42a8). Thus the stored-pin invariant survives every incoming outcome. -/
 open OracleComp OracleSpec CoreModels Aeneas
 open Aeneas.Std hiding namespace core alloc
 open RustM beaconcrypt_core
@@ -35,8 +35,11 @@ theorem finish_coherent (setup : Setup base KemSK) (packet : Option registration
     cases moved : pending.aborted_state <;> simp only [moved] at supported
     all_goals try { simp only [StateT.run_pure, mem_support_pure_iff] at supported; cases supported; exact prior }
     case ok aborted =>
-      exact terminal_coherent result.1.2
-        (RegistrationNativeSecretWordOwnerCreditFinish.finish_consumes setup packet owner env pending oneTime aborted phase moved result original)
+      rcases RegistrationNativeSecretWordOwnerCreditFinish.finish_consumes setup packet owner env pending oneTime aborted phase moved
+        result original with terminal | ⟨_, same⟩
+      · exact terminal_coherent result.1.2 terminal
+      · rw [same]
+        exact prior
 
 /-- The full actual incoming roster controller preserves the stored-pin property for the same owner and all untouched owners under arbitrary original Word replies. -/
 theorem finish_keeps (setup : Setup base KemSK) (index : Nat) (packet : Option registration.ResponsePacket)

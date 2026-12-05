@@ -160,7 +160,7 @@ theorem old_tape (work : RegistrationNativeBeaconFrontend.M n KemSK source Regis
 
 /-- The complete actual terminal continuation keeps every Stage across source abort, failure, divergence and known-kernel installation. -/
 theorem terminal_tape (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
-    (reply : RustM (Option registration.CompletedBeacon)) (past : List Log) :
+    (reply : RustM RegistrationNativeFinishFactor.Ending) (past : List Log) :
     RegistrationNativePlatformPublicAdapterArchivalRootBeacon.beacon (n := n) (source := source) (E := E) (KemSK := KemSK)
       ((RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconLoggedFactor.terminal
         (n := n) (KemSK := KemSK) (E := E) (Auxiliary := RegistrationServerRoleBackend.State) (Log := Log) index owner reply).run past) =
@@ -173,7 +173,7 @@ theorem terminal_tape (index : Nat) (owner : RegistrationNativeBeaconFrontend.Ow
 /-- Full source interpretation of the actual terminal retains its entire mutable state and the identical earlier Stage tape. -/
 theorem terminal_interpreted (implementation : QueryImpl Spec (StateT S ProbComp))
     (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
-    (reply : RustM (Option registration.CompletedBeacon)) (past : List Log) (before : S) :
+    (reply : RustM RegistrationNativeFinishFactor.Ending) (past : List Log) (before : S) :
     (simulateQ implementation (RegistrationNativePlatformPublicAdapterArchivalRootBeacon.beacon (n := n) (source := source) (E := E) (KemSK := KemSK)
       ((RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconLoggedFactor.terminal
         (n := n) (KemSK := KemSK) (E := E) (Auxiliary := RegistrationServerRoleBackend.State) (Log := Log) index owner reply).run past))).run before =
@@ -186,7 +186,7 @@ theorem terminal_interpreted (implementation : QueryImpl Spec (StateT S ProbComp
 /-- Every actual interpreted terminal outcome preserves the Stage tape independently of its physical update or protocol result. -/
 theorem terminal_supported (implementation : QueryImpl Spec (StateT S ProbComp))
     (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
-    (reply : RustM (Option registration.CompletedBeacon)) (past : List Log) (before : S)
+    (reply : RustM RegistrationNativeFinishFactor.Ending) (past : List Log) (before : S)
     (result : (RustM (Option Pqxdh.Bytes) × List Log) × S)
     (supported : result ∈ support
       ((simulateQ implementation (RegistrationNativePlatformPublicAdapterArchivalRootBeacon.beacon (n := n) (source := source) (E := E) (KemSK := KemSK)

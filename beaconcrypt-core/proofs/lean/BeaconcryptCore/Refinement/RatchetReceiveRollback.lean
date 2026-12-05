@@ -35,13 +35,24 @@ theorem begin_receive_entry_exact {Context : Type} (kernel : ConcreteRatchetKern
   · obtain ⟨prepared, hprepared⟩ := refined.prepare_cached_receive_total kernel.refined sequence
     cases prepared <;> simp [hprepared, effectEntry]
   · obtain ⟨skipped, hskipped, _⟩ := control.uscalar_sub_eq_ok plan.derivations 1#u64 (by scalar_tac)
-    obtain ⟨empty, hempty⟩ := refined.refined_receive_slots_are_empty_ok kernel.refined
-      kernel.refined.control.receive_cache.len (UScalar.cast UScalarTy.U8 skipped)
-    cases empty <;> by_cases hgap : skipped > control.RATCHET_MAX_GAP <;>
-      simp only [hskipped, lift, control.RatchetState.receive_cache_len, hempty, hgap,
-        RatchetChain.as_bytes, SymmetricRatchetKdfRequest.new, refined.empty_material_slots,
-        bind_tc_ok, Bool.false_eq_true, ite_false, ite_true, RustM.ok.injEq, effectEntry]
-    all_goals exact ⟨_, rfl, rfl⟩
+    simp only [hskipped, lift, control.capacity_eq_ok, bind_tc_ok]
+    by_cases hgap : skipped > control.RATCHET_MAX_GAP
+    · simp only [ite_eq_left hgap, RustM.ok.injEq, effectEntry]
+      exact ⟨_, rfl, rfl⟩
+    · rw [ite_eq_right hgap]
+      by_cases hevictions : plan.evictions > UScalar.cast UScalarTy.U64 (UScalar.cast UScalarTy.Usize 50#u64)
+      · simp only [ite_eq_left hevictions]
+        exact ⟨_, rfl, rfl⟩
+      · rw [ite_eq_right hevictions]
+        obtain ⟨eviction, heviction⟩ := control.evict_oldest_receive_keys_ok kernel.refined.control (UScalar.cast UScalarTy.U8 plan.evictions)
+        simp only [heviction, bind_tc_ok]
+        cases eviction with
+        | none => exact ⟨_, rfl, rfl⟩
+        | some eviction =>
+          obtain ⟨vacant, hvacant⟩ := refined.future_receive_destinations_are_vacant_ok kernel.refined eviction.kept (UScalar.cast UScalarTy.U8 skipped)
+          cases vacant <;> simp only [hvacant, RatchetChain.as_bytes, SymmetricRatchetKdfRequest.new, refined.empty_material_slots,
+            bind_tc_ok, Bool.false_eq_true, ite_false, ite_true, RustM.ok.injEq]
+          all_goals exact ⟨_, rfl, rfl⟩
 
 
 theorem ReceiveKdf.resume_progress {Context : Type} (pending : ReceiveKdf Context)
@@ -59,7 +70,8 @@ theorem ReceiveKdf.resume_progress {Context : Type} (pending : ReceiveKdf Contex
       obtain ⟨valid, hvalid⟩ := refined.pending_receive_is_valid_ok pending.entry.refined
         { committed_control := advanced.state, final_receive_chain := stepped.chain,
           staged_slots := pending.staged_slots, target_sequence := sequence,
-          target_material := stepped.material, first_slot := pending.first_slot, skipped := pending.skipped }
+          target_material := stepped.material, first_slot := pending.first_slot, skipped := pending.skipped,
+          evicted := pending.evicted }
         pending.target
       simp only [hstepped, hvalid, bind_tc_ok]
       repeat' first | exact ⟨_, rfl, rfl, True.intro⟩ | split
@@ -227,7 +239,7 @@ theorem retry_after_rejection_eq_direct {Context Output RetryContext RetryOutput
   rw [repeated_rejection_preserves_entry execute entry result target context openReply hfailure count]
   rfl
 
-/-- Failed authentication preserves every capacity-bearing field and material slot exactly. -/
+/-- Failed authentication preserves every capacity-bearing field and material slot exactly; in particular an unauthenticated frame evicts no cached key. -/
 theorem receiveNext_failure_preserves_capacity {Context Output : Type} (execute : KdfInterpreter)
     (entry result : ConcreteRatchetKernel) (target : Std.U64) (context : Context)
     (openReply : ReceiveOpen Context → core.option.Option Output)

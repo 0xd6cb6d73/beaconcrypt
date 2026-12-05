@@ -76,9 +76,11 @@ noncomputable def step {R : Type} (setup : PqxdhServerAuthExperiment.Setup base 
   cases outcome:raw.1.1 with
   | fail error | div=>
     simp only [AdapterPublicFinishLifetime.ownerAfter,outcome,AdapterPublicWrapperState.Phase,returnedState] at matched
-  | ok completed=>cases completed with
-    | none=>simp only [AdapterPublicFinishLifetime.ownerAfter,outcome,AdapterPublicWrapperState.Phase,returnedState] at matched
-    | some completed=>simp only [AdapterPublicFinishLifetime.ownerAfter,outcome,AdapterPublicWrapperState.Phase,returnedState] at matched
+  | ok ending=>cases ending with
+    | rejected=>simp only [AdapterPublicFinishLifetime.ownerAfter,outcome,AdapterPublicWrapperState.Phase,returnedState,phase] at matched
+    | finished completed=>cases completed with
+      | none=>simp only [AdapterPublicFinishLifetime.ownerAfter,outcome,AdapterPublicWrapperState.Phase,returnedState] at matched
+      | some completed=>simp only [AdapterPublicFinishLifetime.ownerAfter,outcome,AdapterPublicWrapperState.Phase,returnedState] at matched
 
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformSdkStrongFinishSteps

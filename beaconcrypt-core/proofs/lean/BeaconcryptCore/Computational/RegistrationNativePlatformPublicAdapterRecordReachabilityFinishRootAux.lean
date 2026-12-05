@@ -61,7 +61,8 @@ theorem finish_run (setup : PqxdhServerAuthExperiment.Setup base KemSK) (wire : 
       match authenticated with
       | .fail error => RegistrationNativeBeaconFrontend.abort owner *> pure (.fail error)
       | .div => RegistrationNativeBeaconFrontend.abort owner *> pure .div
-      | .ok (.Err _) => RegistrationNativeBeaconFrontend.abort owner *> pure (.ok none)
+      | .ok (.Err (.Rejected _)) => updatePhase index (.initSent pending oneTime) *> pure (.ok none)
+      | .ok (.Err (.Aborted _)) => RegistrationNativeBeaconFrontend.abort owner *> pure (.ok none)
       | .ok (.Ok accepted) => RegistrationNativePlatformBeaconFinish.afterAuthenticationWith setup RegistrationNativePlatformBeaconFinish.install wire index owner oneTime accepted) : M _).run owners = _
   rw [exact]
   simp only [authenticated, bind_assoc, pure_bind]

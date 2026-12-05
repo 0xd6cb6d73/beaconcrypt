@@ -68,7 +68,7 @@ theorem finish (setup : Setup base KemSK) (checks : Checks) (wire : Registration
       (afterEnv, (after.1.2, after.2)) finished
   have erased := Set.mem_image_of_mem (Prod.map id (Prod.map id Prod.snd)) prepared
   rw [← support_map, RegistrationNativeSecretWordTracedPrivate.lower] at erased
-  have ordinary : ((.ok (some ready), preparedOwner), (middle.1, middle.2.2)) ∈ support
+  have ordinary : ((.ok (.finished (some ready)), preparedOwner), (middle.1, middle.2.2)) ∈ support
       ((RegistrationNativeSecretWordTargetServerExecution.lower
         (RegistrationNativeSecretWordTargetServerExecution.localImpl setup wire route sign input inside provider outer false)
         ((RegistrationNativeSecretWordBeaconCompiler.finishPreparation setup source (some packet)).run owner.view)).run (before.1.1.environment, before.2)) := by

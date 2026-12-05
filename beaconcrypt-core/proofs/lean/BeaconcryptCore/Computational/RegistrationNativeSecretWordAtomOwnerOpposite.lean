@@ -117,10 +117,12 @@ theorem finish_free (setup : Setup base KemSK) (source : RegistrationNativeMldsa
               simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
                 (RegistrationNativeSecretWordAtomOwnerInstallPrefix.abort_free .server (KemSK := KemSK) owner current env)
           | ok prepared => cases prepared with
-            | none =>
-                simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
-                  (RegistrationNativeSecretWordAtomOwnerInstallPrefix.abort_free .server (KemSK := KemSK) owner current env)
-            | some ready => exact complete_free setup.source owner current ready env
+            | rejected => trivial
+            | finished prepared => cases prepared with
+              | none =>
+                  simpa only [seqRight_eq_bind, bind_pure_comp, StateT.run_map, map_apply, StateT.run, isQueryBoundP_map_iff] using
+                    (RegistrationNativeSecretWordAtomOwnerInstallPrefix.abort_free .server (KemSK := KemSK) owner current env)
+              | some ready => exact complete_free setup.source owner current ready env
 
 private theorem ordinary_bound (setup : Setup base KemSK) (scalar : PqxdhJointGapDh.ScalarBytes)
     (work : OracleComp (LocalSpec n KemSK) Value) (bounded : work.IsQueryBoundP (LocalInstall (KemSK := KemSK) .server) 0) :

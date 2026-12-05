@@ -35,10 +35,20 @@ private theorem rejected_frontend_hash {X : Type} (owner : RegistrationNativeBea
     RegistrationNativeBeaconFrontend.abort, RegistrationNativeBeaconFrontend.effect,
     StateT.run_lift, StateT.run_pure, bind_pure_comp, TrustedHash, Hash]
 
-private theorem choice_tail_hash {P : Type} (owner : RegistrationNativeBeaconFrontend.Owner source)
+/-- A pre-verification rejection (c5ed42a8) only writes back the stored phase, so it makes no World request. -/
+private theorem restored_frontend_hash {X : Type} (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
+    (reply : X) (owners : RegistrationNativeBeaconFrontend.State source)
+    (environment : RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) :
+    (((RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored (n := n) (KemSK := KemSK)
+      (Auxiliary := RegistrationServerRoleBackend.State) index owner reply).run owners).run environment).IsQueryBoundP
+        (TrustedHash (KemSK := KemSK)) 0 := by
+  simp [RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored, RegistrationNativeBeaconFrontend.updatePhase,
+    seqRight_eq_bind]
+
+private theorem choice_tail_hash {P : Type} (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
     (oneTime : PqxdhJointGapDh.ScalarBytes) (reply : RustM RegistrationResponseExecutor.ResponseResult) :
     HashBound (RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail
-      (n := n) (KemSK := KemSK) (P := P) owner oneTime reply) 0 := by
+      (n := n) (KemSK := KemSK) (P := P) index owner oneTime reply) 0 := by
   cases reply with
   | fail error | div =>
       intro before
@@ -46,11 +56,17 @@ private theorem choice_tail_hash {P : Type} (owner : RegistrationNativeBeaconFro
         StateT.run_map, isQueryBoundP_map_iff]
       exact frontend_hash none _ _ 0 (rejected_frontend_hash owner _) before
   | ok outcome => cases outcome with
-    | Err error =>
-        intro before
-        simp only [RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail,
-          StateT.run_map, isQueryBoundP_map_iff]
-        exact frontend_hash none _ _ 0 (rejected_frontend_hash owner _) before
+    | Err error => cases error with
+      | Rejected _ =>
+          intro before
+          simp only [RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail,
+            StateT.run_map, isQueryBoundP_map_iff]
+          exact frontend_hash none _ _ 0 (restored_frontend_hash index owner _) before
+      | Aborted _ =>
+          intro before
+          simp only [RegistrationNativePlatformPublicAdapterLaterDisclosureWorldInterpreter.choiceTail,
+            StateT.run_map, isQueryBoundP_map_iff]
+          exact frontend_hash none _ _ 0 (rejected_frontend_hash owner _) before
     | Ok authenticated => intro before; exact isQueryBoundP_pure _ _ _
 
 /-- The actual external active Finish prefix has two shared hashes; every rejected response executes its original hash-free abort. -/
@@ -66,7 +82,7 @@ theorem active_tail_hash {P : Type} (setup : PqxdhServerAuthExperiment.Setup bas
   apply isQueryBoundP_bind (n := 2) (m := 0)
   · exact frontend_hash none _ _ 2 (prepare_frontend_hash setup index pending aborted packet) before
   · intro result _
-    exact choice_tail_hash owner oneTime result.1 result.2
+    exact choice_tail_hash index owner oneTime result.1 result.2
 
 /-- The complete actual stored-owner Finish preparation has the two-hash source response allowance on all owner and phase paths. -/
 theorem prepare_tail_hash {P : Type} (setup : PqxdhServerAuthExperiment.Setup base KemSK)

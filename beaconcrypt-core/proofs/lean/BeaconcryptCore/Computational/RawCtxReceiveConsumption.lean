@@ -1,9 +1,9 @@
 import BeaconcryptCore.Computational.RawCtxMaterialPositions
 
 /-!
-Actual source receiving has an exact operational cached/future/rejection relation under every actual optional opening reply. The future relation deliberately omits window and cache-room constraints as a stronger admission interface; its source refinement still follows every real guard and retains the complete primitive and private KDF-log poststate. No ideal decryption predicate, authentic plaintext, key uniqueness or independent material table is assumed.
+Actual source receiving has an exact operational cached/future/rejection relation under every actual optional opening reply. The future relation deliberately omits window and cache-room constraints as a stronger admission interface (its post-state evicts the oldest cached positions when the skipped keys do not fit beside them, as the source does); its source refinement still follows every real guard and retains the complete primitive and private KDF-log poststate. No ideal decryption predicate, authentic plaintext, key uniqueness or independent material table is assumed.
 
-For one uninterrupted initialized owner, successful source receiving consumes its actual decoded position. Cached success removes that position, future success advances to the real source future state, and rejection restores only the source kernel while retaining all primitive effects. Source sending preserves receive history even when failed sealing advances the send chain. These statements use the existing fixed functional source KDF and its original directional origins; equal material bytes may occur at different positions.
+For one uninterrupted initialized owner, successful source receiving consumes its actual decoded position. Cached success removes that position, future success advances to the real source future state (which may evict the oldest cached positions; evicted positions become permanently undeliverable, never reusable), and rejection restores only the source kernel while retaining all primitive effects. Source sending preserves receive history even when failed sealing advances the send chain. These statements use the existing fixed functional source KDF and its original directional origins; equal material bytes may occur at different positions.
 
 A private history monitor executes each original mixed send/raw operation before recording the sequence from an actual successful API reply. It never gates execution or changes any reply. Exact erasure preserves the complete adaptive OracleComp program, whole owner and shared primitive state. Actual initialization derives the empty history invariant; every supported original execution has a matching private history with no repeated successful position and length at most the raw-call cap. All selective underlying-oracle query bounds are exactly unchanged. Actual optional plaintext remains the original API result, whose network disclosure requires a separate policy.
 
@@ -80,9 +80,9 @@ theorem receive_transition {AD PT CT Context Plaintext PrimitiveState ι : Type}
     by_cases past : target.val ≤ receive.n
     · exact False.elim (rejected (refines.begin_receive_replay (withInterpreter cr execute)
         origin send receive entry target context past positive stored))
-    by_cases capacity : entry.refined.control.receive_cache.len.val + (target.val - receive.n - 1) ≤ 50
+    by_cases gap : target.val - receive.n - 1 ≤ 50
     · obtain ⟨opened, hscoped, _, exactRun⟩ := future_positioned_run cr execute origin send receive
-        entry context target refines (by omega) capacity opening
+        entry context target refines (by omega) gap opening
       rw [show state = (state.1, state.2) from rfl, exactRun, mem_support_bind_iff] at present
       obtain ⟨reply, _, returned⟩ := present
       simp only [mem_support_pure_iff] at returned
@@ -94,8 +94,8 @@ theorem receive_transition {AD PT CT Context Plaintext PrimitiveState ι : Type}
         refine ⟨_, future_finish_positioned (withInterpreter cr execute) origin send receive
           entry context target opened hscoped plaintext, ?_⟩
         exact Transition.future plaintext (by omega)
-    · exact False.elim (rejected (refines.begin_receive_capacity_rejected (withInterpreter cr execute)
-        origin send receive entry target context (by omega) (by omega)))
+    · exact False.elim (rejected (refines.begin_receive_gap_rejected (withInterpreter cr execute)
+        origin send receive entry target context (by omega)))
 
 def Spent (receive : Ratchet.RecvState RatchetChain RatchetMaterial) (spent : List Nat) : Prop :=
   ∀ index ∈ spent, index < receive.n ∧ List.lookup index receive.skipped = none
@@ -133,7 +133,7 @@ theorem Transition.preserves_past {AD PT CT Plaintext : Type}
   | future plaintext later =>
     intro pair member
     rcases List.mem_append.mp member with old | added
-    · have before := past pair old
+    · have before := past pair ((Ratchet.evictOldest_sublist _ _).subset old)
       dsimp only [futureReceiveState]
       omega
     · have range := Ratchet.mem_skipKeys_index cr receive.ck receive.n
@@ -172,7 +172,7 @@ theorem Transition.preserves_spent {AD PT CT Plaintext : Type}
         Ratchet.lookup_eq_none_of_keys_lt (base := target.val - 1) ?_ (Nat.le_refl _)⟩
       intro pair member
       rcases List.mem_append.mp member with old | added
-      · have before := past pair old
+      · have before := past pair ((Ratchet.evictOldest_sublist _ _).subset old)
         omega
       · have range := Ratchet.mem_skipKeys_index cr receive.ck receive.n
           (target.val - receive.n - 1) added
@@ -181,7 +181,8 @@ theorem Transition.preserves_spent {AD PT CT Plaintext : Type}
       rw [List.lookup_eq_none_iff]
       intro pair member
       rcases List.mem_append.mp member with retained | added
-      · exact (List.lookup_eq_none_iff.mp (invariant index old).2) pair retained
+      · exact (List.lookup_eq_none_iff.mp (invariant index old).2) pair
+          ((Ratchet.evictOldest_sublist _ _).subset retained)
       · have range := Ratchet.mem_skipKeys_index cr receive.ck receive.n
           (target.val - receive.n - 1) added
         have earlier := (invariant index old).1

@@ -21,14 +21,31 @@ noncomputable def beaconRejectedH (owner : Owner source) (reply : Value) :
   frontendObservedH (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected owner reply)
     (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet owner reply)
 
-/-- Every failure, divergence or negative authentication result executes the actual abort path. -/
-noncomputable def prepareChoiceH (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
+/-- A rejection before the pinned Server signature verifies writes the stored pending phase back at its index and retains the literal source reply, with no World call. -/
+noncomputable def beaconRestoredH (index : Nat) (owner : Owner source) (reply : Value) :
+    BM (n := n) (source := source) (P := P) (KemSK := KemSK) Value :=
+  frontendObservedH (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored index owner reply)
+    (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner reply)
+
+/-- The stored-phase write-back is the pure update of the current owner at `index` to the saved phase; the reply and every reached environment and external state are unchanged. -/
+theorem beacon_restored_run (index : Nat) (owner : Owner source) (reply : Value)
+    (owners : RegistrationNativeBeaconFrontend.State source) (environment : EnvH)
+    (before : List (Option Handle) × StateH n source P KemSK) :
+    ((((beaconRestoredH (n := n) (P := P) (KemSK := KemSK) index owner reply).run owners).run environment).run before) =
+      pure (((reply, match owners[index]? with
+        | none => owners
+        | some current => owners.set index {current with phase := owner.phase}), environment), before) := by
+  rfl
+
+/-- Every failure, divergence or post-verification abort executes the actual abort path; a pre-verification rejection restores the stored pending phase, so the Beacon stays pending. -/
+noncomputable def prepareChoiceH (index : Nat) (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (reply : RustM RegistrationResponseExecutor.ResponseResult) :
     BM (n := n) (source := source) (P := P) (KemSK := KemSK) (Prepared source) :=
   match reply with
   | .fail error => Prepared.finished <$> beaconRejectedH owner (.fail error : RustM (Option Pqxdh.Bytes))
   | .div => Prepared.finished <$> beaconRejectedH owner (.div : RustM (Option Pqxdh.Bytes))
-  | .ok (.Err _) => Prepared.finished <$> beaconRejectedH owner (.ok none : RustM (Option Pqxdh.Bytes))
+  | .ok (.Err (.Rejected _)) => Prepared.finished <$> beaconRestoredH index owner (.ok none : RustM (Option Pqxdh.Bytes))
+  | .ok (.Err (.Aborted _)) => Prepared.finished <$> beaconRejectedH owner (.ok none : RustM (Option Pqxdh.Bytes))
   | .ok (.Ok authenticated) => pure (.authenticated owner oneTime authenticated)
 
 /-- Original response admission runs after the local terminal phase move, using the exact pin-bound authentication controller. -/
@@ -39,7 +56,7 @@ noncomputable def prepareActiveH (setup : PqxdhServerAuthExperiment.Setup base K
   let reply ← frontendObservedH
     (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.prepare setup index pending aborted packet)
     (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.prefix_quiet setup index pending aborted packet)
-  prepareChoiceH owner oneTime reply
+  prepareChoiceH index owner oneTime reply
 
 /-- Complete source preparation retains missing-owner, wrong-phase and aborted-state failure branches verbatim. -/
 noncomputable def prepareFinishH (setup : PqxdhServerAuthExperiment.Setup base KemSK)
@@ -59,7 +76,7 @@ end FinishPrepare
 #guard_full_output_values prepareActiveH includes [
   RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.prepare,
   RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.prefix_quiet]
-#guard_full_output_values prepareFinishH includes [beaconRejectedH]
+#guard_full_output_values prepareFinishH includes [beaconRejectedH, beaconRestoredH]
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord
 
@@ -68,6 +85,18 @@ end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsH
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.beaconRejectedH
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.beaconRestoredH' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.beaconRestoredH
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.beacon_restored_run' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.beacon_restored_run
 
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.prepareChoiceH' depends on axioms: [propext,
  Classical.choice,

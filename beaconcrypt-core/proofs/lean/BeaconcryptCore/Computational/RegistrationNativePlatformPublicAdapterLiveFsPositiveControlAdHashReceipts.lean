@@ -132,7 +132,7 @@ theorem control_response_hash_program {I : Type} {base : OracleSpec I}
   let adState (digest : CtxRomAuth.CtxDigest) := (response_mldsa_gate_exact (verifyState digest) true).choose
   let adRequest (digest : CtxRomAuth.CtxDigest) := (response_ad_hash_request_exact (adState digest)).choose
   refine ⟨.Triple parts, adRequest, ?_, ?_⟩
-  · simp only [RegistrationResponseExecutor.begin, started, RegistrationResponseExecutor.continueResult,
+  · simp only [RegistrationResponseExecutor.begin, started, RegistrationResponseExecutor.continueRejected,
       RegistrationAuthenticationExecutor.continueWith, requested, simulateQ_bind, simulateQ_spec_query,
       RegistrationNativeBeaconFrontend.authentication, bind_assoc, pure_bind]
     apply bind_congr
@@ -150,7 +150,7 @@ theorem control_response_hash_program {I : Type} {base : OracleSpec I}
     change simulateQ (RegistrationNativeBeaconFrontend.authentication (n := n) (Auxiliary := RegistrationServerRoleBackend.State) setup control)
       (RegistrationAuthenticationExecutor.continueWith (adState digest).request fun request => do
         let value ← RegistrationAuthenticationExecutor.Spec.query (.hash request)
-        pure ((adState digest).resume value)) = _
+        pure (RegistrationResponseExecutor.adResult <$> (adState digest).resume value)) = _
     rw [adRequested]
     simp only [RegistrationAuthenticationExecutor.continueWith, simulateQ_bind, simulateQ_spec_query,
       RegistrationNativeBeaconFrontend.authentication, bind_assoc, pure_bind, simulateQ_pure]

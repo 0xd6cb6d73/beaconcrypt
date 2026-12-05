@@ -1,6 +1,7 @@
 import BeaconcryptCore.Computational.PqxdhServerAuthLoggedSendFactor
 import BeaconcryptCore.Computational.PqxdhPhase2LocalMatching
 import BeaconcryptCore.Refinement.RatchetFuturePublication
+import BeaconcryptCore.Computational.RawCtxEvictionWindow
 
 /-! The complete Beacon registration tail through the same 108-byte factor. -/
 open OracleComp OracleSpec CoreModels Aeneas
@@ -42,14 +43,16 @@ theorem no_cached (entry : Kernel) (empty : entry.control.receive_cache.len.val 
 
 def KnownSend (entry : Kernel) : Prop := ∃ chain, entry.send_chain = .known chain
 
-/-- Any reached opening has a known final receive chain and the validated cache window. -/
+/-- Any reached opening has a known final receive chain, the validated cache window and the validated staged eviction. -/
 def ReadyOpening {Context : Type}
     (opening : RawCtxInterpretedOpening.Opening Slot Slot RatchetMaterial Context) : Prop :=
   KnownSend opening.entry ∧ match opening.prepared with
     | .PreparedReceiveCachedCase _ => False
     | .PreparedReceiveFutureCase pending =>
       (∃ chain, pending.final_receive_chain = .known chain) ∧
-        pending.first_slot.val + pending.skipped.val ≤ 50
+        pending.first_slot.val + pending.skipped.val ≤ 50 ∧
+        ∃ eviction, control.evict_oldest_receive_keys opening.entry.control pending.evicted =
+          ok (.Some eviction) ∧ pending.first_slot = eviction.kept
 
 def ReadyEffect {Context : Type} : RawCtxChainReceive.Effect Slot Slot RatchetMaterial Context → Prop
   | .rejected _ _ => True
@@ -71,7 +74,9 @@ theorem resume_ready {Context : Type}
   all_goals simp only [ReadyEffect, ReadyOpening, KnownSend] at *
   all_goals first | exact send | refine ⟨send, next, ?_⟩
   rename_i valid trueReply
-  exact pending_window pending.entry _ pending.target (valid.trans (congrArg RustM.ok trueReply))
+  exact ⟨pending_window pending.entry _ pending.target (valid.trans (congrArg RustM.ok trueReply)),
+    RawCtxEvictionWindow.pending_valid_evicts pending.entry _ pending.target
+      (valid.trans (congrArg RustM.ok trueReply))⟩
 
 /-- Initial receive admission cannot take the cached path; every admitted future path
 retains the known send chain before its first hidden-chain KDF query. -/
@@ -98,9 +103,25 @@ theorem finish_ready {Context Plaintext : Type}
   | PreparedReceiveCachedCase cached => simp only [prepared] at future
   | PreparedReceiveFutureCase pending =>
       simp only [prepared] at future
-      obtain ⟨next, window⟩ := future
-      obtain ⟨published, publishedEq, _, sendEq, receiveEq, _⟩ :=
-        publish_future_receive_exact opening.entry pending window
+      obtain ⟨next, window, eviction, evictEq, first⟩ := future
+      obtain ⟨published, publishedEq, sendEq, receiveEq⟩ : ∃ published,
+          publish_future_receive opening.entry pending = ok published ∧
+            published.send_chain = opening.entry.send_chain ∧
+            published.receive_chain = pending.final_receive_chain := by
+        by_cases zero : pending.evicted.val = 0
+        · obtain ⟨published, publishedEq, _, sendEq, receiveEq, _⟩ :=
+            publish_future_receive_exact opening.entry pending window zero
+          exact ⟨published, publishedEq, sendEq, receiveEq⟩
+        · have bounded : opening.entry.control.Wf := by
+            by_contra large
+            rw [control.evict_oldest_receive_keys_of_over_capacity _ _
+              (by simpa only [control.RatchetState.Wf, control.SequenceCache.Wf, not_le] using large)] at evictEq
+            cases evictEq
+          obtain ⟨-, -, -, -, -, sources, distinct⟩ :=
+            RawCtxEvictionWindow.evict_sublist _ _ eviction bounded evictEq
+          obtain ⟨published, publishedEq, _, sendEq, receiveEq, _⟩ := publish_future_receive_evicting_exact
+            opening.entry pending eviction window (by omega) evictEq first sources distinct
+          exact ⟨published, publishedEq, sendEq, receiveEq⟩
       have finished := RawCtxChainReceive.normalFinish_exact opening (.Some plaintext)
       simp only [RawCtxInterpretedOpening.finish, prepared, publishedEq, bind_tc_ok] at finished
       rw [← RustM.ok.inj finished]

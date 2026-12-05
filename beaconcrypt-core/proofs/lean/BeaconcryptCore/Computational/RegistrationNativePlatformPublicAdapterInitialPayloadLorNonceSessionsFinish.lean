@@ -199,7 +199,12 @@ theorem finish (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
         ((RegistrationNativePlatformPublicAdapterInitialPayloadStageFinishBounds.prepared setup packet owner env).of_imp finish_private)
         (m := 0) ?_).mono (by omega)
       rintro ⟨⟨result, current⟩, afterEnv⟩ _
-      exact after setup.source wire.frameWrite selectedSlot knownKeys owner current result afterEnv
+      cases result with
+      | fail error => exact after setup.source wire.frameWrite selectedSlot knownKeys owner current (.fail error) afterEnv
+      | div => exact after setup.source wire.frameWrite selectedSlot knownKeys owner current .div afterEnv
+      | ok outcome => cases outcome with
+        | rejected => exact isQueryBoundP_pure _ _ _
+        | finished ready => exact after setup.source wire.frameWrite selectedSlot knownKeys owner current (.ok ready) afterEnv
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadLorNonceSessionsFinish
 

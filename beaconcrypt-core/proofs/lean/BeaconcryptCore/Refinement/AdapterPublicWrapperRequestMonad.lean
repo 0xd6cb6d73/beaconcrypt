@@ -103,7 +103,7 @@ class ChildOperations (m : Type → Type) where
   executeHash : registration.HashRequest → m (Option (Std.Array U8 64#usize))
   authenticateInit : session.ServerAuthenticationPin → registration.InitPacket → m (Option registration.AuthenticatedInit)
   authenticateResponse : registration.BeaconPending → Option registration.ResponsePacket →
-    m (core.result.Result registration.AuthenticatedResponse pqxdh.BeaconAborted)
+    m (core.result.Result registration.AuthenticatedResponse beaconcrypt_public_wrapper.auth.ResponseFailure)
   commitmentHash : commitment.CommitmentTranscript → m (Option (Std.Array U8 64#usize) × commitment.CommitmentTranscript)
   openRequest : Option record.AeadRequest → m (Option (alloc.vec.Vec U8))
   ratchetHkdf : ratchet.SymmetricRatchetKdfRequest → m ratchet.RatchetKdfResponse
@@ -116,7 +116,7 @@ class ChildOperations (m : Type → Type) where
     ChildOperations RustM where
   executeHash := beaconcrypt.auth.execute_hash
   authenticateInit := beaconcrypt.auth.authenticate_init
-  authenticateResponse := beaconcrypt.auth.authenticate_response
+  authenticateResponse := beaconcrypt_public_wrapper.auth.authenticate_response
   commitmentHash := beaconcrypt.ratchet.execute_commitment_hash
   openRequest := beaconcrypt.ratchet.execute_open_request
   ratchetHkdf := beaconcrypt.ratchet.ratchet_hkdf

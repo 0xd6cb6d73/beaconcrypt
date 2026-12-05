@@ -70,8 +70,12 @@ theorem preparation_frame (setup : PqxdhServerAuthExperiment.Setup base KemSK)
       cases accepted with
       | fail error | div => exact pure_frame _
       | ok result => cases result with
-        | Err error => exact pure_frame _
-        | Ok authenticated => exact lift_frame _ (agreement_frame setup owner oneTime authenticated)
+        | Err error => cases error with
+          | Rejected _ =>
+            simp only [seqRight_eq_bind]
+            exact bind_frame _ _ (modify_frame _) (fun _ => pure_frame _)
+          | Aborted _ => exact pure_frame _
+        | Ok authenticated => exact map_frame _ _ (lift_frame _ (agreement_frame setup owner oneTime authenticated))
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournalFramePreparation
 

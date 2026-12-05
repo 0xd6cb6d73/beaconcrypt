@@ -83,7 +83,7 @@ theorem result_skipped {AD PT CT : Type} (cr : Ratchet.Crypto RatchetChain Ratch
   rw [← offsetEq]
   have inRange : offset < target.val - entry.refined.control.receive_sequence.val - 1 := by omega
   obtain ⟨cached, slot, tagged, material⟩ := result.staged offset inRange
-  rw [empty, Nat.zero_add] at slot
+  rw [empty, Nat.zero_min, Nat.zero_add] at slot
   have longer := result.length
   have cap := result.valid.control.capacity
   change published.control.receive_cache.len.val ≤ 50 at cap
@@ -118,7 +118,7 @@ theorem receive_skipped {Context Plaintext S : Type} (execute : KdfInterpreter)
       RawCtxProtocolReveals.skippedKey result.1.1 sequence =
         .Some (keyAt execute entry.refined.receive_chain (sequence.val - entry.refined.control.receive_sequence.val - 1)) := by
   obtain ⟨pending, opened, began, trace, relative⟩ := relative_begin_receive_future_trace (model execute) execute
-    entry context target valid future (by rw [empty]; omega)
+    entry context target valid future (by omega)
   have beginEq : RawCtxOwnerOracle.begin entry target context = .ReceiveKdfRequested pending :=
     RustM.ok.inj ((RawCtxOwnerOracle.begin_exact entry target context).symm.trans began)
   rw [RawCtxOwnerOracle.receive, beginEq] at supported

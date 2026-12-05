@@ -56,7 +56,7 @@ theorem finish_success (setup : Setup base KemSK) (checks : Checks) (wire : Regi
   refine ⟨ready.reference, ?_, ?_⟩
   · intro role
     have leading := RegistrationNativeInstallBeaconPreparationRuntime.preparation_count setup wire sign seed scalar candidate provider service codec route
-      role owner.scalar owner.view before.2.1.1.1.1.environment packet (runtime before) ((.ok (some ready), current), middle) prepared
+      role owner.scalar owner.view before.2.1.1.1.1.environment packet (runtime before) ((.ok (.finished (some ready)), current), middle) prepared
     have last := RegistrationNativeInstallBeaconRuntime.complete_count setup wire sign seed scalar candidate provider service codec route
       role owner.view current ready middle.1 middle.2 ((.ok (some application), afterOwner), (afterEnv, native.2))
       (by simpa only [RegistrationNativeTypedBeaconAllController.interpreter] using completed)

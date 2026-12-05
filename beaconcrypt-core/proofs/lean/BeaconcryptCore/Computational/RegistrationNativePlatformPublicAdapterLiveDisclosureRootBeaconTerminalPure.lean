@@ -160,14 +160,18 @@ private theorem install_administrative (index : Nat) (owner : RegistrationNative
 
 /-- The literal complete native terminal contains only actual phase advancement and known-kernel installation effects, on every abort and refusal branch. -/
 theorem terminal_administrative (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
-    (reply : RustM (Option registration.CompletedBeacon)) (owners : RegistrationNativeBeaconFrontend.State source)
+    (reply : RustM RegistrationNativeFinishFactor.Ending) (owners : RegistrationNativeBeaconFrontend.State source)
     (environment : RegistrationWorldAgreementCompiler.EnvState Auxiliary) :
     (((RegistrationNativeFinishFactor.terminal (n := n) (KemSK := KemSK) index owner reply).run owners).run environment).AllQueriesSatisfy (Administrative (n := n) (KemSK := KemSK)) := by
   cases reply with
   | fail error | div => exact abort_administrative owner _ owners environment
   | ok result => cases result with
-    | none => exact abort_administrative owner _ owners environment
-    | some completed => exact install_administrative index owner completed owners environment
+    | rejected =>
+      simp only [RegistrationNativeFinishFactor.terminal, RegistrationNativeBeaconFrontend.updatePhase, seqRight_eq_bind]
+      trivial
+    | finished result => cases result with
+      | none => exact abort_administrative owner _ owners environment
+      | some completed => exact install_administrative index owner completed owners environment
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconTerminalPure
 
@@ -272,7 +276,7 @@ theorem administrative_program (work : OracleComp (RegistrationNativeBeaconFront
 omit [PublicWrapperPlatform.CryptoOperations] [FrameDispatchFallback.Operations] in
 /-- The literal complete native terminal has a deterministic interpretation from arbitrary owner/environment/root states, including all installation refusals and abort results. -/
 theorem terminal_native (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
-    (reply : RustM (Option registration.CompletedBeacon)) (owners : RegistrationNativeBeaconFrontend.State source)
+    (reply : RustM RegistrationNativeFinishFactor.Ending) (owners : RegistrationNativeBeaconFrontend.State source)
     (environment : RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) (before : Collected) :
     Deterministic ((simulateQ (RegistrationNativePlatformPublicAdapterLiveDisclosureRootCollector.handler rootImplementation)
       (((RegistrationNativePlatformPublicAdapterArchivalRootBeacon.liftOld (n := n) (E := E)
@@ -288,7 +292,7 @@ theorem terminal_native (index : Nat) (owner : RegistrationNativeBeaconFrontend.
 omit [PublicWrapperPlatform.CryptoOperations] [FrameDispatchFallback.Operations] in
 /-- After the same completed body, the actual complete terminal Stage observation is the exact pure prior tape; full native updates remain underneath this projection. -/
 theorem terminal_stage (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source)
-    (reply : RustM (Option registration.CompletedBeacon)) (past : List RegistrationNativePlatformPublicAdapterSourceTrace.Stage)
+    (reply : RustM RegistrationNativeFinishFactor.Ending) (past : List RegistrationNativePlatformPublicAdapterSourceTrace.Stage)
     (owners : RegistrationNativeBeaconFrontend.State source)
     (environment : RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) (before : Collected) :
     (fun result => result.1.1.1.2) <$>

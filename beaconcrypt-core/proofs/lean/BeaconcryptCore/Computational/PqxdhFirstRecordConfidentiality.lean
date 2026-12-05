@@ -4669,23 +4669,8 @@ theorem cached_chain {Material : Type} (entry : RefinedRatchet RatchetChain Ratc
 /-- Future publication keeps the send chain. -/
 theorem future_chain {Material : Type} (entry : RefinedRatchet RatchetChain RatchetChain Material)
     (prepared : PendingReceive RatchetChain Material) (result : RefinedRatchet RatchetChain RatchetChain Material)
-    (published : publish_future_receive entry prepared = ok result) : result.send_chain = entry.send_chain := by
-  by_cases bound : prepared.first_slot.val + prepared.skipped.val ≤ 50
-  · obtain ⟨actual, actualEq, _, chainEq, _⟩ := publish_future_receive_exact entry prepared bound
-    cases RustM.ok.inj (actualEq.symm.trans published)
-    exact chainEq
-  · simp only [publish_future_receive, lift, capacity_eq_ok, bind_tc_ok] at published
-    by_cases firstBound : 50 < prepared.first_slot.val
-    · rw [ite_eq_left (by scalar_tac)] at published
-      cases RustM.ok.inj published
-      rfl
-    · rw [ite_eq_right (by scalar_tac)] at published
-      obtain ⟨available, availableEq, availableVal⟩ := uscalar_sub_eq_ok
-        (UScalar.cast UScalarTy.Usize 50#u64) (UScalar.cast UScalarTy.Usize prepared.first_slot) (by scalar_tac)
-      simp only [availableEq, bind_tc_ok,
-        ite_eq_left (by scalar_tac : UScalar.cast UScalarTy.Usize prepared.skipped > available)] at published
-      cases RustM.ok.inj published
-      rfl
+    (published : publish_future_receive entry prepared = ok result) : result.send_chain = entry.send_chain :=
+  PqxdhFirstRecordStopTagged.future_send entry prepared result published
 
 /-- A finished opening keeps the send chain of its entry. -/
 theorem finish_chain {Material Context Plaintext : Type}

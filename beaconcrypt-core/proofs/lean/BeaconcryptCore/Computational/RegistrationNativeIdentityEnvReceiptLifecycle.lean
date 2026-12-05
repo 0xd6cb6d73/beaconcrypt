@@ -234,7 +234,12 @@ private theorem authentication_after_stable (setup : Setup base KemSK) (wire : R
   cases reply with
   | fail error | div => exact abort_stable owner _
   | ok result => cases result with
-    | Err previous => exact abort_stable owner _
+    | Err previous => cases previous with
+      | Rejected _ =>
+          simp only [RegistrationNativePlatformIdentityFinishSteps.afterAuthentication, RegistrationNativeIdentityFrontend.updatePhase,
+            seqRight_eq_bind]
+          exact bind_stable _ _ (modify_stable _) (fun _ => pure_stable _)
+      | Aborted _ => exact abort_stable owner _
     | Ok accepted =>
         exact bind_stable _ _ (program_stable _ (agreement_stable setup owner oneTime) _)
           (agreement_after_stable setup wire index owner)

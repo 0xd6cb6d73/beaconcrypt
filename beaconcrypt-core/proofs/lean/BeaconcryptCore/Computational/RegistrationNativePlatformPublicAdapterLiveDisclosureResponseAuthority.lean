@@ -27,7 +27,7 @@ theorem some_cut (implementation : QueryImpl RegistrationAuthenticationExecutor.
       request.signature = packet.signature ∧ request.context = authentication.SIGNING_CONTEXT ∧
       (true, checkedState) ∈ support ((implementation (.mldsa request)).run middle) := by
   obtain ⟨hashState, started, samePending, samePacket, parts, requested, _bytes⟩ := begin_response_some_exact pending packet
-  simp only [RegistrationResponseExecutor.begin, started, RegistrationResponseExecutor.continueResult,
+  simp only [RegistrationResponseExecutor.begin, started, RegistrationResponseExecutor.continueRejected,
     RegistrationAuthenticationExecutor.continueWith, requested, simulateQ_bind, simulateQ_spec_query,
     StateT.run_bind, mem_support_bind_iff] at supported
   obtain ⟨⟨digest, afterHash⟩, _hashed, tail⟩ := supported
@@ -57,13 +57,15 @@ theorem some_cut (implementation : QueryImpl RegistrationAuthenticationExecutor.
       cases adDigest with
       | none =>
         rw [response_ad_hash_none_exact] at finished
-        simp only [simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at finished
+        simp only [RegistrationResponseExecutor.adResult_map_ok, RegistrationResponseExecutor.adResult,
+          simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at finished
         cases (congrArg Prod.fst finished)
       | some adDigest =>
         obtain ⟨accepted, finish, control, acceptedPacket, pin, _initHash, _digest, _consistent⟩ :=
           response_ad_hash_some_exact adState adDigest
         rw [finish] at finished
-        simp only [simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at finished
+        simp only [RegistrationResponseExecutor.adResult_map_ok, RegistrationResponseExecutor.adResult,
+          simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at finished
         have same := core.result.Result.Ok.inj (RustM.ok.inj (congrArg Prod.fst finished))
         subst authenticated
         refine ⟨?_, ?_, ?_, request, afterHash, checkedState,

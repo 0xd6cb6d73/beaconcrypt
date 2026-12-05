@@ -188,7 +188,12 @@ theorem finish (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
       simp only [StateT.run_bind]
       apply allQueriesSatisfy_bind (prepared setup packet owner env)
       rintro ⟨⟨result, current⟩, afterEnv⟩
-      exact after setup.source wire.frameWrite selectedSlot knownKeys owner current result afterEnv
+      cases result with
+      | fail error => exact after setup.source wire.frameWrite selectedSlot knownKeys owner current (.fail error) afterEnv
+      | div => exact after setup.source wire.frameWrite selectedSlot knownKeys owner current .div afterEnv
+      | ok outcome => cases outcome with
+        | rejected => trivial
+        | finished ready => exact after setup.source wire.frameWrite selectedSlot knownKeys owner current (.ok ready) afterEnv
 
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadLorSlotResourcesPlaintextFinish
 

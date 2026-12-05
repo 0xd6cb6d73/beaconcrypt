@@ -1409,14 +1409,13 @@ theorem known_material {AD PT CT : Type} (cr : Ratchet.Crypto RatchetChain Ratch
     simp at same
   obtain ⟨send, receive, refines, _⟩ := valid
   by_cases future : receive.n < sequence.val
-  · by_cases capacity : (RawCtxSelectedMessageReveals.nativeKernel key moved).refined.control.receive_cache.len.val +
-        (sequence.val - receive.n - 1) ≤ 50
+  · by_cases gap : sequence.val - receive.n - 1 ≤ 50
     · obtain ⟨opened, _, openedMaterial, run⟩ := RawCtxMaterialPositions.future_positioned_run cr execute receiveOrigin send receive
-        _ context sequence refines future capacity (recordOpen .None)
+        _ context sequence refines future gap (recordOpen .None)
       have same := opened_eq opened _ run
       rw [same, nativeMaterial] at openedMaterial
       exact Option.some.inj (RustM.ok.inj openedMaterial)
-    · exact (rejected_false _ (refines.begin_receive_capacity_rejected _ receiveOrigin send receive _ sequence context future
+    · exact (rejected_false _ (refines.begin_receive_gap_rejected _ receiveOrigin send receive _ sequence context
         (by omega))).elim
   · cases stored : List.lookup (sequence.val - 1) receive.skipped with
     | none => exact (rejected_false _ (refines.begin_receive_replay _ receiveOrigin send receive _ sequence context (by omega)

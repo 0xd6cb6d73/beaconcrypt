@@ -83,10 +83,15 @@ theorem active_read (wire : RegistrationNativeWire.Wire) (index : Nat)
     owners environment before middle ((checked, checkedOwners), checkedEnv) prepared
   rcases shape with rejected | accepted
   · dsimp only at rejected
-    rw [rejected] at continued
-    have same := rejected_result setup ambient selected pairs publicKey challenge candidate root exposed owner
-      (.ok none : RustM (Option Pqxdh.Bytes)) checkedOwners checkedEnv middle after _ continued
-    cases same
+    rcases rejected with rejected | rejected
+    · rw [rejected] at continued
+      have same := restored_result setup ambient selected pairs publicKey challenge candidate root exposed index owner
+        (.ok none : RustM (Option Pqxdh.Bytes)) checkedOwners checkedEnv middle after _ continued
+      cases same
+    · rw [rejected] at continued
+      have same := rejected_result setup ambient selected pairs publicKey challenge candidate root exposed owner
+        (.ok none : RustM (Option Pqxdh.Bytes)) checkedOwners checkedEnv middle after _ continued
+      cases same
   · obtain ⟨supplied, authenticated, offered, packetEq, _metadata, accepted⟩ := accepted
     have suppliedEq : supplied = packet := (Option.some.inj offered).symm
     have authPacket : authenticated.packet = packet := packetEq.trans suppliedEq

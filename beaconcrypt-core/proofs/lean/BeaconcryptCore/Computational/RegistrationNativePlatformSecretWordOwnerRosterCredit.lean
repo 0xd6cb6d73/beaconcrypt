@@ -52,7 +52,7 @@ theorem finish_done (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wi
         exact ⟨{owner with view := middle.1.2}, List.getElem?_set_self (List.getElem?_eq_some_iff.mp found).1, kept⟩
       · obtain ⟨earlier, atIndex, terminal⟩ := valid
         exact ⟨earlier, by simpa only [List.getElem?_set_ne (Ne.symm same)] using atIndex, terminal⟩
-/-- The literal selected pending move consumes precisely its current public owner position while retaining every other role and the common platform state. -/
+/-- Restated for c5ed42a8: the literal selected pending move either consumes precisely its current public owner position, or rejects the response before the pinned signature verifies and returns `.ok none` with the public roster unchanged. -/
 theorem finish_consumes (setup : Setup base KemSK) (wire : RegistrationNativeWire.Wire)
     (index : Nat) (packet : Option registration.ResponsePacket) (before : State source Platform)
     (owner : RegistrationNativePublicOwners.Owner source) (found : before.1.beacons[index]? = some owner)
@@ -60,11 +60,16 @@ theorem finish_consumes (setup : Setup base KemSK) (wire : RegistrationNativeWir
     (sent : owner.view.phase = .initSent pending oneTime) (moved : pending.aborted_state = .ok aborted)
     (result : RustM (Option Pqxdh.Bytes) × State source Platform)
     (supported : result ∈ support ((RegistrationNativePlatformSecretWordFrontend.finish (n := n) (KemSK := KemSK) setup wire source index packet).run before)) :
-    Done index result.2.1.beacons := by
+    Done index result.2.1.beacons ∨ (result.1 = .ok none ∧ result.2.1.beacons = before.1.beacons) := by
   obtain ⟨middle, reached, rfl⟩ := finish_view setup wire index packet before owner found result supported
-  have terminal := RegistrationNativePlatformSecretWordOwnerFinishCredit.finish_consumes setup wire packet owner.view before.1.environment
-    pending oneTime aborted sent moved middle reached
-  exact ⟨{owner with view := middle.1.2}, List.getElem?_set_self (List.getElem?_eq_some_iff.mp found).1, terminal⟩
+  rcases RegistrationNativePlatformSecretWordOwnerFinishCredit.finish_consumes setup wire packet owner.view before.1.environment
+    pending oneTime aborted sent moved middle reached with terminal | ⟨rejected, same⟩
+  · exact .inl ⟨{owner with view := middle.1.2}, List.getElem?_set_self (List.getElem?_eq_some_iff.mp found).1, terminal⟩
+  · refine .inr ⟨rejected, ?_⟩
+    obtain ⟨bound, entry⟩ := List.getElem?_eq_some_iff.mp found
+    show before.1.beacons.set index {owner with view := middle.1.2} = before.1.beacons
+    rw [same, ← entry]
+    exact List.set_getElem_self bound
 end BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordOwnerRosterCredit
 
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordOwnerRosterCredit.finish_done' depends on axioms: [propext,

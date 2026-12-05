@@ -137,13 +137,15 @@ omit original in
   | fail error | div=>simp only [simulateQ_pure,StateT.run_pure,map_pure];rfl
   | ok phase=>exact suffix note setup checks representation created wire self phase past after
 
- theorem after (setup : PqxdhServerAuthExperiment.Setup base KemSK) (checks : PqxdhServerAuthExperiment.Checks)
+ /-- Restated for c5ed42a8: `original` is the Beacon before the call and `keys` says that restoring it with a returned pending registration is `self` back in InitSent with the same keys. -/
+theorem after (setup : PqxdhServerAuthExperiment.Setup base KemSK) (checks : PqxdhServerAuthExperiment.Checks)
     (representation : RegistrationServerRoleBackend.ConvertedIdentity setup) (created : PqxdhLiveServerConstruction.Created (Std.Array Std.U8 151#usize))
     (wire : RegistrationNativeWire.Wire) (view : AdapterPublicWrapperState.MaterialView source KemSK)
     (originalModel : AdapterPublicAgreementCommonModel.Model (m:=ProbComp) setup view)
     (aligned : RegistrationNativePlatformSdkFinishDecapsulation.Aligned setup originalModel.decapsulate)
-    (self : beaconcrypt_public_wrapper.beacon.Beacon)
+    (self original : beaconcrypt_public_wrapper.beacon.Beacon)
     (prekey oneTime : beaconcrypt_crypto.crypto_kx.KeyPair) (kem : beaconcrypt_crypto.crypto_kem.mlkem768.KeyPair)
+    (keys : ∀ pending, AdapterPublicFinishTree.restored original pending = {self with state:=.InitSent pending prekey oneTime kem})
     (owner : Owner source) (scalar : PqxdhJointGapDh.ScalarBytes)
     (related : AdapterPublicAgreementBeaconFrontend.PrivateKeys view
       (AdapterPublicAgreementBeaconMaterial.registrationKeys self prekey oneTime kem) owner scalar)
@@ -153,7 +155,7 @@ omit original in
     (sameSecret : pair.2=view.kemSecret related.kem) :
     Prod.map id erase <$>
       (simulateQ (RegistrationNativePlatformSdkFinishBackend.handler (n:=n) setup checks representation created)
-        ((RegistrationNativePlatformPublicAdapterFinishLoggedOutput.afterAuthentication setup wire note self owner scalar reply).run past)).run before =
+        ((RegistrationNativePlatformPublicAdapterFinishLoggedOutput.afterAuthentication setup wire note self original owner scalar reply).run past)).run before =
       ((RegistrationNativePlatformPublicAdapterFinishSourceLogProgram.afterAuthentication setup wire
         (RegistrationNativePlatformSdkFinishBackend.handler (n:=n) setup checks representation created) note
         view (RegistrationNativePlatformSdkFinishClosedSource.mappedModel (n:=n) setup view originalModel) self prekey oneTime kem reply).run past).run (erase before) := by
@@ -161,8 +163,11 @@ omit original in
   | fail error | div=>simp only [RegistrationNativePlatformPublicAdapterFinishLoggedOutput.afterAuthentication,RegistrationNativePlatformPublicAdapterFinishSourceLogProgram.afterAuthentication,
       simulateQ_pure,StateT.run_pure,map_pure];rfl
   | ok outcome=>cases outcome with
-    | Err control=>simp only [RegistrationNativePlatformPublicAdapterFinishLoggedOutput.afterAuthentication,RegistrationNativePlatformPublicAdapterFinishSourceLogProgram.afterAuthentication,
-        simulateQ_pure,StateT.run_pure,map_pure];rfl
+    | Err control=>cases control with
+      | Rejected rejected=>simp only [RegistrationNativePlatformPublicAdapterFinishLoggedOutput.afterAuthentication,RegistrationNativePlatformPublicAdapterFinishSourceLogProgram.afterAuthentication,
+          keys,simulateQ_pure,StateT.run_pure,map_pure];rfl
+      | Aborted control=>simp only [RegistrationNativePlatformPublicAdapterFinishLoggedOutput.afterAuthentication,RegistrationNativePlatformPublicAdapterFinishSourceLogProgram.afterAuthentication,
+          simulateQ_pure,StateT.run_pure,map_pure];rfl
     | Ok authenticated=>
         exact accepted note setup checks representation created wire view originalModel aligned self prekey oneTime kem
           owner scalar related authenticated past before canonical pair present sameSecret
@@ -205,15 +210,20 @@ omit original in
       (simulateQ (AdapterPublicFinishFreeTree.authentication (n:=n) (source:=source) setup) work)).run before
     Prod.map id erase <$>(simulateQ (RegistrationNativePlatformSdkFinishBackend.handler (n:=n) setup checks representation created)
       ((RegistrationNativePlatformPublicAdapterFinishLoggedOutput.afterAuthentication setup wire note
-        {self with state:=.Aborted (RegistrationResponse.abortedState pending)} owner scalar middle.1).run past)).run middle.2) = _
+        {self with state:=.Aborted (RegistrationResponse.abortedState pending)} self owner scalar middle.1).run past)).run middle.2) = _
   rw [collected,←law,bind_map_left]
   apply OracleComp.bind_congr_of_forall_mem_support
   rintro ⟨reply,reached⟩ supported
   have frame:=RegistrationNativePlatformSdkFinishWorld.program_frame setup checks representation created
     (simulateQ (AdapterPublicFinishFreeTree.authentication (n:=n) (source:=source) setup) work) scope before canonical (reply,reached) supported
   have row : reached.pool.keys[owner.kemHandle]?=some pair := by rw [frame.1];exact present
+  have keys : ∀ returned, AdapterPublicFinishTree.restored self returned =
+      {({self with state:=.Aborted (RegistrationResponse.abortedState pending)} : beaconcrypt_public_wrapper.beacon.Beacon) with
+        state:=.InitSent returned prekey oneTime kem} := by
+    intro returned
+    simp only [AdapterPublicFinishTree.restored, stored]
   exact after note setup checks representation created wire view originalModel aligned
-    {self with state:=.Aborted (RegistrationResponse.abortedState pending)} prekey oneTime kem owner scalar related reply past reached frame.2 pair row sameSecret
+    {self with state:=.Aborted (RegistrationResponse.abortedState pending)} self prekey oneTime kem keys owner scalar related reply past reached frame.2 pair row sameSecret
 
 end
 end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterFinishLoggedClosedSource

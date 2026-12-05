@@ -105,7 +105,7 @@ theorem finish_done (setup : Setup base KemSK) (index target : Nat) (packet : Op
       · obtain ⟨old, oldAt, terminal⟩ := valid
         exact ⟨old, by simpa only [List.getElem?_set_ne (Ne.symm same)] using oldAt, terminal⟩
 
-/-- Passing the native pending move consumes exactly the selected public owner's position before any optional raw response admission. -/
+/-- Restated for c5ed42a8: passing the native pending move either consumes exactly the selected public owner's position, or rejects the response before the pinned signature verifies and returns `.ok none` with the roster unchanged. -/
 theorem finish_consumes (setup : Setup base KemSK) (index : Nat) (packet : Option registration.ResponsePacket)
     (owners : RegistrationNativePublicOwners.State source) (env : EnvState RegistrationServerRoleBackend.State)
     (owner : RegistrationNativePublicOwners.Owner source) (found : owners[index]? = some owner)
@@ -114,11 +114,16 @@ theorem finish_consumes (setup : Setup base KemSK) (index : Nat) (packet : Optio
     (result : (RustM (Option Pqxdh.Bytes) × RegistrationNativePublicOwners.State source) × EnvState RegistrationServerRoleBackend.State)
     (supported : result ∈ support
       (((RegistrationNativePublicOwners.finish (n := n) setup source index packet).run owners).run env)) :
-    Done index result.1.2 := by
+    Done index result.1.2 ∨ (result.1.1 = .ok none ∧ result.1.2 = owners) := by
   obtain ⟨middle, reached, rfl⟩ := finish_view setup index packet owners env owner found result supported
-  have terminal := RegistrationNativeSecretWordLifecycleOwnerFinish.reference_consumes setup packet owner.view env
-    pending oneTime aborted sent moved middle reached
-  exact ⟨{ owner with view := middle.1.2 }, List.getElem?_set_self (List.getElem?_eq_some_iff.mp found).1, terminal⟩
+  rcases RegistrationNativeSecretWordLifecycleOwnerFinish.reference_consumes setup packet owner.view env
+    pending oneTime aborted sent moved middle reached with terminal | ⟨rejected, same⟩
+  · exact .inl ⟨{ owner with view := middle.1.2 }, List.getElem?_set_self (List.getElem?_eq_some_iff.mp found).1, terminal⟩
+  · refine .inr ⟨rejected, ?_⟩
+    obtain ⟨bound, entry⟩ := List.getElem?_eq_some_iff.mp found
+    show owners.set index { owner with view := middle.1.2 } = owners
+    rw [same, ← entry]
+    exact List.set_getElem_self bound
 
 end BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleOwnerRoster
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleOwnerRoster.restore_done' depends on axioms: [propext,

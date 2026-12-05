@@ -102,6 +102,18 @@ theorem rejected_result {Value : Type} (owner : RegistrationNativeBeaconFrontend
   exact congrArg (fun outcome => outcome.1.1) same
 
 
+/-- A pre-verification rejection (c5ed42a8) writes back the stored phase and returns its literal reply. -/
+theorem restored_result {Value : Type} (index : Nat) (owner : RegistrationNativeBeaconFrontend.Owner source) (reply : Value)
+    (owners : Owners) (environment : Env) (before after : ModelState) (result : (Value × Owners) × Env)
+    (called : (result, after) ∈ support ((simulateQ modelService
+      (((frontend (E := E) (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored index owner reply)
+        (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner reply)).run owners).run environment)).run before)) :
+    result.1.1 = reply := by
+  have actual := frontend_support setup ambient selected pairs publicKey challenge candidate root exposed _ _ owners environment before after result called
+  simp only [RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored, RegistrationNativeBeaconFrontend.updatePhase,
+    seqRight_eq_bind, StateT.run_bind, StateT.run_modify, pure_bind, StateT.run_pure, mem_support_pure_iff] at actual
+  exact congrArg (fun outcome => outcome.1.1) actual
+
 theorem native_simulation_support {J Value : Type} {oracle : OracleSpec J}
     (implementation : QueryImpl oracle (RegistrationNativeBeaconFrontend.M n KemSK source Auxiliary))
     (work : OracleComp oracle Value) (owners : Owners) (environment : Env) (result : (Value × Owners) × Env)
@@ -186,3 +198,9 @@ end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsR
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.continuation_completed
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.restored_result' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.restored_result

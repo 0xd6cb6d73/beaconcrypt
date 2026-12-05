@@ -103,7 +103,12 @@ private theorem after_authentication_bound (setup : Setup base KemSK) (wire : Re
   cases reply with
   | fail error | div => exact abort_bound owner _ _
   | ok result => cases result with
-    | Err aborted => exact abort_bound owner _ _
+    | Err failure => cases failure with
+      | Rejected _ =>
+          simp only [RegistrationNativePlatformIdentityFinishSteps.afterAuthentication, RegistrationNativeIdentityFrontend.updatePhase,
+            seqRight_eq_bind]
+          simpa only [Nat.zero_add] using bind_bound _ _ 0 1 (modify_bound _) (fun _ => pure_bound _ 1)
+      | Aborted _ => exact abort_bound owner _ _
     | Ok authenticated =>
         exact bind_bound _ _ 0 1 (agreement_bound setup owner oneTime _) (after_agreement_bound setup wire index owner)
 

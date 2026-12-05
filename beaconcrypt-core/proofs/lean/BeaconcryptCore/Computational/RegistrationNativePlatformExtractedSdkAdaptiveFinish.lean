@@ -55,7 +55,7 @@ noncomputable def step (setup : PqxdhServerAuthExperiment.Setup base KemSK) (che
     (embed : ∀ (sourceAfter : RegistrationNativeExperiment.State n KemSK source ×Platform)
       (raw : _root_.BeaconcryptCore.Computational.RegistrationNativePlatformExtractedSdkFinish.BodyResult n KemSK source) (afterPlatform : Platform) (returned : AdapterPublicFinishBody.Result),
       sourceAfter=(raw.2,afterPlatform) →
-      AdapterPublicFinishNormalized.output {self with state:=.Aborted (RegistrationResponse.abortedState pending)} raw.1.1=.ok returned →
+      AdapterPublicFinishNormalized.outputEnding {self with state := .Aborted (RegistrationResponse.abortedState pending)} self pending raw.1.1=.ok returned →
       AdapterPublicFinishEndpoint.bytes (.ok returned)=RegistrationNativeFinishTerminalTree.bytes raw.1.1 →
       (AdapterPublicFinishLifetime.finalState index owner (RegistrationResponse.abortedState pending) before.beacons raw).beacons[index]?=
         some (AdapterPublicFinishLifetime.ownerAfter owner (RegistrationResponse.abortedState pending) raw.1.1) →
@@ -109,14 +109,17 @@ theorem reply (self : beaconcrypt_public_wrapper.beacon.Beacon) (pending : regis
     (raw : _root_.BeaconcryptCore.Computational.RegistrationNativePlatformExtractedSdkFinish.BodyResult n KemSK source) :
     AdapterPublicFinishEndpoint.bytes (_root_.BeaconcryptCore.Computational.RegistrationNativePlatformExtractedSdkFinish.sourceProjection self pending raw).1 =
       (_root_.BeaconcryptCore.Computational.RegistrationNativePlatformExtractedSdkFinish.nativeProjection index owner pending owners raw).1 := by
-  change AdapterPublicFinishEndpoint.bytes (AdapterPublicFinishNormalized.output
-    {self with state:=.Aborted (RegistrationResponse.abortedState pending)} raw.1.1)=RegistrationNativeFinishTerminalTree.bytes raw.1.1
+  change AdapterPublicFinishEndpoint.bytes (AdapterPublicFinishNormalized.outputEnding
+    {self with state:=.Aborted (RegistrationResponse.abortedState pending)} self pending raw.1.1)=RegistrationNativeFinishTerminalTree.bytes raw.1.1
   cases raw.1.1 with
   | fail error | div=>rfl
-  | ok optional=>
-    cases optional with
-    | none=>rfl
-    | some _=>rfl
+  | ok ending=>
+    cases ending with
+    | rejected=>rfl
+    | finished optional=>
+      cases optional with
+      | none=>rfl
+      | some _=>rfl
 
 omit platform [PublicWrapperPlatform.CryptoOperations] localOps crypto in
 theorem normal (view : AdapterPublicWrapperState.MaterialView source KemSK)
@@ -130,7 +133,7 @@ theorem normal (view : AdapterPublicWrapperState.MaterialView source KemSK)
     (related : AdapterPublicWrapperState.Beacon view setup.joint before.pool self owner before.server.world.world.1.owners[owner.worldOwner]?)
     (selected : before.beacons[index]? = some owner) (phase : owner.phase = .initSent pending scalar)
     (decoded : Option registration.ResponsePacket)
-    (result : (RustM (Option registration.CompletedBeacon) × RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) × RegistrationNativeExperiment.State n KemSK source)
+    (result : (RustM RegistrationNativeFinishFactor.Ending × RegistrationWorldAgreementCompiler.EnvState RegistrationServerRoleBackend.State) × RegistrationNativeExperiment.State n KemSK source)
     {Platform : Type} (coins : QueryImpl unifSpec (StateT Platform ProbComp)) (previous afterPlatform : Platform)
     (reached : (result,afterPlatform) ∈support ((_root_.BeaconcryptCore.Computational.RegistrationNativePlatformExtractedSdkFinish.runner coins setup checks representation created wire pending decoded owner scalar before).run previous)) :
     ∃ returned : AdapterPublicFinishBody.Result,

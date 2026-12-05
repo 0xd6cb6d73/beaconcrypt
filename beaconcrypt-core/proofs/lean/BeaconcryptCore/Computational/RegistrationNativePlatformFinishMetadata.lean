@@ -165,7 +165,11 @@ theorem finish_metadata (setup : Setup base KemSK) (source : RegistrationNativeM
         cases authenticated with
         | fail error | div => exact abort_pure_keeps owner _ _
         | ok answer => cases answer with
-          | Err previous => exact abort_pure_keeps owner _ _
+          | Err previous => cases previous with
+            | Rejected _ =>
+                rw [seqRight_eq_bind]
+                exact bind_keeps _ _ _ (phase_keeps _ index _) (fun _ => pure_keeps _ _)
+            | Aborted _ => exact abort_pure_keeps owner _ _
           | Ok accepted => exact after_keeps setup wire index owner oneTime accepted _
 
 /-- The corrected complete nested source callback retains the exact immutable owner snapshot. -/

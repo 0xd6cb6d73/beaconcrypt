@@ -217,7 +217,8 @@ private noncomputable def finished (setup : Setup base KemSK) (source : Registra
       match authenticated with
       | .fail error => abort owner *> pure (.fail error)
       | .div => abort owner *> pure .div
-      | .ok (.Err _) => abort owner *> pure (.ok none)
+      | .ok (.Err (.Rejected _)) => updatePhase index (.initSent pending oneTime) *> pure (.ok none)
+      | .ok (.Err (.Aborted _)) => abort owner *> pure (.ok none)
       | .ok (.Ok accepted) => do
           let agreed ← simulateQ (agreement setup owner oneTime) (RegistrationAgreementExecutor.beacon accepted)
           match agreed with
@@ -256,7 +257,11 @@ private theorem finished_keeps (setup : Setup base KemSK) (source : Registration
       cases authenticated with
       | fail error | div => exact abort_pure_keeps owner expected _
       | ok answer => cases answer with
-        | Err previous => exact abort_pure_keeps owner expected _
+        | Err previous => cases previous with
+          | Rejected _ =>
+              rw [seqRight_eq_bind]
+              exact bind_keeps expected _ _ (phase_keeps expected index _) (fun _ => pure_keeps expected _)
+          | Aborted _ => exact abort_pure_keeps owner expected _
         | Ok accepted =>
             apply bind_keeps expected _ _ (simulate_keeps expected _ (agreement_keeps setup owner oneTime expected) _)
             intro agreed

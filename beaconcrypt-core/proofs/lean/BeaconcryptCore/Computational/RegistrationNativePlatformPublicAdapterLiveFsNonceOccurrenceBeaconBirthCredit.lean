@@ -90,7 +90,7 @@ theorem beacon_owner_credit_pending (selected : Nat) (owners : RegistrationNativ
     omega
   simp only [beaconOwnerCredit, ite_eq_right notSpent]
 
-/-- The actual normal active Finish prefix stores the same selected owner as aborted before later callbacks. -/
+/-- The actual normal active Finish prefix stores the same selected owner as aborted before later callbacks, on every result other than the `.finished (.ok none)` of a pre-verification rejection (which writes the pending phase back and so keeps the credit). -/
 theorem prepare_active_beacon_credit_spent (setup : PqxdhServerAuthExperiment.Setup base KemSK)
     (selected index : Nat) (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
     (pending : registration.BeaconPending) (aborted : pqxdh.BeaconAborted) (packet : Option registration.ResponsePacket)
@@ -99,11 +99,14 @@ theorem prepare_active_beacon_credit_spent (setup : PqxdhServerAuthExperiment.Se
     (found : owners[index]? = some owner) (handle : owner.kemHandle = selected)
     (result : ((RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.Prepared source ×
       RegistrationNativeBeaconFrontend.State source) × Env) × (List (Option CellService.Handle) × State n source P KemSK))
-    (supported : result ∈ support (Component.BeaconFinish.prepareActive setup index owner oneTime pending aborted packet owners environment before)) :
+    (supported : result ∈ support (Component.BeaconFinish.prepareActive setup index owner oneTime pending aborted packet owners environment before))
+    (notRejected : result.1.1.1 ≠ .finished (.ok none)) :
     beaconOwnerCredit selected result.1.1.2 = 0 := by
   apply (beacon_owner_credit_zero selected result.1.1.2).mpr
-  exact ⟨index, {owner with phase := .aborted aborted},
-    prepareActive_at setup index owner oneTime pending aborted packet owners environment before found result supported, handle, rfl⟩
+  rcases prepareActive_at setup index owner oneTime pending aborted packet owners environment before found result supported
+    with stored | ⟨rejected, _⟩
+  · exact ⟨index, {owner with phase := .aborted aborted}, stored, handle, rfl⟩
+  · exact False.elim (notRejected rejected)
 
 variable [AdapterSealPrimitive.Operations]
 variable (cfg : RegistrationNativePlatformPublicAdapterLiveFsHandleWord.Runtime n source P KemSK E base)

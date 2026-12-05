@@ -269,7 +269,8 @@ private noncomputable def finished (setup : PqxdhServerAuthExperiment.Setup base
       match authenticated with
       | .fail error => abort owner *> pure (.fail error)
       | .div => abort owner *> pure .div
-      | .ok (.Err _) => abort owner *> pure (.ok none)
+      | .ok (.Err (.Rejected _)) => updatePhase index (.initSent pending oneTime) *> pure (.ok none)
+      | .ok (.Err (.Aborted _)) => abort owner *> pure (.ok none)
       | .ok (.Ok accepted) => do
           let agreed ← simulateQ (agreement setup owner oneTime) (RegistrationAgreementExecutor.beacon accepted)
           match agreed with
@@ -317,7 +318,11 @@ private theorem finished_fixed (setup : PqxdhServerAuthExperiment.Setup base Kem
       | fail error => exact abort_preserves _ _
       | div => exact abort_preserves _ _
       | ok answer => cases answer with
-        | Err previous => exact abort_preserves _ _
+        | Err previous => cases previous with
+          | Rejected _ =>
+              rw [seqRight_eq_bind]
+              exact bind_preserves _ _ _ (phase_fixed index _) (fun _ => pure_preserves _ _)
+          | Aborted _ => exact abort_preserves _ _
         | Ok accepted =>
             apply bind_preserves Fixed
               (simulateQ (agreement setup owner oneTime) (RegistrationAgreementExecutor.beacon accepted)) _ (readonly_preserves _ _

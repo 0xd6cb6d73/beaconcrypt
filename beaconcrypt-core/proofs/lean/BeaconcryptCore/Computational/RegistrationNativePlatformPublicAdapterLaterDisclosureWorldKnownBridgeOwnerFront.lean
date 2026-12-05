@@ -64,6 +64,29 @@ theorem rankUp_set (b : List (Owner mlSource)) (index : Nat) (current : Owner ml
     rw [List.getElem?_set_ne same]
     exact found'
 
+/-- Writing back the original phase of the owner at `index` (the pre-verification rejection of c5ed42a8) after any rank-increasing step leaves every original rank bounded. -/
+theorem rankUp_restore (b r : List (Owner mlSource)) (index : Nat) (owner : Owner mlSource) (found : b[index]? = some owner)
+    (up : RankUp b r) :
+    RankUp b (match r[index]? with
+      | none => r
+      | some c => r.set index { c with phase := owner.phase }) := by
+  intro i o present
+  obtain ⟨o', reached, le⟩ := up i o present
+  cases hc : r[index]? with
+  | none => exact ⟨o', reached, le⟩
+  | some c =>
+    by_cases same : index = i
+    · subst same
+      have equal : o = owner := Option.some.inj (present.symm.trans found)
+      refine ⟨{ c with phase := owner.phase }, ?_, ?_⟩
+      · show (r.set index { c with phase := owner.phase })[index]? = some { c with phase := owner.phase }
+        exact List.getElem?_set_self (List.getElem?_eq_some_iff.mp hc).1
+      · simp only [equal, le_refl]
+    · refine ⟨o', ?_, le⟩
+      show (r.set index { c with phase := owner.phase })[i]? = some o'
+      rw [List.getElem?_set_ne same]
+      exact reached
+
 /-- Phases unchanged (owner list length included). -/
 def PhaseSame (b b' : List (Owner mlSource)) : Prop := b'.map (·.phase) = b.map (·.phase)
 
@@ -748,10 +771,31 @@ theorem prepare_owner (setup : PqxdhServerAuthExperiment.Setup base KemSK) (inde
           refine ⟨rankUp_trans _ _ _ upR (beacons' ▸ phaseSame_up _ _ same), .inl ⟨_, rfl, ?_⟩⟩
           rw [value', replied]
           exact nonsome
+        have restoredCase : ∀ (reply : RustM (Option Pqxdh.Bytes)), (∀ bytes, reply ≠ .ok (some bytes)) →
+            q ∈ support ((RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconPreparation.Prepared.finished <$>
+              runFrontend none (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored index owner reply)
+                (RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet index owner _)).run r.2) →
+            RankUp before.beacons q.2.beacons ∧
+              ((∃ result, q.1 = .finished result ∧ ∀ bytes, result ≠ .ok (some bytes)) ∨
+                (∃ owner oneTime authenticated, q.1 = .authenticated owner oneTime authenticated ∧
+                  OwnerStarted before.beacons index ∧ OwnerFinal q.2.beacons index)) := by
+          intro reply nonsome mem
+          rw [StateT.run_map, support_map] at mem
+          obtain ⟨z, called', rfl⟩ := mem
+          obtain ⟨res', reached', value', beacons'⟩ := run_frontend_support none _ _ r.2 z called'
+          obtain ⟨replied, m, stepped, same⟩ := seq_pure_support _ _ _ _ res' reached'
+          simp only [RegistrationNativeBeaconFrontend.updatePhase, StateT.run_modify, StateT.run_pure, mem_support_pure_iff] at stepped
+          subst stepped
+          refine ⟨?_, .inl ⟨_, rfl, ?_⟩⟩
+          · rw [beacons', same]
+            exact rankUp_restore _ _ index owner found upR
+          · rw [value', replied]
+            exact nonsome
         unfold choiceTail at mem
         split at mem
         · exact rejectedCase _ (fun bytes same => by cases same) mem
         · exact rejectedCase _ (fun bytes same => by cases same) mem
+        · exact restoredCase _ (fun bytes same => by cases same) mem
         · exact rejectedCase _ (fun bytes same => by cases same) mem
         · simp only [StateT.run_pure, mem_support_pure_iff] at mem
           subst mem
