@@ -106,18 +106,20 @@ END {
     message_arguments = "session_4,message_direction,message_sequence_10,sender,receiver,plaintext_3"
   }
   receive_rejected_arguments = "session_3,target_sequence_2,forged_frame,entry_state"
-  receive_future_arguments = "session_3,target_sequence_2,sender,receiver,plaintext_8,accepted_frame,target_material_1,forged_frame,entry_state,committed_state_1"
+  receive_future_arguments = "session_3,target_sequence_2,sender,receiver,plaintext_9,accepted_frame,target_material_1,forged_frame,entry_state,committed_state_1"
   receive_reachable_future_arguments = "session_3,target_sequence_2,sender,receiver,RECEIVE_TARGET_SECRET[],accepted_frame,target_material_1,forged_frame,entry_state,committed_state_1"
-  receive_delayed_arguments = "session_3,delayed_sequence,sender,receiver,plaintext_8,delayed_frame,delayed_material,committed_state_1,final_state"
+  receive_delayed_arguments = "session_3,delayed_sequence,sender,receiver,plaintext_9,delayed_frame,delayed_material,committed_state_1,final_state"
   receive_reachable_delayed_arguments = "session_3,delayed_sequence,sender,receiver,RECEIVE_SKIPPED_SECRET[],delayed_frame,delayed_material,committed_state_1,final_state"
-  receive_maximum_arguments = "session_3,target_sequence_2,sender,receiver,plaintext_8,accepted_frame,target_material_1,entry_state,committed_state_1"
+  receive_maximum_arguments = "session_3,target_sequence_2,sender,receiver,plaintext_9,accepted_frame,target_material_1,entry_state,committed_state_1"
   receive_reachable_maximum_arguments = "session_3,target_sequence_2,sender,receiver,RECEIVE_MAX_GAP_SECRET[],accepted_frame,target_material_1,entry_state,committed_state_1"
-  receive_capacity_arguments = "session_3,target_sequence_2,rejected_frame,rejected_state"
-  receive_cached_arguments = "session_3,cached_sequence,cached_material,full_state,released_state_1"
-  receive_after_release_arguments = "session_3,target_sequence_2,sender,receiver,plaintext_8,accepted_frame,target_material_1,rejected_state,released_state_1,committed_state_1"
-  receive_reachable_after_release_arguments = "session_3,target_sequence_2,sender,receiver,RECEIVE_AFTER_RELEASE_SECRET[],accepted_frame,target_material_1,rejected_state,released_state_1,committed_state_1"
-  receive_message_arguments = "session_3,message_direction,message_sequence_1,sender,receiver,plaintext_8"
-  receive_malicious_commit_arguments = "transcript,plaintext_8"
+  receive_forgery_arguments = "session_3,target_sequence_2,forged_frame,entry_state"
+  receive_cached_arguments = "session_3,cached_sequence,cached_material,full_state,released_state"
+  receive_evicting_arguments = "session_3,target_sequence_2,sender,receiver,plaintext_9,accepted_frame,target_material_1,forged_frame,entry_state,committed_state_1"
+  receive_reachable_evicting_arguments = "session_3,target_sequence_2,sender,receiver,RECEIVE_EVICTING_SECRET[],accepted_frame,target_material_1,forged_frame,entry_state,committed_state_1"
+  receive_evicted_arguments = "session_3,evicted_sequence,evicted_material,target_sequence_2,entry_state,committed_state_1"
+  receive_evicted_rejected_arguments = "session_3,evicted_sequence,evicted_frame_1,committed_state_1"
+  receive_message_arguments = "session_3,message_direction,message_sequence_1,sender,receiver,plaintext_9"
+  receive_malicious_commit_arguments = "transcript,plaintext_9"
   weak_aead_arguments = "left_key_1,right_key_1,left_context_1,right_context_1,left_plaintext_1,right_plaintext_1"
 
   later_root = "root_5"
@@ -549,8 +551,8 @@ END {
       }
     }
   } else if (scenario == "failed-receive") {
-    if (query_count != 17) {
-      reject("expected 17 state-neutral receive queries, saw " query_count)
+    if (query_count != 23) {
+      reject("expected 23 state-neutral receive queries, saw " query_count)
     }
 
     receive_secret[1] = "RECEIVE_PAST_SECRET"
@@ -558,8 +560,9 @@ END {
     receive_secret[3] = "RECEIVE_TARGET_SECRET"
     receive_secret[4] = "RECEIVE_MAX_GAP_SECRET"
     receive_secret[5] = "RECEIVE_CACHED_SECRET"
-    receive_secret[6] = "RECEIVE_AFTER_RELEASE_SECRET"
-    for (secret_index = 1; secret_index <= 6; secret_index++) {
+    receive_secret[6] = "RECEIVE_EVICTING_SECRET"
+    receive_secret[7] = "RECEIVE_EVICTED_SECRET"
+    for (secret_index = 1; secret_index <= 7; secret_index++) {
       wanted = "Query not attacker(" receive_secret[secret_index] "[]) is true."
       require_exact(wanted, "state-neutral receive secrecy")
     }
@@ -573,17 +576,22 @@ END {
     receive_correspondence[7] = "Query inj-event(ReceiveDelayedCachedAccepted(" receive_delayed_arguments ")) ==> inj-event(MessageKeyUnavailable(session_3,beacon_role,server_to_beacon,delayed_sequence,delayed_material)) is true."
     receive_correspondence[8] = "Query inj-event(ReceiveMaximumGapAccepted(" receive_maximum_arguments ")) ==> inj-event(MessageKeyUnavailable(session_3,beacon_role,server_to_beacon,target_sequence_2,target_material_1)) is true."
     receive_correspondence[9] = "Query inj-event(ReceiveCachedKeyConsumed(" receive_cached_arguments ")) ==> inj-event(MessageKeyUnavailable(session_3,beacon_role,server_to_beacon,cached_sequence,cached_material)) is true."
-    receive_correspondence[10] = "Query inj-event(ReceiveAfterCapacityReleaseAccepted(" receive_after_release_arguments ")) ==> inj-event(MessageKeyUnavailable(session_3,beacon_role,server_to_beacon,target_sequence_2,target_material_1)) is true."
-    receive_correspondence[11] = "Query inj-event(MessageReceived(" receive_message_arguments ")) ==> inj-event(MessageSent(" receive_message_arguments ")) is true."
+    receive_correspondence[10] = "Query inj-event(ReceiveEvictingFutureAccepted(" receive_evicting_arguments ")) ==> inj-event(MessageKeyUnavailable(session_3,beacon_role,server_to_beacon,target_sequence_2,target_material_1)) is true."
+    receive_correspondence[11] = "Query inj-event(ReceiveEvictingFutureAccepted(" receive_evicting_arguments ")) ==> inj-event(ReceiveEvictionForgeryRejected(" receive_forgery_arguments ")) is true."
+    receive_correspondence[12] = "Query inj-event(ReceiveCachedKeyEvicted(" receive_evicted_arguments ")) ==> inj-event(MessageKeyCached(session_3,beacon_role,server_to_beacon,evicted_sequence,evicted_material)) is true."
+    receive_correspondence[13] = "Query inj-event(ReceiveCachedKeyEvicted(" receive_evicted_arguments ")) ==> inj-event(MessageKeyUnavailable(session_3,beacon_role,server_to_beacon,evicted_sequence,evicted_material)) is true."
+    receive_correspondence[14] = "Query inj-event(ReceiveCachedKeyEvicted(" receive_evicted_arguments ")) ==> inj-event(MessageReceived(session_3,server_to_beacon,target_sequence_2,sender,receiver,plaintext_9)) is true."
+    receive_correspondence[15] = "Query inj-event(ReceiveEvictedKeyRejected(" receive_evicted_rejected_arguments ")) ==> inj-event(ReceiveCachedKeyEvicted(" receive_evicted_arguments ")) is true."
+    receive_correspondence[16] = "Query inj-event(MessageReceived(" receive_message_arguments ")) ==> inj-event(MessageSent(" receive_message_arguments ")) is true."
     for (correspondence_index = 1;
-         correspondence_index <= 11;
+         correspondence_index <= 16;
          correspondence_index++) {
       require_exact(receive_correspondence[correspondence_index],
                     "state-neutral receive correspondence")
     }
   } else if (scenario == "failed-receive-reachability") {
-    if (query_count != 12) {
-      reject("expected 12 state-neutral receive reachability queries, saw " query_count)
+    if (query_count != 14) {
+      reject("expected 14 state-neutral receive reachability queries, saw " query_count)
     }
 
     receive_reachable[1] = "Query not event(ReceiveRejectedNeutral(" receive_rejected_arguments ")) is false."
@@ -593,18 +601,20 @@ END {
     receive_reachable[5] = "Query not event(ReceiveReplayRejected(" receive_reachable_future_arguments ")) is false."
     receive_reachable[6] = "Query not event(ReceiveDelayedCachedAccepted(" receive_reachable_delayed_arguments ")) is false."
     receive_reachable[7] = "Query not event(ReceiveMaximumGapAccepted(" receive_reachable_maximum_arguments ")) is false."
-    receive_reachable[8] = "Query not event(ReceiveCapacityRejected(" receive_capacity_arguments ")) is false."
+    receive_reachable[8] = "Query not event(ReceiveEvictionForgeryRejected(" receive_forgery_arguments ")) is false."
     receive_reachable[9] = "Query not event(ReceiveCachedKeyConsumed(" receive_cached_arguments ")) is false."
-    receive_reachable[10] = "Query not event(ReceiveAfterCapacityReleaseAccepted(" receive_reachable_after_release_arguments ")) is false."
-    receive_reachable[11] = "Query not event(MaliciousRegistrationCommitted(" receive_malicious_commit_arguments ")) is false."
-    receive_reachable[12] = "Query not attacker(MALICIOUS_TASK_SECRET[]) is false."
-    for (required_index = 1; required_index <= 12; required_index++) {
+    receive_reachable[10] = "Query not event(ReceiveEvictingFutureAccepted(" receive_reachable_evicting_arguments ")) is false."
+    receive_reachable[11] = "Query not event(ReceiveCachedKeyEvicted(" receive_evicted_arguments ")) is false."
+    receive_reachable[12] = "Query not event(ReceiveEvictedKeyRejected(" receive_evicted_rejected_arguments ")) is false."
+    receive_reachable[13] = "Query not event(MaliciousRegistrationCommitted(" receive_malicious_commit_arguments ")) is false."
+    receive_reachable[14] = "Query not attacker(MALICIOUS_TASK_SECRET[]) is false."
+    for (required_index = 1; required_index <= 14; required_index++) {
       require_exact(receive_reachable[required_index],
                     "state-neutral receive reachability")
     }
   } else if (scenario == "failed-receive-compromise") {
-    if (query_count != 9) {
-      reject("expected 9 state-neutral receive compromise queries, saw " query_count)
+    if (query_count != 10) {
+      reject("expected 10 state-neutral receive compromise queries, saw " query_count)
     }
 
     receive_compromise_secret[1] = "Query not attacker(RECEIVE_PAST_SECRET[]) is true."
@@ -612,8 +622,9 @@ END {
     receive_compromise_secret[3] = "Query not attacker(RECEIVE_TARGET_SECRET[]) is false."
     receive_compromise_secret[4] = "Query not attacker(RECEIVE_MAX_GAP_SECRET[]) is true."
     receive_compromise_secret[5] = "Query not attacker(RECEIVE_CACHED_SECRET[]) is true."
-    receive_compromise_secret[6] = "Query not attacker(RECEIVE_AFTER_RELEASE_SECRET[]) is true."
-    for (secret_index = 1; secret_index <= 6; secret_index++) {
+    receive_compromise_secret[6] = "Query not attacker(RECEIVE_EVICTING_SECRET[]) is true."
+    receive_compromise_secret[7] = "Query not attacker(RECEIVE_EVICTED_SECRET[]) is true."
+    for (secret_index = 1; secret_index <= 7; secret_index++) {
       require_exact(receive_compromise_secret[secret_index],
                     "state-neutral receive compromise secrecy")
     }

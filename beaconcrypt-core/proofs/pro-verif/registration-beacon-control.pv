@@ -1,7 +1,5 @@
 (* SPDX-License-Identifier: 0BSD *)
-(* Concrete active-tail controls: the source InitSent guard has already
-   succeeded. The exact preparation writes its real private final state, which
-   the second finite call consumes. The replicated main process is unchanged. *)
+(* Concrete active-tail controls: the source InitSent guard has already succeeded. The exact preparation writes its real private final state, which the second finite call consumes: Established after success, Aborted after a post-verification failure, and InitSent again after a rejection before the pinned Server ML-DSA-65 signature verifies, so the genuine retry completes. The replicated main process is unchanged. *)
 free BEACON_CONTROL_SERVER: bitstring.
 free BEACON_CONTROL_OTHER: bitstring.
 free BEACON_CONTROL_PAYLOAD: bitstring.

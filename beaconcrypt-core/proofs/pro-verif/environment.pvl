@@ -412,7 +412,7 @@ event ReceiveMaximumGapAccepted(
   bitstring,
   bitstring
 ).
-event ReceiveCapacityRejected(
+event ReceiveEvictionForgeryRejected(
   bitstring,
   sequence,
   bitstring,
@@ -425,7 +425,7 @@ event ReceiveCachedKeyConsumed(
   bitstring,
   bitstring
 ).
-event ReceiveAfterCapacityReleaseAccepted(
+event ReceiveEvictingFutureAccepted(
   bitstring,
   sequence,
   key_id,
@@ -434,6 +434,20 @@ event ReceiveAfterCapacityReleaseAccepted(
   bitstring,
   bitstring,
   bitstring,
+  bitstring,
+  bitstring
+).
+event ReceiveCachedKeyEvicted(
+  bitstring,
+  sequence,
+  bitstring,
+  sequence,
+  bitstring,
+  bitstring
+).
+event ReceiveEvictedKeyRejected(
+  bitstring,
+  sequence,
   bitstring,
   bitstring
 ).
@@ -460,7 +474,8 @@ free RECEIVE_SKIPPED_SECRET: bitstring [private].
 free RECEIVE_TARGET_SECRET: bitstring [private].
 free RECEIVE_MAX_GAP_SECRET: bitstring [private].
 free RECEIVE_CACHED_SECRET: bitstring [private].
-free RECEIVE_AFTER_RELEASE_SECRET: bitstring [private].
+free RECEIVE_EVICTING_SECRET: bitstring [private].
+free RECEIVE_EVICTED_SECRET: bitstring [private].
 
 free replay_requests: channel [private].
 free compromise_snapshots: channel [private].
@@ -1646,7 +1661,7 @@ let StateNeutralFutureReceive() =
     ).
 
 (* A separate exact capacity leg accepts sequence 52 from counter one, retaining 50 skipped keys while consuming the target separately. *)
-(* A distance-two future frame is then rejected because the one new skipped key would exceed capacity; consuming cached sequence 51 makes the same future distance admissible. *)
+(* A distance-two future frame then needs one slot beyond the full cache. Admission limits only the gap, so a forged sequence-54 frame is derived against the cache with its oldest key evicted and rejected at AEAD, leaving the entry state unchanged; the authentic sequence-54 frame evicts exactly the oldest cached key, sequence 2, and caches sequence 53. The authentic sequence-2 frame is then rejected before AEAD like a replay, and the surviving cached sequence 51 is still consumed. *)
 let StateNeutralCapacityReceive() =
   new capacity_root: bitstring;
   new capacity_associated_data: bitstring;
@@ -1838,14 +1853,21 @@ let StateNeutralCapacityReceive() =
     capacity_sender_id,
     RECEIVE_CACHED_SECRET
   ) in
-  let after_release_frame = seal_frame(
+  let evicting_frame = seal_frame(
     capacity_material_54,
     capacity_associated_data,
     capacity_sequence_54,
     capacity_sender_id,
-    RECEIVE_AFTER_RELEASE_SECRET
+    RECEIVE_EVICTING_SECRET
   ) in
-  let capacity_rejected_frame = crypto_frame(
+  let evicted_frame = seal_frame(
+    capacity_material_2,
+    capacity_associated_data,
+    capacity_sequence_2,
+    capacity_sender_id,
+    RECEIVE_EVICTED_SECRET
+  ) in
+  let capacity_forged_frame = crypto_frame(
     forged_frame_component(),
     forged_frame_component(),
     forged_frame_component(),
@@ -1882,14 +1904,23 @@ let StateNeutralCapacityReceive() =
     capacity_sequence_54,
     capacity_sender_id,
     capacity_receiver_id,
-    RECEIVE_AFTER_RELEASE_SECRET
+    RECEIVE_EVICTING_SECRET
+  );
+  event MessageSent(
+    capacity_session,
+    server_to_beacon(),
+    capacity_sequence_2,
+    capacity_sender_id,
+    capacity_receiver_id,
+    RECEIVE_EVICTED_SECRET
   );
   out(c, capacity_associated_data);
   out(c, capacity_first_frame);
   out(c, maximum_gap_frame);
   out(c, cached_frame);
-  out(c, after_release_frame);
-  out(c, capacity_rejected_frame);
+  out(c, evicting_frame);
+  out(c, evicted_frame);
+  out(c, capacity_forged_frame);
 
   in(c, capacity_first_candidate: bitstring);
   let capacity_first_opened = open_frame(
@@ -2561,101 +2592,397 @@ let StateNeutralCapacityReceive() =
     maximum_gap_state
   );
 
-  in(c, capacity_rejected_candidate: bitstring);
-  if capacity_rejected_candidate = capacity_rejected_frame then
+  in(c, capacity_forged_candidate: bitstring);
+  if capacity_forged_candidate = capacity_forged_frame then
   (
-    event ReceiveCapacityRejected(
-      capacity_session,
-      capacity_sequence_54,
-      capacity_rejected_frame,
-      maximum_gap_state
-    );
-    in(c, cached_candidate: bitstring);
-    let cached_plaintext = open_frame(
-      capacity_material_51,
-      capacity_associated_data,
-      capacity_sequence_51,
-      capacity_sender_id,
-      cached_candidate
-    ) in
-    let released_state = receive_state(
-      capacity_sequence_52,
-      capacity_chain_53,
-      capacity_cache_50
-    ) in
-    event MessageReceived(
-      capacity_session,
-      server_to_beacon(),
-      capacity_sequence_51,
-      capacity_sender_id,
-      capacity_receiver_id,
-      cached_plaintext
-    );
-    event MessageKeyUnavailable(
-      capacity_session,
-      beacon_role(),
-      server_to_beacon(),
-      capacity_sequence_51,
-      capacity_material_51
-    );
-    event ReceiveCachedKeyConsumed(
-      capacity_session,
-      capacity_sequence_51,
-      capacity_material_51,
-      maximum_gap_state,
-      released_state
-    );
-    in(c, after_release_candidate: bitstring);
-    let after_release_plaintext = open_frame(
+    let capacity_forged_plaintext = open_frame(
       capacity_material_54,
       capacity_associated_data,
       capacity_sequence_54,
       capacity_sender_id,
-      after_release_candidate
+      capacity_forged_candidate
     ) in
-    event MessageKeyCached(
-      capacity_session,
-      beacon_role(),
-      server_to_beacon(),
-      capacity_sequence_53,
-      capacity_material_53
-    );
-    let after_release_cache = receive_cache_entry(
-      capacity_sequence_53,
-      capacity_material_53,
-      capacity_cache_50
-    ) in
-    let after_release_state = receive_state(
-      capacity_sequence_54,
-      capacity_chain_55,
-      after_release_cache
-    ) in
-    event MessageReceived(
-      capacity_session,
-      server_to_beacon(),
-      capacity_sequence_54,
-      capacity_sender_id,
-      capacity_receiver_id,
-      after_release_plaintext
-    );
-    event MessageKeyUnavailable(
-      capacity_session,
-      beacon_role(),
-      server_to_beacon(),
-      capacity_sequence_54,
-      capacity_material_54
-    );
-    event ReceiveAfterCapacityReleaseAccepted(
-      capacity_session,
-      capacity_sequence_54,
-      capacity_sender_id,
-      capacity_receiver_id,
-      after_release_plaintext,
-      after_release_candidate,
-      capacity_material_54,
-      maximum_gap_state,
-      released_state,
-      after_release_state
+      event MessageReceived(
+        capacity_session,
+        server_to_beacon(),
+        capacity_sequence_54,
+        capacity_sender_id,
+        capacity_receiver_id,
+        capacity_forged_plaintext
+      )
+    else
+    (
+      event ReceiveEvictionForgeryRejected(
+        capacity_session,
+        capacity_sequence_54,
+        capacity_forged_frame,
+        maximum_gap_state
+      );
+      in(c, evicting_candidate: bitstring);
+      let evicting_plaintext = open_frame(
+        capacity_material_54,
+        capacity_associated_data,
+        capacity_sequence_54,
+        capacity_sender_id,
+        evicting_candidate
+      ) in
+      event MessageKeyCached(
+        capacity_session,
+        beacon_role(),
+        server_to_beacon(),
+        capacity_sequence_53,
+        capacity_material_53
+      );
+      (* Publication evicts exactly the oldest cached key, sequence 2, compacts the survivors 3..51 in order and appends sequence 53. *)
+      let survivor_cache_3 = receive_cache_entry(
+        capacity_sequence_3,
+        capacity_material_3,
+        capacity_cache_empty
+      ) in
+      let survivor_cache_4 = receive_cache_entry(
+        capacity_sequence_4,
+        capacity_material_4,
+        survivor_cache_3
+      ) in
+      let survivor_cache_5 = receive_cache_entry(
+        capacity_sequence_5,
+        capacity_material_5,
+        survivor_cache_4
+      ) in
+      let survivor_cache_6 = receive_cache_entry(
+        capacity_sequence_6,
+        capacity_material_6,
+        survivor_cache_5
+      ) in
+      let survivor_cache_7 = receive_cache_entry(
+        capacity_sequence_7,
+        capacity_material_7,
+        survivor_cache_6
+      ) in
+      let survivor_cache_8 = receive_cache_entry(
+        capacity_sequence_8,
+        capacity_material_8,
+        survivor_cache_7
+      ) in
+      let survivor_cache_9 = receive_cache_entry(
+        capacity_sequence_9,
+        capacity_material_9,
+        survivor_cache_8
+      ) in
+      let survivor_cache_10 = receive_cache_entry(
+        capacity_sequence_10,
+        capacity_material_10,
+        survivor_cache_9
+      ) in
+      let survivor_cache_11 = receive_cache_entry(
+        capacity_sequence_11,
+        capacity_material_11,
+        survivor_cache_10
+      ) in
+      let survivor_cache_12 = receive_cache_entry(
+        capacity_sequence_12,
+        capacity_material_12,
+        survivor_cache_11
+      ) in
+      let survivor_cache_13 = receive_cache_entry(
+        capacity_sequence_13,
+        capacity_material_13,
+        survivor_cache_12
+      ) in
+      let survivor_cache_14 = receive_cache_entry(
+        capacity_sequence_14,
+        capacity_material_14,
+        survivor_cache_13
+      ) in
+      let survivor_cache_15 = receive_cache_entry(
+        capacity_sequence_15,
+        capacity_material_15,
+        survivor_cache_14
+      ) in
+      let survivor_cache_16 = receive_cache_entry(
+        capacity_sequence_16,
+        capacity_material_16,
+        survivor_cache_15
+      ) in
+      let survivor_cache_17 = receive_cache_entry(
+        capacity_sequence_17,
+        capacity_material_17,
+        survivor_cache_16
+      ) in
+      let survivor_cache_18 = receive_cache_entry(
+        capacity_sequence_18,
+        capacity_material_18,
+        survivor_cache_17
+      ) in
+      let survivor_cache_19 = receive_cache_entry(
+        capacity_sequence_19,
+        capacity_material_19,
+        survivor_cache_18
+      ) in
+      let survivor_cache_20 = receive_cache_entry(
+        capacity_sequence_20,
+        capacity_material_20,
+        survivor_cache_19
+      ) in
+      let survivor_cache_21 = receive_cache_entry(
+        capacity_sequence_21,
+        capacity_material_21,
+        survivor_cache_20
+      ) in
+      let survivor_cache_22 = receive_cache_entry(
+        capacity_sequence_22,
+        capacity_material_22,
+        survivor_cache_21
+      ) in
+      let survivor_cache_23 = receive_cache_entry(
+        capacity_sequence_23,
+        capacity_material_23,
+        survivor_cache_22
+      ) in
+      let survivor_cache_24 = receive_cache_entry(
+        capacity_sequence_24,
+        capacity_material_24,
+        survivor_cache_23
+      ) in
+      let survivor_cache_25 = receive_cache_entry(
+        capacity_sequence_25,
+        capacity_material_25,
+        survivor_cache_24
+      ) in
+      let survivor_cache_26 = receive_cache_entry(
+        capacity_sequence_26,
+        capacity_material_26,
+        survivor_cache_25
+      ) in
+      let survivor_cache_27 = receive_cache_entry(
+        capacity_sequence_27,
+        capacity_material_27,
+        survivor_cache_26
+      ) in
+      let survivor_cache_28 = receive_cache_entry(
+        capacity_sequence_28,
+        capacity_material_28,
+        survivor_cache_27
+      ) in
+      let survivor_cache_29 = receive_cache_entry(
+        capacity_sequence_29,
+        capacity_material_29,
+        survivor_cache_28
+      ) in
+      let survivor_cache_30 = receive_cache_entry(
+        capacity_sequence_30,
+        capacity_material_30,
+        survivor_cache_29
+      ) in
+      let survivor_cache_31 = receive_cache_entry(
+        capacity_sequence_31,
+        capacity_material_31,
+        survivor_cache_30
+      ) in
+      let survivor_cache_32 = receive_cache_entry(
+        capacity_sequence_32,
+        capacity_material_32,
+        survivor_cache_31
+      ) in
+      let survivor_cache_33 = receive_cache_entry(
+        capacity_sequence_33,
+        capacity_material_33,
+        survivor_cache_32
+      ) in
+      let survivor_cache_34 = receive_cache_entry(
+        capacity_sequence_34,
+        capacity_material_34,
+        survivor_cache_33
+      ) in
+      let survivor_cache_35 = receive_cache_entry(
+        capacity_sequence_35,
+        capacity_material_35,
+        survivor_cache_34
+      ) in
+      let survivor_cache_36 = receive_cache_entry(
+        capacity_sequence_36,
+        capacity_material_36,
+        survivor_cache_35
+      ) in
+      let survivor_cache_37 = receive_cache_entry(
+        capacity_sequence_37,
+        capacity_material_37,
+        survivor_cache_36
+      ) in
+      let survivor_cache_38 = receive_cache_entry(
+        capacity_sequence_38,
+        capacity_material_38,
+        survivor_cache_37
+      ) in
+      let survivor_cache_39 = receive_cache_entry(
+        capacity_sequence_39,
+        capacity_material_39,
+        survivor_cache_38
+      ) in
+      let survivor_cache_40 = receive_cache_entry(
+        capacity_sequence_40,
+        capacity_material_40,
+        survivor_cache_39
+      ) in
+      let survivor_cache_41 = receive_cache_entry(
+        capacity_sequence_41,
+        capacity_material_41,
+        survivor_cache_40
+      ) in
+      let survivor_cache_42 = receive_cache_entry(
+        capacity_sequence_42,
+        capacity_material_42,
+        survivor_cache_41
+      ) in
+      let survivor_cache_43 = receive_cache_entry(
+        capacity_sequence_43,
+        capacity_material_43,
+        survivor_cache_42
+      ) in
+      let survivor_cache_44 = receive_cache_entry(
+        capacity_sequence_44,
+        capacity_material_44,
+        survivor_cache_43
+      ) in
+      let survivor_cache_45 = receive_cache_entry(
+        capacity_sequence_45,
+        capacity_material_45,
+        survivor_cache_44
+      ) in
+      let survivor_cache_46 = receive_cache_entry(
+        capacity_sequence_46,
+        capacity_material_46,
+        survivor_cache_45
+      ) in
+      let survivor_cache_47 = receive_cache_entry(
+        capacity_sequence_47,
+        capacity_material_47,
+        survivor_cache_46
+      ) in
+      let survivor_cache_48 = receive_cache_entry(
+        capacity_sequence_48,
+        capacity_material_48,
+        survivor_cache_47
+      ) in
+      let survivor_cache_49 = receive_cache_entry(
+        capacity_sequence_49,
+        capacity_material_49,
+        survivor_cache_48
+      ) in
+      let survivor_cache_50 = receive_cache_entry(
+        capacity_sequence_50,
+        capacity_material_50,
+        survivor_cache_49
+      ) in
+      let survivor_cache_51 = receive_cache_entry(
+        capacity_sequence_51,
+        capacity_material_51,
+        survivor_cache_50
+      ) in
+      let evicting_cache = receive_cache_entry(
+        capacity_sequence_53,
+        capacity_material_53,
+        survivor_cache_51
+      ) in
+      let evicting_state = receive_state(
+        capacity_sequence_54,
+        capacity_chain_55,
+        evicting_cache
+      ) in
+      event MessageReceived(
+        capacity_session,
+        server_to_beacon(),
+        capacity_sequence_54,
+        capacity_sender_id,
+        capacity_receiver_id,
+        evicting_plaintext
+      );
+      event MessageKeyUnavailable(
+        capacity_session,
+        beacon_role(),
+        server_to_beacon(),
+        capacity_sequence_54,
+        capacity_material_54
+      );
+      event MessageKeyUnavailable(
+        capacity_session,
+        beacon_role(),
+        server_to_beacon(),
+        capacity_sequence_2,
+        capacity_material_2
+      );
+      event ReceiveCachedKeyEvicted(
+        capacity_session,
+        capacity_sequence_2,
+        capacity_material_2,
+        capacity_sequence_54,
+        maximum_gap_state,
+        evicting_state
+      );
+      event ReceiveEvictingFutureAccepted(
+        capacity_session,
+        capacity_sequence_54,
+        capacity_sender_id,
+        capacity_receiver_id,
+        evicting_plaintext,
+        evicting_candidate,
+        capacity_material_54,
+        capacity_forged_frame,
+        maximum_gap_state,
+        evicting_state
+      );
+      (* The evicted sequence lies at or below the counter and is no longer cached, so even its authentic frame is rejected before AEAD, like a replay. *)
+      in(c, evicted_candidate: bitstring);
+      if evicted_candidate = evicted_frame then
+      (
+        event ReceiveEvictedKeyRejected(
+          capacity_session,
+          capacity_sequence_2,
+          evicted_frame,
+          evicting_state
+        );
+        in(c, cached_candidate: bitstring);
+        let cached_plaintext = open_frame(
+          capacity_material_51,
+          capacity_associated_data,
+          capacity_sequence_51,
+          capacity_sender_id,
+          cached_candidate
+        ) in
+        (* The surviving sequence 51 sits in the next-to-last slot; swap removal moves sequence 53 into it. *)
+        let consumed_cache = receive_cache_entry(
+          capacity_sequence_53,
+          capacity_material_53,
+          survivor_cache_50
+        ) in
+        let consumed_state = receive_state(
+          capacity_sequence_54,
+          capacity_chain_55,
+          consumed_cache
+        ) in
+        event MessageReceived(
+          capacity_session,
+          server_to_beacon(),
+          capacity_sequence_51,
+          capacity_sender_id,
+          capacity_receiver_id,
+          cached_plaintext
+        );
+        event MessageKeyUnavailable(
+          capacity_session,
+          beacon_role(),
+          server_to_beacon(),
+          capacity_sequence_51,
+          capacity_material_51
+        );
+        event ReceiveCachedKeyConsumed(
+          capacity_session,
+          capacity_sequence_51,
+          capacity_material_51,
+          evicting_state,
+          consumed_state
+        )
+      )
     )
   ).
 

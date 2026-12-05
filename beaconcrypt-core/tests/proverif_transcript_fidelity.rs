@@ -476,17 +476,19 @@ const EXPECTED_FACTS: &[&str] = &[
 	"ratchet.receive_fixture.core.cache_capacity=50:max_gap",
 	"ratchet.receive_fixture.core.plan.future.derivations=target-receive_sequence",
 	"ratchet.receive_fixture.core.plan.future.skipped=derivations-1",
-	"ratchet.receive_fixture.core.plan.future.admission=skipped<=50,cached<=50-skipped",
-	"ratchet.receive_fixture.core.plan.future.rejection=over_gap_or_capacity:none,zero_derivations",
+	"ratchet.receive_fixture.core.plan.future.admission=skipped<=50:gap_only,cache_occupancy_never_rejects",
+	"ratchet.receive_fixture.core.plan.future.rejection=over_gap:none,zero_derivations,zero_evictions",
+	"ratchet.receive_fixture.core.plan.future.evictions=cached+skipped-50_if_positive_else_0",
 	"ratchet.receive_fixture.core.target_advance=increment_counter_without_cache_append",
-	"ratchet.receive_fixture.core.future.pending=skipped_in_staged_slots,target_material_separate",
-	"ratchet.receive_fixture.core.future.validity=target_not_in_committed_cache,committed_len=first_slot+skipped",
+	"ratchet.receive_fixture.core.future.pending=skipped_in_staged_slots,target_material_separate,eviction_count_staged",
+	"ratchet.receive_fixture.core.future.eviction=evict_oldest_receive_keys(entry_control,evictions):lowest_sequences_dropped,survivors_compacted_in_order,first_slot=kept,entry_kernel_untouched",
+	"ratchet.receive_fixture.core.future.validity=target_not_in_committed_cache,committed_len=first_slot+skipped,evicting_delta_fills_capacity,prefix_matches_evicted_control",
 	"ratchet.receive_fixture.core.future.failure=ReceiveOpen.finish(None):exact_entry",
-	"ratchet.receive_fixture.core.future.success=publish_staged_skipped,final_receive_chain,committed_control",
+	"ratchet.receive_fixture.core.future.success=compact_survivors_dropping_evicted,publish_staged_skipped,final_receive_chain,committed_control",
 	"ratchet.receive_fixture.core.cached.prepare=lookup_target,preflight_target_and_last,successful_removal_plan",
 	"ratchet.receive_fixture.core.cached.failure=ReceiveOpen.finish(None):exact_entry_no_swap",
 	"ratchet.receive_fixture.core.cached.success=swap_remove_whole_target_with_last,publish_committed_control",
-	"ratchet.receive_fixture.core.replay=old_or_equal_target_missing_from_cache:entry_rejected",
+	"ratchet.receive_fixture.core.replay=old_or_equal_target_missing_from_cache_including_evicted:entry_rejected",
 	"ratchet.receive_fixture.proverif.state=receive_state(counter,chain,cache)",
 	"ratchet.receive_fixture.proverif.cache=receive_cache_entry(sequence,material,tail):newest_first",
 	"ratchet.receive_fixture.proverif.short.rejection=exact_candidate_equality_then_open_frame_destructor_failure",
@@ -499,21 +501,22 @@ const EXPECTED_FACTS: &[&str] = &[
 	"ratchet.receive_fixture.short.cached_consume=sequence_2:last_slot_case,empty_cache_after",
 	"ratchet.receive_fixture.short.sent=sequence_1:past,sequence_2:skipped,sequence_3:target",
 	"ratchet.receive_fixture.short.received=sequence_1:first_plaintext,sequence_3:accepted_plaintext,sequence_2:delayed_plaintext",
-	"ratchet.receive_fixture.capacity.sequences=entry:1,boundary:52,cached_release:51,overflow:54,postrelease_skipped:53",
+	"ratchet.receive_fixture.capacity.sequences=entry:1,boundary:52,overflow:54,evicted:2,evicting_skipped:53,surviving_cached:51",
 	"ratchet.receive_fixture.capacity.ready_state=receive_state(1,chain_2,empty_cache)",
 	"ratchet.receive_fixture.capacity.boundary=target_52:51_derivations,50_skipped",
 	"ratchet.receive_fixture.capacity.boundary.cache=sequences_2_through_51:length_50,target_52_absent",
 	"ratchet.receive_fixture.capacity.boundary.state=receive_state(52,chain_53,cache_2_through_51)",
-	"ratchet.receive_fixture.capacity.overflow=target_54:one_skipped_plus_full_cache,reject_same_state",
-	"ratchet.receive_fixture.capacity.release=consume_cached_51:last_slot_case,length_49",
-	"ratchet.receive_fixture.capacity.released_state=receive_state(52,chain_53,cache_2_through_50)",
-	"ratchet.receive_fixture.capacity.after_release=target_54:2_derivations,cache_53,length_50,target_54_absent",
-	"ratchet.receive_fixture.capacity.after_release.state=receive_state(54,chain_55,cache_2_through_50_plus_53)",
-	"ratchet.receive_fixture.capacity.sent=sequence_1:first,sequence_52:maximum_gap,sequence_51:cached,sequence_54:after_release",
-	"ratchet.receive_fixture.capacity.received=sequence_1:first,sequence_52:maximum_gap,sequence_51:cached,sequence_54:after_release",
-	"ratchet.receive_fixture.queries.secrecy=6_application_canaries",
-	"ratchet.receive_fixture.queries.correspondence=11_state_and_origin_queries",
-	"ratchet.receive_fixture.queries.reachability=10_receive_state_events",
+	"ratchet.receive_fixture.capacity.overflow=target_54:one_skipped_plus_full_cache,one_eviction,forged_frame_rejected_at_AEAD_same_state",
+	"ratchet.receive_fixture.capacity.eviction=target_54:2_derivations,evict_oldest_sequence_2,survivors_3_through_51_in_order,cache_53,length_50,target_54_absent",
+	"ratchet.receive_fixture.capacity.eviction.state=receive_state(54,chain_55,cache_3_through_51_plus_53)",
+	"ratchet.receive_fixture.capacity.evicted=authentic_sequence_2_frame_rejected_before_AEAD_from_eviction_state",
+	"ratchet.receive_fixture.capacity.consume=surviving_cached_51:next_to_last_slot_case,swap_53,length_49",
+	"ratchet.receive_fixture.capacity.consumed_state=receive_state(54,chain_55,cache_3_through_50_plus_53)",
+	"ratchet.receive_fixture.capacity.sent=sequence_1:first,sequence_52:maximum_gap,sequence_51:cached,sequence_54:evicting,sequence_2:evicted",
+	"ratchet.receive_fixture.capacity.received=sequence_1:first,sequence_52:maximum_gap,sequence_54:evicting,sequence_51:cached",
+	"ratchet.receive_fixture.queries.secrecy=7_application_canaries",
+	"ratchet.receive_fixture.queries.correspondence=16_state_eviction_and_origin_queries",
+	"ratchet.receive_fixture.queries.reachability=12_receive_state_events",
 	"registration.lifecycle.scope=deterministic_source_and_finite_symbolic_synchronization:not_semantic_Rust_to_ProVerif_refinement",
 	"registration.lifecycle.claim=at_most_one_Some_return_from_get_registration_bundle_per_live_honest_Beacon_object",
 	"registration.lifecycle.randomness=key_generation_and_public_key_uniqueness_not_proved",
@@ -530,7 +533,7 @@ const EXPECTED_FACTS: &[&str] = &[
 	"registration.lifecycle.beacon.bundle.success.fresh_with_coins=InitSent(started_state,same_prekey,same_one_time,same_pq)",
 	"registration.lifecycle.beacon.bundle.success.return=Some(serialized_buffer)",
 	"registration.lifecycle.beacon.bundle.post_success=InitSent_subsequent_call_returns_None",
-	"registration.lifecycle.beacon.post_init.finish=Established_or_Aborted:not_eligible",
+	"registration.lifecycle.beacon.post_init.finish=Established_or_Aborted_or_InitSent_same_keys_after_unauthenticated_response:not_eligible",
 	"registration.lifecycle.beacon.post_init.delete_one_time=Aborted",
 	"registration.lifecycle.beacon.post_init.delete_pq=Aborted",
 	"registration.lifecycle.beacon.post_init.new_one_time=None",
@@ -666,7 +669,7 @@ const EXPECTED_FACTS: &[&str] = &[
 	"later_registration.adapter.no_first_gate=generic_receive_has_no_first_sequence_special_case",
 	"later_registration.core.max_gap=RATCHET_MAX_GAP:50",
 	"later_registration.core.plan=future_derivations=target-receive_sequence;skipped=derivations-1",
-	"later_registration.core.plan_bounds=reject_if_skipped_gt_50_or_cached_gt_50_minus_skipped",
+	"later_registration.core.plan_bounds=reject_only_if_skipped_gt_50;evict_excess_cached_plus_skipped_over_50_oldest_first",
 	"later_registration.core.skipped=advance_receive_increments_receive_sequence_and_appends_that_sequence_to_cache",
 	"later_registration.core.target=advance_receive_target_increments_receive_sequence_without_allocating_a_cache_slot",
 	"later_registration.core.begin=begin_receive_uses_plan_receive_until_and_preserves_the_entry_kernel_during_future_preparation",
@@ -677,16 +680,16 @@ const EXPECTED_FACTS: &[&str] = &[
 	"later_registration.core.next=nonfinal_step_decrements_remaining_and_requests_the_returned_next_chain",
 	"later_registration.core.final=remaining_eq_1_uses_advance_receive_target_and_the_final_step",
 	"later_registration.core.pending=PendingReceive_separates_final_receive_chain,target_sequence,target_material,and_skipped_slots",
-	"later_registration.core.validation=pending_requires_target_counter_exact_skipped_relation_and_target_lookup_absent",
+	"later_registration.core.validation=pending_requires_target_counter_exact_skipped_relation_eviction_recomputed_and_target_lookup_absent",
 	"later_registration.core.open=ReceiveOpen_future_sequence_and_material_are_pending.target_sequence_and_pending.target_material",
 	"later_registration.core.finish=successful_future_open_calls_publish_future_receive_and_returns_same_plaintext",
 	"later_registration.refined.pending=target_material_is_separate_from_staged_skipped_slots",
-	"later_registration.refined.validation=committed_send_counter_unchanged;receive_counter_target;cache_length_first_slot_plus_skipped;target_absent",
-	"later_registration.refined.slots=staged_slots_pair_each_expected_skipped_sequence_with_material_and_require_live_destinations_empty",
-	"later_registration.refined.publish=move_exact_skipped_slots_then_publish_final_receive_chain_then_committed_control",
+	"later_registration.refined.validation=committed_send_counter_unchanged;receive_counter_target;first_slot_is_kept_after_eviction;cache_length_first_slot_plus_skipped;evicting_delta_fills_capacity;target_absent",
+	"later_registration.refined.slots=staged_slots_pair_each_expected_skipped_sequence_with_material_and_require_live_destinations_beyond_entry_cache_empty",
+	"later_registration.refined.publish=compact_survivors_dropping_evicted_then_move_exact_skipped_slots_then_publish_final_receive_chain_then_committed_control",
 	"later_registration.refined.target=target_material_remains_in_consumed_pending_and_is_not_inserted_into_live_cache",
 	"later_registration.lean.structural=begin_receive_future_request_exact,ReceiveOpen.future_sequence_exact,ReceiveOpen.future_material_exact,ReceiveOpen.finish_future_success_publishes_same_plaintext",
-	"later_registration.lean.control=max_gap_eq,plan_receive_until_accept,plan_receive_until_bound,advance_receive_ok,advance_receive_target_ok",
+	"later_registration.lean.control=max_gap_eq,plan_receive_until_accept,plan_receive_until_sequence_none_iff,plan_receive_until_bound,advance_receive_ok,advance_receive_target_ok",
 	"later_registration.lean.refinement=receiveMessage_refines,receiveMessage_state_neutral",
 	"later_registration.lean.scope=existing_general_receive_anchors_only:no_sequence_3_specialization_or_cross_language_theorem",
 	"later_registration.proverif.scope=historical_generic_receive_sequence_3_counterfactual_and_omitted_gate_control:not_current_registration_decoder",
@@ -3716,15 +3719,63 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 	require_ordered_once(
 		&plan,
 		&[
-			"iftarget<=state.receive_sequence{returnReceivePlan{sequence:Some(target),derivations:0,};}",
+			"iftarget<=state.receive_sequence{returnReceivePlan{sequence:Some(target),derivations:0,evictions:0,};}",
 			"letderivations=target-state.receive_sequence;",
 			"letskipped=derivations-1;",
+			"ifskipped>RATCHET_MAX_GAP{returnReceivePlan{sequence:None,derivations:0,evictions:0,};}",
 			"letcached=state.receive_cache.lenasu64;",
-			"ifskipped>RATCHET_MAX_GAP||cached>RATCHET_MAX_GAP-skipped",
-			"ReceivePlan{sequence:None,derivations:0,}",
-			"ReceivePlan{sequence:Some(target),derivations,}",
+			"letroom=RECEIVE_CACHE_CAPACITYasu64-skipped;",
+			"letevictions=ifcached>room{cached-room}else{0};",
+			"ReceivePlan{sequence:Some(target),derivations,evictions,}",
 		],
 		"finite receive core admission plan",
+	)?;
+	// Admission limits only the gap: cache occupancy is resolved by eviction, never by refusal.
+	if count(&plan, "sequence:None") != 1 {
+		return Err("finite receive core admission plan has a second refusal".to_owned());
+	}
+	forbid(
+		&plan,
+		"cached>RATCHET_MAX_GAP-skipped",
+		"finite receive core capacity refusal",
+	)?;
+	let evict = rust_body(&snapshot.core_ratchet_control, "evict_oldest_receive_keys")?;
+	require_ordered_once(
+		&evict,
+		&[
+			"letlen=state.receive_cache.len;",
+			"iflenasusize>RECEIVE_CACHE_CAPACITY||count>len{returnNone;}",
+			"leteviction=matchretain_newer_receive_keys(state,count){Some(eviction)=>eviction,None=>returnNone,};",
+			"if!(eviction.kept==len-count){returnNone;}Some(eviction)",
+		],
+		"finite receive core eviction of the oldest keys",
+	)?;
+	let retain = rust_body(&snapshot.core_ratchet_control, "retain_newer_receive_keys")?;
+	require_ordered_once(
+		&retain,
+		&[
+			"letmutkept=0u8;",
+			"letmutslot=0u8;",
+			"letmutremaining=state.receive_cache.len;",
+			"letsequence=state.receive_cache.entries[slot_index];",
+			"ifcount_older_receive_keys(state,sequence)>=count{entries[kept_index]=sequence;sources[kept_index]=slot;kept+=1;}",
+			"slot+=1;",
+			"remaining-=1;",
+			"receive_cache:SequenceCache{entries,len:kept},..state",
+			"sources,kept,",
+		],
+		"finite receive core survivor compaction",
+	)?;
+	let older = rust_body(&snapshot.core_ratchet_control, "count_older_receive_keys")?;
+	require_ordered_once(
+		&older,
+		&[
+			"letmutremaining=state.receive_cache.len;",
+			"letmutolder=0u8;",
+			"ifstate.receive_cache.entries[slot_index]<sequence{older+=1;}",
+			"slot+=1;remaining-=1;}older",
+		],
+		"finite receive core lower-sequence count",
 	)?;
 
 	let advance_target = rust_body(&snapshot.core_ratchet_control, "advance_receive_target")?;
@@ -3791,15 +3842,27 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 		"ifplan.derivations==0{letprepared=matchprepare_cached_receive(&kernel.refined,sequence){Some(prepared)=>prepared,None=>returnreceive_rejected(kernel,context),};returnReceiveEffect::ReceiveOpenRequested(ReceiveOpen{entry:kernel,context,prepared:PreparedReceive::PreparedReceiveCachedCase(prepared),});}",
 		"finite receive replay and cached lookup branch",
 	)?;
-	require_once(
+	require_ordered_once(
 		&begin_receive,
-		"letskipped=plan.derivations-1;",
-		"finite receive future skipped count",
+		&[
+			"letskipped=plan.derivations-1;",
+			"ifskipped>RATCHET_MAX_GAP||plan.evictions>RECEIVE_CACHE_CAPACITYasu64{returnreceive_rejected(kernel,context);}",
+			"letevicted=plan.evictionsasu8;",
+			"leteviction=matchevict_oldest_receive_keys(kernel.refined.control,evicted){Some(eviction)=>eviction,None=>returnreceive_rejected(kernel,context),};",
+			"letfirst_slot=eviction.kept;",
+			"if!future_receive_destinations_are_vacant(&kernel.refined,first_slot,skippedasu8){returnreceive_rejected(kernel,context);}",
+		],
+		"finite receive future eviction staged against the entry cache",
 	)?;
 	require_once(
 		&begin_receive,
-		"staged_slots:empty_material_slots(),first_slot,skipped:0,remaining,request",
+		"entry:kernel,context,target:sequence,working_control:eviction.state,staged_slots:empty_material_slots(),first_slot,skipped:0,evicted,remaining,request",
 		"finite receive private future staging start",
+	)?;
+	forbid(
+		&begin_receive,
+		"kernel.refined.control=",
+		"finite receive entry kernel eviction before authentication",
 	)?;
 
 	let receive_kdf = section_between(
@@ -3811,7 +3874,7 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 	let resume_receive = rust_body(receive_kdf, "resume")?;
 	require_once(
 		&resume_receive,
-		"staged_slots:self.staged_slots,target_sequence:sequence,target_material:stepped.material,first_slot:self.first_slot,skipped:self.skipped",
+		"staged_slots:self.staged_slots,target_sequence:sequence,target_material:stepped.material,first_slot:self.first_slot,skipped:self.skipped,evicted:self.evicted,",
 		"finite receive separate future target",
 	)?;
 	require_once(
@@ -3835,6 +3898,17 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 		&pending_valid,
 		"if!(pending.committed_control.receive_cache_len()asusize==committed_len){returnfalse;}",
 		"finite receive committed cache length check",
+	)?;
+	require_ordered_once(
+		&pending_valid,
+		&[
+			"leteviction=matchevict_oldest_receive_keys(state.control,pending.evicted){Some(eviction)=>eviction,None=>returnfalse,};",
+			"if!(pending.first_slot==eviction.kept){returnfalse;}",
+			"ifpending.evicted>0&&!(committed_len==RECEIVE_CACHE_CAPACITY){returnfalse;}",
+			"ifpending.evicted>0&&!refined_receive_slots_match_control(state,0,state.control.receive_cache_len()){returnfalse;}",
+			"if!receive_control_prefix_matches(eviction.state,pending.committed_control,0,pending.first_slot,){returnfalse;}",
+		],
+		"finite receive evicting delta validation",
 	)?;
 
 	let prepare_cached = rust_body(&snapshot.core_ratchet_refined, "prepare_cached_receive")?;
@@ -3890,11 +3964,26 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 	require_ordered_once(
 		&publish_future,
 		&[
+			"ifpending.evicted>0{leteviction=matchevict_oldest_receive_keys(state.control,pending.evicted){Some(eviction)=>eviction,None=>return,};if!(eviction.kept==pending.first_slot){return;}compact_receive_slots(state,&eviction.sources,eviction.kept);}",
 			"publish_future_receive_slots(state,&mutpending.staged_slots,pending.first_slot,pending.skipped,);",
 			"state.receive_chain=pending.final_receive_chain;",
 			"state.control=pending.committed_control;",
 		],
 		"finite receive future publication",
+	)?;
+	let compact_slots = rust_body(&snapshot.core_ratchet_refined, "compact_receive_slots")?;
+	require_ordered_once(
+		&compact_slots,
+		&[
+			"letmutcompacted=empty_material_slots();",
+			"letmutleft=kept;",
+			"letsource=sources[destination]asusize;",
+			"compacted[destination]=state.receive_slots[source].take();",
+			"slot+=1;",
+			"left-=1;",
+			"state.receive_slots=compacted;",
+		],
+		"finite receive survivor material compaction",
 	)?;
 	forbid(
 		&publish_future,
@@ -4135,10 +4224,16 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 			"RECEIVE_CACHED_SECRET",
 		),
 		(
-			"after_release_frame",
+			"evicting_frame",
 			"capacity_material_54",
 			"capacity_sequence_54",
-			"RECEIVE_AFTER_RELEASE_SECRET",
+			"RECEIVE_EVICTING_SECRET",
+		),
+		(
+			"evicted_frame",
+			"capacity_material_2",
+			"capacity_sequence_2",
+			"RECEIVE_EVICTED_SECRET",
 		),
 	] {
 		require_once(
@@ -4153,7 +4248,8 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 		("capacity_sequence_1", "capacity_first_plaintext"),
 		("capacity_sequence_52", "RECEIVE_MAX_GAP_SECRET"),
 		("capacity_sequence_51", "RECEIVE_CACHED_SECRET"),
-		("capacity_sequence_54", "RECEIVE_AFTER_RELEASE_SECRET"),
+		("capacity_sequence_54", "RECEIVE_EVICTING_SECRET"),
+		("capacity_sequence_2", "RECEIVE_EVICTED_SECRET"),
 	] {
 		require_once(
 			capacity,
@@ -4165,7 +4261,7 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 	}
 	require_once(
 		capacity,
-		"letcapacity_rejected_frame=crypto_frame(forged_frame_component(),forged_frame_component(),forged_frame_component(),capacity_sequence_54,capacity_sender_id)in",
+		"letcapacity_forged_frame=crypto_frame(forged_frame_component(),forged_frame_component(),forged_frame_component(),capacity_sequence_54,capacity_sender_id)in",
 		"finite receive capacity rejected frame",
 	)?;
 	require_once(
@@ -4231,13 +4327,62 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 	)?;
 	require_once(
 		capacity,
-		"eventReceiveCapacityRejected(capacity_session,capacity_sequence_54,capacity_rejected_frame,maximum_gap_state);",
+		"ifcapacity_forged_candidate=capacity_forged_framethen(letcapacity_forged_plaintext=open_frame(capacity_material_54,capacity_associated_data,capacity_sequence_54,capacity_sender_id,capacity_forged_candidate)ineventMessageReceived(capacity_session,server_to_beacon(),capacity_sequence_54,capacity_sender_id,capacity_receiver_id,capacity_forged_plaintext)else(eventReceiveEvictionForgeryRejected(capacity_session,capacity_sequence_54,capacity_forged_frame,maximum_gap_state);",
 		"finite receive full-cache rejection",
 	)?;
 	require_once(
 		capacity,
-		"ifcapacity_rejected_candidate=capacity_rejected_framethen(eventReceiveCapacityRejected",
-		"finite receive full-cache exact-frame gate",
+		"letevicting_plaintext=open_frame(capacity_material_54,capacity_associated_data,capacity_sequence_54,capacity_sender_id,evicting_candidate)in",
+		"finite receive evicting open",
+	)?;
+	require_once(
+		capacity,
+		"eventMessageKeyCached(capacity_session,beacon_role(),server_to_beacon(),capacity_sequence_53,capacity_material_53);",
+		"finite receive evicting skipped-key event",
+	)?;
+	for survivor in 3..=51 {
+		let previous_cache = if survivor == 3 {
+			"capacity_cache_empty".to_owned()
+		} else {
+			format!("survivor_cache_{}", survivor - 1)
+		};
+		require_once(
+			capacity,
+			&format!(
+				"letsurvivor_cache_{survivor}=receive_cache_entry(capacity_sequence_{survivor},capacity_material_{survivor},{previous_cache})in"
+			),
+			"finite receive eviction survivor compaction",
+		)?;
+	}
+	require_once(
+		capacity,
+		"letevicting_cache=receive_cache_entry(capacity_sequence_53,capacity_material_53,survivor_cache_51)inletevicting_state=receive_state(capacity_sequence_54,capacity_chain_55,evicting_cache)in",
+		"finite receive evicting state",
+	)?;
+	require_once(
+		capacity,
+		"eventMessageReceived(capacity_session,server_to_beacon(),capacity_sequence_54,capacity_sender_id,capacity_receiver_id,evicting_plaintext);",
+		"finite receive evicting delivery",
+	)?;
+	require_once(
+		capacity,
+		"eventMessageKeyUnavailable(capacity_session,beacon_role(),server_to_beacon(),capacity_sequence_54,capacity_material_54);",
+		"finite receive evicting target consumption",
+	)?;
+	require_once(
+		capacity,
+		"eventMessageKeyUnavailable(capacity_session,beacon_role(),server_to_beacon(),capacity_sequence_2,capacity_material_2);eventReceiveCachedKeyEvicted(capacity_session,capacity_sequence_2,capacity_material_2,capacity_sequence_54,maximum_gap_state,evicting_state);",
+		"finite receive oldest-key eviction",
+	)?;
+	require_once(
+		capacity,
+		"eventReceiveEvictingFutureAccepted(capacity_session,capacity_sequence_54,capacity_sender_id,capacity_receiver_id,evicting_plaintext,evicting_candidate,capacity_material_54,capacity_forged_frame,maximum_gap_state,evicting_state);",
+		"finite receive evicting acceptance",
+	)?;
+	require_once(
+		capacity,
+		"ifevicted_candidate=evicted_framethen(eventReceiveEvictedKeyRejected(capacity_session,capacity_sequence_2,evicted_frame,evicting_state);",
+		"finite receive evicted-sequence replay rejection",
 	)?;
 	require_once(
 		capacity,
@@ -4246,12 +4391,12 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 	)?;
 	require_once(
 		capacity,
-		"letreleased_state=receive_state(capacity_sequence_52,capacity_chain_53,capacity_cache_50)in",
+		"letconsumed_cache=receive_cache_entry(capacity_sequence_53,capacity_material_53,survivor_cache_50)inletconsumed_state=receive_state(capacity_sequence_54,capacity_chain_55,consumed_cache)in",
 		"finite receive cached capacity release",
 	)?;
 	require_once(
 		capacity,
-		"eventReceiveCachedKeyConsumed(capacity_session,capacity_sequence_51,capacity_material_51,maximum_gap_state,released_state);",
+		"eventReceiveCachedKeyConsumed(capacity_session,capacity_sequence_51,capacity_material_51,evicting_state,consumed_state)",
 		"finite receive cached last-slot consumption event",
 	)?;
 	require_once(
@@ -4264,36 +4409,10 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 		"eventMessageReceived(capacity_session,server_to_beacon(),capacity_sequence_51,capacity_sender_id,capacity_receiver_id,cached_plaintext);",
 		"finite receive cached delivery",
 	)?;
-	require_once(
-		capacity,
-		"letafter_release_plaintext=open_frame(capacity_material_54,capacity_associated_data,capacity_sequence_54,capacity_sender_id,after_release_candidate)in",
-		"finite receive after-release open",
-	)?;
-	require_once(
-		capacity,
-		"letafter_release_cache=receive_cache_entry(capacity_sequence_53,capacity_material_53,capacity_cache_50)inletafter_release_state=receive_state(capacity_sequence_54,capacity_chain_55,after_release_cache)in",
-		"finite receive after-release state",
-	)?;
-	require_once(
-		capacity,
-		"eventMessageKeyCached(capacity_session,beacon_role(),server_to_beacon(),capacity_sequence_53,capacity_material_53);",
-		"finite receive after-release skipped-key event",
-	)?;
-	require_once(
-		capacity,
-		"eventMessageKeyUnavailable(capacity_session,beacon_role(),server_to_beacon(),capacity_sequence_54,capacity_material_54);",
-		"finite receive after-release target consumption",
-	)?;
-	require_once(
-		capacity,
-		"eventReceiveAfterCapacityReleaseAccepted(capacity_session,capacity_sequence_54,capacity_sender_id,capacity_receiver_id,after_release_plaintext,after_release_candidate,capacity_material_54,maximum_gap_state,released_state,after_release_state)",
-		"finite receive after-release acceptance",
-	)?;
-	require_once(
-		capacity,
-		"eventMessageReceived(capacity_session,server_to_beacon(),capacity_sequence_54,capacity_sender_id,capacity_receiver_id,after_release_plaintext);",
-		"finite receive after-release delivery",
-	)?;
+	// The evicted sequence is cached once, by the maximum-gap receive, and never re-enters a cache term.
+	if count(capacity, "receive_cache_entry(capacity_sequence_2,") != 1 {
+		return Err("finite receive evicted key retained changed".to_owned());
+	}
 	for forbidden_target in ["capacity_sequence_52", "capacity_sequence_54"] {
 		forbid(
 			capacity,
@@ -4308,7 +4427,7 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 		.lines()
 		.filter(|line| line.trim_start().starts_with("query "))
 		.count()
-		!= 17
+		!= 23
 	{
 		return Err("finite receive query count changed".to_owned());
 	}
@@ -4318,7 +4437,8 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 		"RECEIVE_TARGET_SECRET",
 		"RECEIVE_MAX_GAP_SECRET",
 		"RECEIVE_CACHED_SECRET",
-		"RECEIVE_AFTER_RELEASE_SECRET",
+		"RECEIVE_EVICTING_SECRET",
+		"RECEIVE_EVICTED_SECRET",
 	] {
 		require_once(
 			&queries,
@@ -4326,7 +4446,7 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 			"finite receive secrecy query",
 		)?;
 	}
-	if count(&queries, "==>inj-event(") != 11 {
+	if count(&queries, "==>inj-event(") != 16 {
 		return Err("finite receive correspondence query count changed".to_owned());
 	}
 	for correspondence in [
@@ -4339,7 +4459,12 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 		"inj-event(ReceiveDelayedCachedAccepted(session,delayed_sequence,sender,receiver,plaintext,delayed_frame,delayed_material,committed_state,final_state))==>inj-event(MessageKeyUnavailable(session,beacon_role(),server_to_beacon(),delayed_sequence,delayed_material)).",
 		"inj-event(ReceiveMaximumGapAccepted(session,target_sequence,sender,receiver,plaintext,accepted_frame,target_material,entry_state,committed_state))==>inj-event(MessageKeyUnavailable(session,beacon_role(),server_to_beacon(),target_sequence,target_material)).",
 		"inj-event(ReceiveCachedKeyConsumed(session,cached_sequence,cached_material,full_state,released_state))==>inj-event(MessageKeyUnavailable(session,beacon_role(),server_to_beacon(),cached_sequence,cached_material)).",
-		"inj-event(ReceiveAfterCapacityReleaseAccepted(session,target_sequence,sender,receiver,plaintext,accepted_frame,target_material,rejected_state,released_state,committed_state))==>inj-event(MessageKeyUnavailable(session,beacon_role(),server_to_beacon(),target_sequence,target_material)).",
+		"inj-event(ReceiveEvictingFutureAccepted(session,target_sequence,sender,receiver,plaintext,accepted_frame,target_material,forged_frame,entry_state,committed_state))==>inj-event(MessageKeyUnavailable(session,beacon_role(),server_to_beacon(),target_sequence,target_material)).",
+		"inj-event(ReceiveEvictingFutureAccepted(session,target_sequence,sender,receiver,plaintext,accepted_frame,target_material,forged_frame,entry_state,committed_state))==>inj-event(ReceiveEvictionForgeryRejected(session,target_sequence,forged_frame,entry_state)).",
+		"inj-event(ReceiveCachedKeyEvicted(session,evicted_sequence,evicted_material,target_sequence,entry_state,committed_state))==>inj-event(MessageKeyCached(session,beacon_role(),server_to_beacon(),evicted_sequence,evicted_material)).",
+		"inj-event(ReceiveCachedKeyEvicted(session,evicted_sequence,evicted_material,target_sequence,entry_state,committed_state))==>inj-event(MessageKeyUnavailable(session,beacon_role(),server_to_beacon(),evicted_sequence,evicted_material)).",
+		"inj-event(ReceiveCachedKeyEvicted(session,evicted_sequence,evicted_material,target_sequence,entry_state,committed_state))==>inj-event(MessageReceived(session,server_to_beacon(),target_sequence,sender,receiver,plaintext)).",
+		"inj-event(ReceiveEvictedKeyRejected(session,evicted_sequence,evicted_frame,committed_state))==>inj-event(ReceiveCachedKeyEvicted(session,evicted_sequence,evicted_material,target_sequence,entry_state,committed_state)).",
 		"inj-event(MessageReceived(session,message_direction,message_sequence,sender,receiver,plaintext))==>inj-event(MessageSent(session,message_direction,message_sequence,sender,receiver,plaintext)).",
 	] {
 		require_once(
@@ -4357,7 +4482,7 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 		.lines()
 		.filter(|line| line.trim_start().starts_with("query "))
 		.count()
-		!= 12
+		!= 14
 	{
 		return Err("finite receive reachability query count changed".to_owned());
 	}
@@ -4369,9 +4494,11 @@ fn validate_finite_receive_state_fixture(snapshot: &Snapshot) -> Result<(), Stri
 		"event(ReceiveReplayRejected(session,target_sequence,sender,receiver,RECEIVE_TARGET_SECRET,accepted_frame,target_material,forged_frame,entry_state,committed_state)).",
 		"event(ReceiveDelayedCachedAccepted(session,delayed_sequence,sender,receiver,RECEIVE_SKIPPED_SECRET,delayed_frame,delayed_material,committed_state,final_state)).",
 		"event(ReceiveMaximumGapAccepted(session,target_sequence,sender,receiver,RECEIVE_MAX_GAP_SECRET,accepted_frame,target_material,entry_state,committed_state)).",
-		"event(ReceiveCapacityRejected(session,target_sequence,rejected_frame,rejected_state)).",
+		"event(ReceiveEvictionForgeryRejected(session,target_sequence,forged_frame,entry_state)).",
 		"event(ReceiveCachedKeyConsumed(session,cached_sequence,cached_material,full_state,released_state)).",
-		"event(ReceiveAfterCapacityReleaseAccepted(session,target_sequence,sender,receiver,RECEIVE_AFTER_RELEASE_SECRET,accepted_frame,target_material,rejected_state,released_state,committed_state)).",
+		"event(ReceiveEvictingFutureAccepted(session,target_sequence,sender,receiver,RECEIVE_EVICTING_SECRET,accepted_frame,target_material,forged_frame,entry_state,committed_state)).",
+		"event(ReceiveCachedKeyEvicted(session,evicted_sequence,evicted_material,target_sequence,entry_state,committed_state)).",
+		"event(ReceiveEvictedKeyRejected(session,evicted_sequence,evicted_frame,committed_state)).",
 	] {
 		require_once(
 			&reachability,
@@ -5328,9 +5455,10 @@ fn validate_later_registration_fidelity(snapshot: &Snapshot) -> Result<(), Strin
 		&[
 			"letderivations=target-state.receive_sequence;",
 			"letskipped=derivations-1;",
+			"ifskipped>RATCHET_MAX_GAP{returnReceivePlan{sequence:None,derivations:0,evictions:0,};}",
 			"letcached=state.receive_cache.lenasu64;",
-			"ifskipped>RATCHET_MAX_GAP||cached>RATCHET_MAX_GAP-skipped",
-			"ReceivePlan{sequence:Some(target),derivations,}",
+			"letevictions=ifcached>room{cached-room}else{0};",
+			"ReceivePlan{sequence:Some(target),derivations,evictions,}",
 		],
 		"later-registration core future receive plan",
 	)?;
@@ -5378,11 +5506,11 @@ fn validate_later_registration_fidelity(snapshot: &Snapshot) -> Result<(), Strin
 			"later-registration core remaining derivations",
 		),
 		(
-			"letfirst_slot=kernel.refined.control.receive_cache_len();",
+			"letfirst_slot=eviction.kept;",
 			"later-registration core first live cache slot",
 		),
 		(
-			"if!refined_receive_slots_are_empty(&kernel.refined,first_slot,skippedasu8){returnreceive_rejected(kernel,context);}",
+			"if!future_receive_destinations_are_vacant(&kernel.refined,first_slot,skippedasu8){returnreceive_rejected(kernel,context);}",
 			"later-registration core empty destination preflight",
 		),
 		(
@@ -5390,7 +5518,7 @@ fn validate_later_registration_fidelity(snapshot: &Snapshot) -> Result<(), Strin
 			"later-registration core initial receive-chain request",
 		),
 		(
-			"entry:kernel,context,target:sequence,working_control,staged_slots:empty_material_slots(),first_slot,skipped:0,remaining,request",
+			"entry:kernel,context,target:sequence,working_control:eviction.state,staged_slots:empty_material_slots(),first_slot,skipped:0,evicted,remaining,request",
 			"later-registration core private receive staging",
 		),
 	] {
@@ -5413,7 +5541,7 @@ fn validate_later_registration_fidelity(snapshot: &Snapshot) -> Result<(), Strin
 			"later-registration core final target equality gate",
 		),
 		(
-			"final_receive_chain:stepped.chain,staged_slots:self.staged_slots,target_sequence:sequence,target_material:stepped.material,first_slot:self.first_slot,skipped:self.skipped",
+			"final_receive_chain:stepped.chain,staged_slots:self.staged_slots,target_sequence:sequence,target_material:stepped.material,first_slot:self.first_slot,skipped:self.skipped,evicted:self.evicted,",
 			"later-registration core pending target separation",
 		),
 		(
@@ -5444,7 +5572,7 @@ fn validate_later_registration_fidelity(snapshot: &Snapshot) -> Result<(), Strin
 	)?);
 	require_once(
 		&pending,
-		"pub(super)committed_control:RatchetState,pub(super)final_receive_chain:ReceiveChain,pub(super)staged_slots:[Option<CachedReceiveKey<Material>>;RECEIVE_CACHE_CAPACITY],pub(super)target_sequence:u64,pub(super)target_material:Material,pub(super)first_slot:u8,pub(super)skipped:u8",
+		"pub(super)committed_control:RatchetState,pub(super)final_receive_chain:ReceiveChain,pub(super)staged_slots:[Option<CachedReceiveKey<Material>>;RECEIVE_CACHE_CAPACITY],pub(super)target_sequence:u64,pub(super)target_material:Material,pub(super)first_slot:u8,pub(super)skipped:u8,pub(super)evicted:u8,",
 		"later-registration refined pending fields",
 	)?;
 	let pending_valid = rust_body(&snapshot.core_ratchet_refined, "pending_receive_is_valid")?;
@@ -5454,8 +5582,16 @@ fn validate_later_registration_fidelity(snapshot: &Snapshot) -> Result<(), Strin
 			"later-registration exact pending target validation",
 		),
 		(
-			"if!(pending.first_slot==state.control.receive_cache_len()){returnfalse;}",
+			"leteviction=matchevict_oldest_receive_keys(state.control,pending.evicted){Some(eviction)=>eviction,None=>returnfalse,};",
+			"later-registration recomputed eviction validation",
+		),
+		(
+			"if!(pending.first_slot==eviction.kept){returnfalse;}",
 			"later-registration first live slot validation",
+		),
+		(
+			"ifpending.evicted>0&&!(committed_len==RECEIVE_CACHE_CAPACITY){returnfalse;}",
+			"later-registration evicting delta fills the cache",
 		),
 		(
 			"if!(pending.committed_control.send_sequence()==state.control.send_sequence()){returnfalse;}",
@@ -5478,7 +5614,7 @@ fn validate_later_registration_fidelity(snapshot: &Snapshot) -> Result<(), Strin
 			"later-registration exact cache-length validation",
 		),
 		(
-			"receive_control_prefix_matches(state.control,pending.committed_control,0,pending.first_slot,)",
+			"receive_control_prefix_matches(eviction.state,pending.committed_control,0,pending.first_slot,)",
 			"later-registration committed cache-prefix validation",
 		),
 		(
@@ -5518,7 +5654,7 @@ fn validate_later_registration_fidelity(snapshot: &Snapshot) -> Result<(), Strin
 			"letmutleft=remaining;",
 			"letslot_index=current_slotasusize;",
 			"ifslot_index>=RECEIVE_CACHE_CAPACITY{returnfalse;}",
-			"ifstate.receive_slots[slot_index].is_some(){returnfalse;}",
+			"ifslot_index>=state.control.receive_cache_len()asusize&&state.receive_slots[slot_index].is_some(){returnfalse;}",
 			"letstaged=matchpending.staged_slots[slot_index].as_ref(){Some(staged)=>staged,None=>returnfalse,};",
 			"if!(staged.sequence==expected){returnfalse;}",
 			"if!(pending.committed_control.receive_key_at(current_slot)==Some(expected)){returnfalse;}",
@@ -5573,6 +5709,7 @@ fn validate_later_registration_fidelity(snapshot: &Snapshot) -> Result<(), Strin
 			"letskipped=pending.skippedasusize;",
 			"iffirst_index>RECEIVE_CACHE_CAPACITY{return;}",
 			"ifskipped>RECEIVE_CACHE_CAPACITY-first_index{return;}",
+			"compact_receive_slots(state,&eviction.sources,eviction.kept);",
 			"publish_future_receive_slots(state,&mutpending.staged_slots,pending.first_slot,pending.skipped,)",
 			"state.receive_chain=pending.final_receive_chain;",
 			"state.control=pending.committed_control;",
@@ -5618,6 +5755,7 @@ fn validate_later_registration_fidelity(snapshot: &Snapshot) -> Result<(), Strin
 	for theorem in [
 		"theorem max_gap_eq :",
 		"theorem plan_receive_until_accept (",
+		"theorem plan_receive_until_sequence_none_iff (",
 		"theorem plan_receive_until_bound (",
 		"theorem advance_receive_ok (",
 		"theorem advance_receive_target_ok (",
@@ -7848,7 +7986,7 @@ fn later_registration_sequence_three_poststate_is_exact_and_nonvacuous() {
 	);
 }
 
-const LATER_REGISTRATION_MUTATION_COUNT: usize = 387;
+const LATER_REGISTRATION_MUTATION_COUNT: usize = 389;
 
 #[test]
 fn post_registration_cached_replay_and_future_trace_is_exact_and_nonvacuous() {
@@ -9204,8 +9342,8 @@ fn later_registration_mutation_matrix_is_complete_and_rejected() {
 			"later_registration_core_plan_bound_removed",
 			"control",
 			"pub(crate) fn plan_receive_until(",
-			"skipped > RATCHET_MAX_GAP || cached > RATCHET_MAX_GAP - skipped",
-			"false",
+			"if skipped > RATCHET_MAX_GAP {",
+			"if false {",
 			"later-registration core future receive plan",
 		),
 		(
@@ -9236,8 +9374,8 @@ fn later_registration_mutation_matrix_is_complete_and_rejected() {
 			"later_registration_core_begin_first_slot_substituted",
 			"concrete",
 			"pub fn begin_receive<Context>(",
-			"kernel.refined.control.receive_cache_len()",
-			"0",
+			"let first_slot = eviction.kept;",
+			"let first_slot = kernel.refined.control.receive_cache_len();",
 			"later-registration core first live cache slot",
 		),
 		(
@@ -9252,8 +9390,8 @@ fn later_registration_mutation_matrix_is_complete_and_rejected() {
 			"later_registration_core_begin_empty_preflight_inverted",
 			"concrete",
 			"pub fn begin_receive<Context>(",
-			"!refined_receive_slots_are_empty",
-			"refined_receive_slots_are_empty",
+			"!future_receive_destinations_are_vacant",
+			"future_receive_destinations_are_vacant",
 			"later-registration core empty destination preflight",
 		),
 		(
@@ -9391,9 +9529,23 @@ fn later_registration_mutation_matrix_is_complete_and_rejected() {
 		(
 			"later_registration_refined_first_slot_substituted",
 			"pub(super) fn pending_receive_is_valid<",
+			"pending.first_slot == eviction.kept",
 			"pending.first_slot == state.control.receive_cache_len()",
-			"pending.first_slot == 0",
 			"later-registration first live slot validation",
+		),
+		(
+			"later_registration_refined_eviction_not_recomputed",
+			"pub(super) fn pending_receive_is_valid<",
+			"evict_oldest_receive_keys(state.control, pending.evicted)",
+			"evict_oldest_receive_keys(state.control, 0)",
+			"later-registration recomputed eviction validation",
+		),
+		(
+			"later_registration_refined_partial_eviction_accepted",
+			"pub(super) fn pending_receive_is_valid<",
+			"pending.evicted > 0 && !(committed_len == RECEIVE_CACHE_CAPACITY)",
+			"false",
+			"later-registration evicting delta fills the cache",
 		),
 		(
 			"later_registration_refined_send_counter_substituted",
@@ -9433,8 +9585,8 @@ fn later_registration_mutation_matrix_is_complete_and_rejected() {
 		(
 			"later_registration_refined_cache_prefix_bypassed",
 			"pub(super) fn pending_receive_is_valid<",
+			"receive_control_prefix_matches(\n\t\teviction.state,",
 			"receive_control_prefix_matches(\n\t\tstate.control,",
-			"receive_control_prefix_matches(\n\t\tpending.committed_control,",
 			"later-registration committed cache-prefix validation",
 		),
 		(
@@ -13730,7 +13882,7 @@ fn ratchet_effect_driver_mutation_matrix_is_complete_and_rejected() {
 	assert_eq!(mutation_count, RATCHET_EFFECT_DRIVER_MUTATION_COUNT);
 }
 
-const FINITE_RECEIVE_STATE_FIXTURE_MUTATION_COUNT: usize = 1_230;
+const FINITE_RECEIVE_STATE_FIXTURE_MUTATION_COUNT: usize = 1_510;
 
 #[test]
 fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
@@ -13740,7 +13892,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 		.into_iter()
 		.filter(|fact| fact.starts_with("ratchet.receive_fixture."))
 		.collect::<Vec<_>>();
-	assert_eq!(fixture_facts.len(), 46);
+	assert_eq!(fixture_facts.len(), 49);
 	for fact in fixture_facts {
 		let (key, _) = fact.split_once('=').unwrap();
 		assert_rejected(
@@ -13797,11 +13949,67 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 			"finite receive core admission plan",
 		),
 		(
-			"finite_receive_core_plan_rejects_full_exact_capacity",
+			"finite_receive_core_plan_restores_capacity_refusal",
 			"pub(crate) fn plan_receive_until",
-			"cached > RATCHET_MAX_GAP - skipped",
-			"cached >= RATCHET_MAX_GAP - skipped",
+			"let room = RECEIVE_CACHE_CAPACITY as u64 - skipped;",
+			"if cached > RATCHET_MAX_GAP - skipped {\n\t\treturn ReceivePlan {\n\t\t\tsequence: None,\n\t\t\tderivations: 0,\n\t\t\tevictions: 0,\n\t\t};\n\t}\n\tlet room = RECEIVE_CACHE_CAPACITY as u64 - skipped;",
 			"finite receive core admission plan",
+		),
+		(
+			"finite_receive_core_plan_room_ignores_gap",
+			"pub(crate) fn plan_receive_until",
+			"let room = RECEIVE_CACHE_CAPACITY as u64 - skipped;",
+			"let room = RECEIVE_CACHE_CAPACITY as u64;",
+			"finite receive core admission plan",
+		),
+		(
+			"finite_receive_core_plan_evicts_one_too_few",
+			"pub(crate) fn plan_receive_until",
+			"let evictions = if cached > room { cached - room } else { 0 };",
+			"let evictions = if cached > room + 1 { cached - room - 1 } else { 0 };",
+			"finite receive core admission plan",
+		),
+		(
+			"finite_receive_core_plan_drops_evictions",
+			"let evictions = if cached > room",
+			"\t\tevictions,\n",
+			"\t\tevictions: 0,\n",
+			"finite receive core admission plan",
+		),
+		(
+			"finite_receive_core_eviction_survivor_count_unchecked",
+			"pub(crate) fn evict_oldest_receive_keys",
+			"if !(eviction.kept == len - count) {",
+			"if false {",
+			"finite receive core eviction of the oldest keys",
+		),
+		(
+			"finite_receive_core_eviction_accepts_short_cache",
+			"pub(crate) fn evict_oldest_receive_keys",
+			"|| count > len",
+			"",
+			"finite receive core eviction of the oldest keys",
+		),
+		(
+			"finite_receive_core_eviction_keeps_lowest",
+			"fn retain_newer_receive_keys",
+			"if count_older_receive_keys(state, sequence) >= count {",
+			"if count_older_receive_keys(state, sequence) < count {",
+			"finite receive core survivor compaction",
+		),
+		(
+			"finite_receive_core_eviction_records_wrong_source",
+			"fn retain_newer_receive_keys",
+			"sources[kept_index] = slot;",
+			"sources[kept_index] = kept;",
+			"finite receive core survivor compaction",
+		),
+		(
+			"finite_receive_core_eviction_counts_newer_keys",
+			"fn count_older_receive_keys",
+			"state.receive_cache.entries[slot_index] < sequence",
+			"state.receive_cache.entries[slot_index] > sequence",
+			"finite receive core lower-sequence count",
 		),
 		(
 			"finite_receive_core_plan_rejection_returns_target",
@@ -13930,7 +14138,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 			"pub fn begin_receive<Context>",
 			"let skipped = plan.derivations - 1;",
 			"let skipped = plan.derivations;",
-			"finite receive future skipped count",
+			"finite receive future eviction staged against the entry cache",
 		),
 		(
 			"finite_receive_core_future_reuses_live_slots",
@@ -13938,6 +14146,41 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 			"staged_slots: empty_material_slots(),",
 			"staged_slots: kernel.refined.receive_slots,",
 			"finite receive private future staging start",
+		),
+		(
+			"finite_receive_core_future_derives_without_eviction",
+			"pub fn begin_receive<Context>",
+			"working_control: eviction.state,",
+			"working_control: kernel.refined.control,",
+			"finite receive private future staging start",
+		),
+		(
+			"finite_receive_core_future_drops_eviction_count",
+			"pub fn begin_receive<Context>",
+			"\t\tevicted,\n\t\tremaining,",
+			"\t\tevicted: 0,\n\t\tremaining,",
+			"finite receive private future staging start",
+		),
+		(
+			"finite_receive_core_future_ignores_eviction_bound",
+			"pub fn begin_receive<Context>",
+			" || plan.evictions > RECEIVE_CACHE_CAPACITY as u64",
+			"",
+			"finite receive future eviction staged against the entry cache",
+		),
+		(
+			"finite_receive_core_future_first_slot_ignores_eviction",
+			"pub fn begin_receive<Context>",
+			"let first_slot = eviction.kept;",
+			"let first_slot = kernel.refined.control.receive_cache_len();",
+			"finite receive future eviction staged against the entry cache",
+		),
+		(
+			"finite_receive_core_future_pending_drops_eviction",
+			"impl<Context> ReceiveKdf<Context>",
+			"evicted: self.evicted,",
+			"evicted: 0,",
+			"finite receive separate future target",
 		),
 		(
 			"finite_receive_core_future_pending_uses_wrong_target_material",
@@ -13981,6 +14224,48 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 			"pending.committed_control.receive_cache_len() as usize == committed_len",
 			"pending.committed_control.receive_cache_len() as usize + 1 == committed_len",
 			"finite receive committed cache length check",
+		),
+		(
+			"finite_receive_core_pending_ignores_eviction_first_slot",
+			"pub(super) fn pending_receive_is_valid",
+			"pending.first_slot == eviction.kept",
+			"pending.first_slot == state.control.receive_cache_len()",
+			"finite receive evicting delta validation",
+		),
+		(
+			"finite_receive_core_pending_allows_partial_eviction",
+			"pub(super) fn pending_receive_is_valid",
+			"pending.evicted > 0 && !(committed_len == RECEIVE_CACHE_CAPACITY)",
+			"false",
+			"finite receive evicting delta validation",
+		),
+		(
+			"finite_receive_core_pending_prefix_uses_entry_cache",
+			"pub(super) fn pending_receive_is_valid",
+			"receive_control_prefix_matches(\n\t\teviction.state,",
+			"receive_control_prefix_matches(\n\t\tstate.control,",
+			"finite receive evicting delta validation",
+		),
+		(
+			"finite_receive_core_future_publication_skips_compaction",
+			"pub(super) fn publish_future_receive<",
+			"compact_receive_slots(state, &eviction.sources, eviction.kept);",
+			"drop(eviction.sources);",
+			"finite receive future publication",
+		),
+		(
+			"finite_receive_core_compaction_keeps_evicted_material",
+			"pub(super) fn compact_receive_slots",
+			"state.receive_slots = compacted;",
+			"drop(compacted);",
+			"finite receive survivor material compaction",
+		),
+		(
+			"finite_receive_core_compaction_reads_destination",
+			"pub(super) fn compact_receive_slots",
+			"let source = sources[destination] as usize;",
+			"let source = destination;",
+			"finite receive survivor material compaction",
 		),
 		(
 			"finite_receive_core_cached_preflight_looks_up_wrong_sequence",
@@ -14839,7 +15124,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 		"capacity_receiver_id",
 		"capacity_root",
 	];
-	for call_index in 0..4 {
+	for call_index in 0..5 {
 		for (argument_index, replacement) in capacity_frame_replacements.iter().enumerate() {
 			assert_finite_receive_fixture_rejected(
 				&format!("finite_receive_capacity_seal_{call_index}_argument_{argument_index}"),
@@ -14858,7 +15143,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 			mutation_count += 1;
 		}
 	}
-	for call_index in 0..4 {
+	for call_index in 0..5 {
 		for (argument_index, replacement) in [
 			"capacity_root",
 			"beacon_to_server()",
@@ -14915,15 +15200,16 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 		mutation_count += 1;
 	}
 
-	for call_index in 0..4 {
+	for call_index in 0..5 {
 		for (argument_index, replacement) in capacity_frame_replacements.iter().enumerate() {
 			assert_finite_receive_fixture_rejected(
 				&format!("finite_receive_capacity_open_{call_index}_argument_{argument_index}"),
 				match call_index {
 					0 => "finite receive capacity initial open",
 					1 => "finite receive maximum-gap open",
-					2 => "finite receive cached release open",
-					_ => "finite receive after-release open",
+					2 => "finite receive full-cache rejection",
+					3 => "finite receive evicting open",
+					_ => "finite receive cached release open",
 				},
 				move |snapshot| {
 					replace_nth_call_argument_after(
@@ -14939,7 +15225,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 			mutation_count += 1;
 		}
 	}
-	for call_index in 0..4 {
+	for call_index in 0..5 {
 		for (argument_index, replacement) in [
 			"capacity_root",
 			"beacon_to_server()",
@@ -14956,8 +15242,9 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 				match call_index {
 					0 => "finite receive capacity first delivery",
 					1 => "finite receive maximum-gap delivery",
-					2 => "finite receive cached delivery",
-					_ => "finite receive after-release delivery",
+					2 => "finite receive full-cache rejection",
+					3 => "finite receive evicting delivery",
+					_ => "finite receive cached delivery",
 				},
 				move |snapshot| {
 					replace_nth_call_argument_after(
@@ -15135,14 +15422,14 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 	}
 
 	assert_finite_receive_fixture_rejected(
-		"finite_receive_capacity_gate_uses_honest_after_release_frame",
-		"finite receive full-cache exact-frame gate",
+		"finite_receive_capacity_gate_uses_honest_evicting_frame",
+		"finite receive full-cache rejection",
 		|snapshot| {
 			replace_once_after(
 				&mut snapshot.environment,
-				"in(c, capacity_rejected_candidate: bitstring);",
-				"if capacity_rejected_candidate = capacity_rejected_frame then",
-				"if capacity_rejected_candidate = after_release_frame then",
+				"in(c, capacity_forged_candidate: bitstring);",
+				"if capacity_forged_candidate = capacity_forged_frame then",
+				"if capacity_forged_candidate = evicting_frame then",
 			);
 		},
 	);
@@ -15150,7 +15437,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 	for (argument_index, replacement) in [
 		"capacity_root",
 		"capacity_sequence_53",
-		"after_release_frame",
+		"evicting_frame",
 		"capacity_ready_state",
 	]
 	.into_iter()
@@ -15163,7 +15450,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 				replace_nth_call_argument_after(
 					&mut snapshot.environment,
 					capacity_scope,
-					"ReceiveCapacityRejected",
+					"ReceiveEvictionForgeryRejected",
 					0,
 					argument_index,
 					replacement,
@@ -15172,11 +15459,279 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 		);
 		mutation_count += 1;
 	}
-
+	for (argument_index, replacement) in [
+		"capacity_root",
+		"server_role()",
+		"beacon_to_server()",
+		"capacity_sequence_52",
+		"capacity_material_52",
+	]
+	.into_iter()
+	.enumerate()
+	{
+		assert_finite_receive_fixture_rejected(
+			&format!("finite_receive_capacity_evicting_cached_event_argument_{argument_index}"),
+			"finite receive evicting skipped-key event",
+			move |snapshot| {
+				replace_nth_call_argument_after(
+					&mut snapshot.environment,
+					capacity_scope,
+					"MessageKeyCached",
+					50,
+					argument_index,
+					replacement,
+				);
+			},
+		);
+		mutation_count += 1;
+	}
+	for survivor in 3..=51 {
+		let cache_index = survivor + 47;
+		for (argument_index, replacement) in [
+			"capacity_sequence_2",
+			"capacity_material_2",
+			"capacity_cache_51",
+		]
+		.into_iter()
+		.enumerate()
+		{
+			assert_finite_receive_fixture_rejected(
+				&format!("finite_receive_capacity_survivor_{survivor}_argument_{argument_index}"),
+				"finite receive eviction survivor compaction",
+				move |snapshot| {
+					replace_nth_call_argument_after(
+						&mut snapshot.environment,
+						capacity_scope,
+						"receive_cache_entry",
+						cache_index,
+						argument_index,
+						replacement,
+					);
+				},
+			);
+			mutation_count += 1;
+		}
+	}
+	for (argument_index, replacement) in [
+		"capacity_sequence_52",
+		"capacity_material_52",
+		"survivor_cache_50",
+	]
+	.into_iter()
+	.enumerate()
+	{
+		assert_finite_receive_fixture_rejected(
+			&format!("finite_receive_capacity_evicting_cache_argument_{argument_index}"),
+			"finite receive evicting state",
+			move |snapshot| {
+				replace_nth_call_argument_after(
+					&mut snapshot.environment,
+					capacity_scope,
+					"receive_cache_entry",
+					99,
+					argument_index,
+					replacement,
+				);
+			},
+		);
+		mutation_count += 1;
+	}
 	for (argument_index, replacement) in
-		["capacity_sequence_51", "capacity_root", "capacity_cache_51"]
+		["capacity_sequence_52", "capacity_root", "capacity_cache_51"]
 			.into_iter()
 			.enumerate()
+	{
+		assert_finite_receive_fixture_rejected(
+			&format!("finite_receive_capacity_evicting_state_argument_{argument_index}"),
+			"finite receive evicting state",
+			move |snapshot| {
+				replace_nth_call_argument_after(
+					&mut snapshot.environment,
+					capacity_scope,
+					"receive_state",
+					2,
+					argument_index,
+					replacement,
+				);
+			},
+		);
+		mutation_count += 1;
+	}
+	for (argument_index, replacement) in [
+		"capacity_root",
+		"server_role()",
+		"beacon_to_server()",
+		"capacity_sequence_53",
+		"capacity_material_53",
+	]
+	.into_iter()
+	.enumerate()
+	{
+		assert_finite_receive_fixture_rejected(
+			&format!("finite_receive_capacity_evicting_unavailable_argument_{argument_index}"),
+			"finite receive evicting target consumption",
+			move |snapshot| {
+				replace_nth_call_argument_after(
+					&mut snapshot.environment,
+					capacity_scope,
+					"MessageKeyUnavailable",
+					2,
+					argument_index,
+					replacement,
+				);
+			},
+		);
+		mutation_count += 1;
+	}
+	for (argument_index, replacement) in [
+		"capacity_root",
+		"server_role()",
+		"beacon_to_server()",
+		"capacity_sequence_3",
+		"capacity_material_3",
+	]
+	.into_iter()
+	.enumerate()
+	{
+		assert_finite_receive_fixture_rejected(
+			&format!("finite_receive_capacity_evicted_unavailable_argument_{argument_index}"),
+			"finite receive oldest-key eviction",
+			move |snapshot| {
+				replace_nth_call_argument_after(
+					&mut snapshot.environment,
+					capacity_scope,
+					"MessageKeyUnavailable",
+					3,
+					argument_index,
+					replacement,
+				);
+			},
+		);
+		mutation_count += 1;
+	}
+	for (argument_index, replacement) in [
+		"capacity_root",
+		"capacity_sequence_3",
+		"capacity_material_3",
+		"capacity_sequence_53",
+		"capacity_ready_state",
+		"maximum_gap_state",
+	]
+	.into_iter()
+	.enumerate()
+	{
+		assert_finite_receive_fixture_rejected(
+			&format!("finite_receive_capacity_evicted_event_argument_{argument_index}"),
+			"finite receive oldest-key eviction",
+			move |snapshot| {
+				replace_nth_call_argument_after(
+					&mut snapshot.environment,
+					capacity_scope,
+					"ReceiveCachedKeyEvicted",
+					0,
+					argument_index,
+					replacement,
+				);
+			},
+		);
+		mutation_count += 1;
+	}
+	for (argument_index, replacement) in [
+		"capacity_root",
+		"capacity_sequence_53",
+		"capacity_receiver_id",
+		"capacity_sender_id",
+		"capacity_root",
+		"evicting_frame",
+		"capacity_material_53",
+		"evicting_frame",
+		"capacity_ready_state",
+		"maximum_gap_state",
+	]
+	.into_iter()
+	.enumerate()
+	{
+		assert_finite_receive_fixture_rejected(
+			&format!("finite_receive_capacity_evicting_event_argument_{argument_index}"),
+			"finite receive evicting acceptance",
+			move |snapshot| {
+				replace_nth_call_argument_after(
+					&mut snapshot.environment,
+					capacity_scope,
+					"ReceiveEvictingFutureAccepted",
+					0,
+					argument_index,
+					replacement,
+				);
+			},
+		);
+		mutation_count += 1;
+	}
+	assert_finite_receive_fixture_rejected(
+		"finite_receive_capacity_evicted_gate_uses_cached_frame",
+		"finite receive evicted-sequence replay rejection",
+		|snapshot| {
+			replace_once_after(
+				&mut snapshot.environment,
+				"in(c, evicted_candidate: bitstring);",
+				"if evicted_candidate = evicted_frame then",
+				"if evicted_candidate = cached_frame then",
+			);
+		},
+	);
+	mutation_count += 1;
+	for (argument_index, replacement) in [
+		"capacity_root",
+		"capacity_sequence_3",
+		"cached_frame",
+		"maximum_gap_state",
+	]
+	.into_iter()
+	.enumerate()
+	{
+		assert_finite_receive_fixture_rejected(
+			&format!("finite_receive_capacity_evicted_rejected_event_argument_{argument_index}"),
+			"finite receive evicted-sequence replay rejection",
+			move |snapshot| {
+				replace_nth_call_argument_after(
+					&mut snapshot.environment,
+					capacity_scope,
+					"ReceiveEvictedKeyRejected",
+					0,
+					argument_index,
+					replacement,
+				);
+			},
+		);
+		mutation_count += 1;
+	}
+	for (argument_index, replacement) in [
+		"capacity_sequence_52",
+		"capacity_material_52",
+		"survivor_cache_51",
+	]
+	.into_iter()
+	.enumerate()
+	{
+		assert_finite_receive_fixture_rejected(
+			&format!("finite_receive_capacity_consumed_cache_argument_{argument_index}"),
+			"finite receive cached capacity release",
+			move |snapshot| {
+				replace_nth_call_argument_after(
+					&mut snapshot.environment,
+					capacity_scope,
+					"receive_cache_entry",
+					100,
+					argument_index,
+					replacement,
+				);
+			},
+		);
+		mutation_count += 1;
+	}
+	for (argument_index, replacement) in ["capacity_sequence_51", "capacity_root", "evicting_cache"]
+		.into_iter()
+		.enumerate()
 	{
 		assert_finite_receive_fixture_rejected(
 			&format!("finite_receive_capacity_released_state_argument_{argument_index}"),
@@ -15186,7 +15741,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 					&mut snapshot.environment,
 					capacity_scope,
 					"receive_state",
-					2,
+					3,
 					argument_index,
 					replacement,
 				);
@@ -15212,7 +15767,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 					&mut snapshot.environment,
 					capacity_scope,
 					"MessageKeyUnavailable",
-					2,
+					4,
 					argument_index,
 					replacement,
 				);
@@ -15224,7 +15779,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 		"capacity_root",
 		"capacity_sequence_52",
 		"capacity_material_52",
-		"released_state",
+		"consumed_state",
 		"maximum_gap_state",
 	]
 	.into_iter()
@@ -15246,135 +15801,19 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 		);
 		mutation_count += 1;
 	}
-
-	for (argument_index, replacement) in [
-		"capacity_sequence_52",
-		"capacity_material_52",
-		"capacity_cache_51",
-	]
-	.into_iter()
-	.enumerate()
-	{
-		assert_finite_receive_fixture_rejected(
-			&format!("finite_receive_capacity_after_cache_argument_{argument_index}"),
-			"finite receive after-release state",
-			move |snapshot| {
-				replace_nth_call_argument_after(
-					&mut snapshot.environment,
-					capacity_scope,
-					"receive_cache_entry",
-					50,
-					argument_index,
-					replacement,
-				);
-			},
-		);
-		mutation_count += 1;
-	}
-	for (argument_index, replacement) in
-		["capacity_sequence_52", "capacity_root", "capacity_cache_50"]
-			.into_iter()
-			.enumerate()
-	{
-		assert_finite_receive_fixture_rejected(
-			&format!("finite_receive_capacity_after_state_argument_{argument_index}"),
-			"finite receive after-release state",
-			move |snapshot| {
-				replace_nth_call_argument_after(
-					&mut snapshot.environment,
-					capacity_scope,
-					"receive_state",
-					3,
-					argument_index,
-					replacement,
-				);
-			},
-		);
-		mutation_count += 1;
-	}
-	for (argument_index, replacement) in [
-		"capacity_root",
-		"server_role()",
-		"beacon_to_server()",
-		"capacity_sequence_52",
-		"capacity_material_52",
-	]
-	.into_iter()
-	.enumerate()
-	{
-		assert_finite_receive_fixture_rejected(
-			&format!("finite_receive_capacity_after_cached_event_argument_{argument_index}"),
-			"finite receive after-release skipped-key event",
-			move |snapshot| {
-				replace_nth_call_argument_after(
-					&mut snapshot.environment,
-					capacity_scope,
-					"MessageKeyCached",
-					50,
-					argument_index,
-					replacement,
-				);
-			},
-		);
-		mutation_count += 1;
-	}
-	for (argument_index, replacement) in [
-		"capacity_root",
-		"server_role()",
-		"beacon_to_server()",
-		"capacity_sequence_53",
-		"capacity_material_53",
-	]
-	.into_iter()
-	.enumerate()
-	{
-		assert_finite_receive_fixture_rejected(
-			&format!("finite_receive_capacity_after_unavailable_argument_{argument_index}"),
-			"finite receive after-release target consumption",
-			move |snapshot| {
-				replace_nth_call_argument_after(
-					&mut snapshot.environment,
-					capacity_scope,
-					"MessageKeyUnavailable",
-					3,
-					argument_index,
-					replacement,
-				);
-			},
-		);
-		mutation_count += 1;
-	}
-	for (argument_index, replacement) in [
-		"capacity_root",
-		"capacity_sequence_53",
-		"capacity_receiver_id",
-		"capacity_sender_id",
-		"capacity_root",
-		"after_release_frame",
-		"capacity_material_53",
-		"released_state",
-		"maximum_gap_state",
-		"released_state",
-	]
-	.into_iter()
-	.enumerate()
-	{
-		assert_finite_receive_fixture_rejected(
-			&format!("finite_receive_capacity_after_event_argument_{argument_index}"),
-			"finite receive after-release acceptance",
-			move |snapshot| {
-				replace_nth_call_argument_after(
-					&mut snapshot.environment,
-					capacity_scope,
-					"ReceiveAfterCapacityReleaseAccepted",
-					0,
-					argument_index,
-					replacement,
-				);
-			},
-		);
-		mutation_count += 1;
-	}
+	assert_finite_receive_fixture_rejected(
+		"finite_receive_capacity_retains_evicted_key",
+		"finite receive evicted key retained",
+		|snapshot| {
+			replace_once_after(
+				&mut snapshot.environment,
+				"let evicting_state = receive_state(",
+				"event MessageReceived(",
+				"let forbidden_evicted_cache = receive_cache_entry(capacity_sequence_2, capacity_material_2, survivor_cache_51) in\n  event MessageReceived(",
+			);
+		},
+	);
+	mutation_count += 1;
 
 	for (target, scope_anchor, insertion_anchor) in [
 		(
@@ -15384,7 +15823,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 		),
 		(
 			"capacity_sequence_54",
-			"let after_release_state = receive_state(",
+			"let evicting_state = receive_state(",
 			"event MessageReceived(",
 		),
 	] {
@@ -15411,7 +15850,8 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 		"RECEIVE_TARGET_SECRET",
 		"RECEIVE_MAX_GAP_SECRET",
 		"RECEIVE_CACHED_SECRET",
-		"RECEIVE_AFTER_RELEASE_SECRET",
+		"RECEIVE_EVICTING_SECRET",
+		"RECEIVE_EVICTED_SECRET",
 	] {
 		assert_finite_receive_fixture_rejected(
 			&format!("finite_receive_secrecy_query_{secret}_drifts"),
@@ -15538,8 +15978,8 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 			],
 		),
 		(
-			"ReceiveAfterCapacityReleaseAccepted",
-			1,
+			"ReceiveEvictingFutureAccepted",
+			2,
 			&[
 				"forged_frame_component()",
 				"first_sequence()",
@@ -15554,8 +15994,40 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 			],
 		),
 		(
-			"MessageKeyCached",
+			"ReceiveEvictionForgeryRejected",
 			1,
+			&[
+				"forged_frame_component()",
+				"first_sequence()",
+				"forged_frame_component()",
+				"forged_frame_component()",
+			],
+		),
+		(
+			"ReceiveCachedKeyEvicted",
+			4,
+			&[
+				"forged_frame_component()",
+				"first_sequence()",
+				"forged_frame_component()",
+				"first_sequence()",
+				"forged_frame_component()",
+				"forged_frame_component()",
+			],
+		),
+		(
+			"ReceiveEvictedKeyRejected",
+			1,
+			&[
+				"forged_frame_component()",
+				"first_sequence()",
+				"forged_frame_component()",
+				"forged_frame_component()",
+			],
+		),
+		(
+			"MessageKeyCached",
+			2,
 			&[
 				"forged_frame_component()",
 				"server_role()",
@@ -15566,7 +16038,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 		),
 		(
 			"MessageKeyUnavailable",
-			5,
+			6,
 			&[
 				"forged_frame_component()",
 				"server_role()",
@@ -15577,7 +16049,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 		),
 		(
 			"MessageReceived",
-			1,
+			2,
 			&[
 				"forged_frame_component()",
 				"beacon_to_server()",
@@ -15729,7 +16201,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 			],
 		),
 		(
-			"ReceiveCapacityRejected",
+			"ReceiveEvictionForgeryRejected",
 			&[
 				"forged_frame_component()",
 				"first_sequence()",
@@ -15748,7 +16220,7 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 			],
 		),
 		(
-			"ReceiveAfterCapacityReleaseAccepted",
+			"ReceiveEvictingFutureAccepted",
 			&[
 				"forged_frame_component()",
 				"first_sequence()",
@@ -15758,6 +16230,26 @@ fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected() {
 				"forged_frame_component()",
 				"forged_frame_component()",
 				"forged_frame_component()",
+				"forged_frame_component()",
+				"forged_frame_component()",
+			],
+		),
+		(
+			"ReceiveCachedKeyEvicted",
+			&[
+				"forged_frame_component()",
+				"first_sequence()",
+				"forged_frame_component()",
+				"first_sequence()",
+				"forged_frame_component()",
+				"forged_frame_component()",
+			],
+		),
+		(
+			"ReceiveEvictedKeyRejected",
+			&[
+				"forged_frame_component()",
+				"first_sequence()",
 				"forged_frame_component()",
 				"forged_frame_component()",
 			],
@@ -18244,17 +18736,17 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-registration.pvl",
 		"server.identity_tag",
-		"beaconcrypt-core/src/registration.rs:140-144",
+		"beaconcrypt-core/src/registration.rs:145-149",
 	),
 	(
 		"fs-registration.pvl",
 		"server.signatures",
-		"beaconcrypt-core/src/registration.rs:175-186",
+		"beaconcrypt-core/src/registration.rs:180-191",
 	),
 	(
 		"fs-registration.pvl",
 		"server.validate_init_kex",
-		"beaconcrypt-core/src/registration.rs:208-217",
+		"beaconcrypt-core/src/registration.rs:213-222",
 	),
 	(
 		"fs-registration.pvl",
@@ -18339,7 +18831,7 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-registration.pvl",
 		"server.prepare_commit",
-		"beaconcrypt-core/src/registration.rs:880-889",
+		"beaconcrypt-core/src/registration.rs:908-917",
 	),
 	(
 		"fs-registration.pvl",
@@ -18349,17 +18841,17 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-registration.pvl",
 		"core.prepare_commit_ad",
-		"beaconcrypt-core/src/registration.rs:889-892",
+		"beaconcrypt-core/src/registration.rs:917-920",
 	),
 	(
 		"fs-registration.pvl",
 		"server.ratchet_start",
-		"beaconcrypt-core/src/registration.rs:927-928",
+		"beaconcrypt-core/src/registration.rs:955-956",
 	),
 	(
 		"fs-registration.pvl",
 		"server.associated_data",
-		"beaconcrypt-core/src/registration.rs:962-962",
+		"beaconcrypt-core/src/registration.rs:990-990",
 	),
 	(
 		"fs-registration.pvl",
@@ -18379,7 +18871,7 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-registration.pvl",
 		"server.commit",
-		"beaconcrypt-core/src/registration.rs:1225-1234",
+		"beaconcrypt-core/src/registration.rs:1253-1262",
 	),
 	(
 		"fs-registration.pvl",
@@ -18394,17 +18886,17 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-registration.pvl",
 		"beacon.new",
-		"beaconcrypt/src/beacon.rs:101-133",
+		"beaconcrypt/src/beacon.rs:107-139",
 	),
 	(
 		"fs-registration.pvl",
 		"beacon.one_time",
-		"beaconcrypt/src/beacon.rs:365-369",
+		"beaconcrypt/src/beacon.rs:371-375",
 	),
 	(
 		"fs-registration.pvl",
 		"beacon.start",
-		"beaconcrypt/src/beacon.rs:395-408",
+		"beaconcrypt/src/beacon.rs:401-414",
 	),
 	(
 		"fs-registration.pvl",
@@ -18414,22 +18906,22 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-registration.pvl",
 		"beacon.sign",
-		"beaconcrypt-core/src/registration.rs:531-542",
+		"beaconcrypt-core/src/registration.rs:559-570",
 	),
 	(
 		"fs-registration.pvl",
 		"beacon.bundle_return",
-		"beaconcrypt/src/beacon.rs:473-473",
+		"beaconcrypt/src/beacon.rs:479-479",
 	),
 	(
 		"fs-registration.pvl",
 		"beacon.finish",
-		"beaconcrypt/src/beacon.rs:483-489",
+		"beaconcrypt/src/beacon.rs:489-495",
 	),
 	(
 		"fs-registration.pvl",
 		"beacon.decode",
-		"beaconcrypt/src/beacon.rs:501-511",
+		"beaconcrypt/src/beacon.rs:507-517",
 	),
 	(
 		"fs-registration.pvl",
@@ -18464,32 +18956,32 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-registration.pvl",
 		"beacon.ratchet_start",
-		"beaconcrypt-core/src/registration.rs:668-671",
+		"beaconcrypt-core/src/registration.rs:696-699",
 	),
 	(
 		"fs-registration.pvl",
 		"beacon.associated_data",
-		"beaconcrypt-core/src/registration.rs:697-698",
+		"beaconcrypt-core/src/registration.rs:725-726",
 	),
 	(
 		"fs-registration.pvl",
 		"core.finish_ad",
-		"beaconcrypt-core/src/registration.rs:389-392",
+		"beaconcrypt-core/src/registration.rs:417-420",
 	),
 	(
 		"fs-registration.pvl",
 		"beacon.receive",
-		"beaconcrypt/src/beacon.rs:548-570",
+		"beaconcrypt/src/beacon.rs:565-587",
 	),
 	(
 		"fs-registration.pvl",
 		"beacon.sequence_one",
-		"beaconcrypt-core/src/registration.rs:693-699",
+		"beaconcrypt-core/src/registration.rs:721-727",
 	),
 	(
 		"fs-registration.pvl",
 		"beacon.binding",
-		"beaconcrypt-core/src/registration.rs:814-828",
+		"beaconcrypt-core/src/registration.rs:842-856",
 	),
 	(
 		"fs-registration.pvl",
@@ -18504,27 +18996,27 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-registration.pvl",
 		"beacon.commit",
-		"beaconcrypt/src/beacon.rs:575-582",
+		"beaconcrypt/src/beacon.rs:592-599",
 	),
 	(
 		"fs-records-s2b-window.pvl",
 		"window.cached_removal",
-		"beaconcrypt-core/src/ratchet/refined.rs:700-721",
+		"beaconcrypt-core/src/ratchet/refined.rs:784-805",
 	),
 	(
 		"fs-records-s2b-window.pvl",
 		"window.failure_keeps_entry",
-		"beaconcrypt-core/src/ratchet/concrete.rs:436-443",
+		"beaconcrypt-core/src/ratchet/concrete.rs:446-453",
 	),
 	(
 		"fs-records-s2b-gate.pvl",
 		"gate.sequence_one",
-		"beaconcrypt-core/src/registration.rs:693-699",
+		"beaconcrypt-core/src/registration.rs:721-727",
 	),
 	(
 		"fs-records-s2b-gate.pvl",
 		"gate.abort",
-		"beaconcrypt/src/beacon.rs:566-573",
+		"beaconcrypt/src/beacon.rs:583-590",
 	),
 	(
 		"fs-records-s2b-taskings.pvl",
@@ -18539,17 +19031,17 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b-taskings.pvl",
 		"taskings.allocate",
-		"beaconcrypt-core/src/ratchet/concrete.rs:133-155",
+		"beaconcrypt-core/src/ratchet/concrete.rs:134-156",
 	),
 	(
 		"fs-records-s2b-taskings.pvl",
 		"taskings.advance",
-		"beaconcrypt-core/src/ratchet/concrete.rs:171-182",
+		"beaconcrypt-core/src/ratchet/concrete.rs:172-183",
 	),
 	(
 		"fs-records-s2b-taskings.pvl",
 		"taskings.stays_advanced",
-		"beaconcrypt-core/src/ratchet/concrete.rs:206-209",
+		"beaconcrypt-core/src/ratchet/concrete.rs:207-210",
 	),
 	(
 		"fs-records-s2b-taskings.pvl",
@@ -18569,17 +19061,17 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b-taskings-chosen.pvl",
 		"taskings.allocate",
-		"beaconcrypt-core/src/ratchet/concrete.rs:133-155",
+		"beaconcrypt-core/src/ratchet/concrete.rs:134-156",
 	),
 	(
 		"fs-records-s2b-taskings-chosen.pvl",
 		"taskings.advance",
-		"beaconcrypt-core/src/ratchet/concrete.rs:171-182",
+		"beaconcrypt-core/src/ratchet/concrete.rs:172-183",
 	),
 	(
 		"fs-records-s2b-taskings-chosen.pvl",
 		"taskings.stays_advanced",
-		"beaconcrypt-core/src/ratchet/concrete.rs:206-209",
+		"beaconcrypt-core/src/ratchet/concrete.rs:207-210",
 	),
 	(
 		"fs-records-s2b-taskings-chosen.pvl",
@@ -18589,7 +19081,7 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b-receive.pvl",
 		"beacon.decrypt",
-		"beaconcrypt/src/beacon.rs:220-235",
+		"beaconcrypt/src/beacon.rs:226-241",
 	),
 	(
 		"fs-records-s2b-receive.pvl",
@@ -18604,22 +19096,22 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b-receive.pvl",
 		"core.begin_receive",
-		"beaconcrypt-core/src/ratchet/concrete.rs:259-268",
+		"beaconcrypt-core/src/ratchet/concrete.rs:261-270",
 	),
 	(
 		"fs-records-s2b-receive.pvl",
 		"core.plan_receive",
-		"beaconcrypt-core/src/ratchet/control.rs:223-245",
+		"beaconcrypt-core/src/ratchet/control.rs:228-257",
 	),
 	(
 		"fs-records-s2b-receive.pvl",
 		"core.cached_receive",
-		"beaconcrypt-core/src/ratchet/concrete.rs:270-280",
+		"beaconcrypt-core/src/ratchet/concrete.rs:272-282",
 	),
 	(
 		"fs-records-s2b-receive.pvl",
 		"refined.prepare_cached",
-		"beaconcrypt-core/src/ratchet/refined.rs:317-330",
+		"beaconcrypt-core/src/ratchet/refined.rs:381-394",
 	),
 	(
 		"fs-records-s2b-receive.pvl",
@@ -18634,32 +19126,32 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b-receive.pvl",
 		"core.open_finish",
-		"beaconcrypt-core/src/ratchet/concrete.rs:436-454",
+		"beaconcrypt-core/src/ratchet/concrete.rs:446-464",
 	),
 	(
 		"fs-records-s2b-receive.pvl",
 		"control.cached_removal",
-		"beaconcrypt-core/src/ratchet/control.rs:435-461",
+		"beaconcrypt-core/src/ratchet/control.rs:548-574",
 	),
 	(
 		"fs-records-s2b-receive.pvl",
 		"refined.publish_cached",
-		"beaconcrypt-core/src/ratchet/refined.rs:700-721",
+		"beaconcrypt-core/src/ratchet/refined.rs:784-805",
 	),
 	(
 		"fs-records-s2b-receive.pvl",
 		"core.open_reject",
-		"beaconcrypt-core/src/ratchet/concrete.rs:440-443",
+		"beaconcrypt-core/src/ratchet/concrete.rs:450-453",
 	),
 	(
 		"fs-records-s2b-receive.pvl",
 		"core.future_receive",
-		"beaconcrypt-core/src/ratchet/concrete.rs:282-300",
+		"beaconcrypt-core/src/ratchet/concrete.rs:284-308",
 	),
 	(
 		"fs-records-s2b-receive.pvl",
 		"refined.publish_future",
-		"beaconcrypt-core/src/ratchet/refined.rs:755-778",
+		"beaconcrypt-core/src/ratchet/refined.rs:873-906",
 	),
 	(
 		"fs-records-s2b.pvl",
@@ -18679,17 +19171,17 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b.pvl",
 		"server.identity_tag",
-		"beaconcrypt-core/src/registration.rs:140-144",
+		"beaconcrypt-core/src/registration.rs:145-149",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"server.signatures",
-		"beaconcrypt-core/src/registration.rs:175-186",
+		"beaconcrypt-core/src/registration.rs:180-191",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"server.validate_init_kex",
-		"beaconcrypt-core/src/registration.rs:208-217",
+		"beaconcrypt-core/src/registration.rs:213-222",
 	),
 	(
 		"fs-records-s2b.pvl",
@@ -18759,22 +19251,22 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b.pvl",
 		"server.prepare_commit",
-		"beaconcrypt-core/src/registration.rs:880-889",
+		"beaconcrypt-core/src/registration.rs:908-917",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"core.prepare_commit_ad",
-		"beaconcrypt-core/src/registration.rs:889-892",
+		"beaconcrypt-core/src/registration.rs:917-920",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"server.ratchet_start",
-		"beaconcrypt-core/src/registration.rs:927-928",
+		"beaconcrypt-core/src/registration.rs:955-956",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"server.associated_data",
-		"beaconcrypt-core/src/registration.rs:962-962",
+		"beaconcrypt-core/src/registration.rs:990-990",
 	),
 	(
 		"fs-records-s2b.pvl",
@@ -18799,7 +19291,7 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b.pvl",
 		"server.commit",
-		"beaconcrypt-core/src/registration.rs:1225-1234",
+		"beaconcrypt-core/src/registration.rs:1253-1262",
 	),
 	(
 		"fs-records-s2b.pvl",
@@ -18809,17 +19301,17 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b.pvl",
 		"beacon.new",
-		"beaconcrypt/src/beacon.rs:101-133",
+		"beaconcrypt/src/beacon.rs:107-139",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"beacon.one_time",
-		"beaconcrypt/src/beacon.rs:365-369",
+		"beaconcrypt/src/beacon.rs:371-375",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"beacon.start",
-		"beaconcrypt/src/beacon.rs:395-408",
+		"beaconcrypt/src/beacon.rs:401-414",
 	),
 	(
 		"fs-records-s2b.pvl",
@@ -18829,22 +19321,22 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b.pvl",
 		"beacon.sign",
-		"beaconcrypt-core/src/registration.rs:531-542",
+		"beaconcrypt-core/src/registration.rs:559-570",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"beacon.bundle_return",
-		"beaconcrypt/src/beacon.rs:473-473",
+		"beaconcrypt/src/beacon.rs:479-479",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"beacon.finish",
-		"beaconcrypt/src/beacon.rs:483-489",
+		"beaconcrypt/src/beacon.rs:489-495",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"beacon.decode",
-		"beaconcrypt/src/beacon.rs:501-511",
+		"beaconcrypt/src/beacon.rs:507-517",
 	),
 	(
 		"fs-records-s2b.pvl",
@@ -18879,22 +19371,22 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b.pvl",
 		"beacon.ratchet_start",
-		"beaconcrypt-core/src/registration.rs:668-671",
+		"beaconcrypt-core/src/registration.rs:696-699",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"beacon.associated_data",
-		"beaconcrypt-core/src/registration.rs:697-698",
+		"beaconcrypt-core/src/registration.rs:725-726",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"core.finish_ad",
-		"beaconcrypt-core/src/registration.rs:389-392",
+		"beaconcrypt-core/src/registration.rs:417-420",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"beacon.receive",
-		"beaconcrypt/src/beacon.rs:548-570",
+		"beaconcrypt/src/beacon.rs:565-587",
 	),
 	(
 		"fs-records-s2b.pvl",
@@ -18904,12 +19396,12 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b.pvl",
 		"beacon.sequence_one",
-		"beaconcrypt-core/src/registration.rs:693-699",
+		"beaconcrypt-core/src/registration.rs:721-727",
 	),
 	(
 		"fs-records-s2b.pvl",
 		"beacon.binding",
-		"beaconcrypt-core/src/registration.rs:814-828",
+		"beaconcrypt-core/src/registration.rs:842-856",
 	),
 	(
 		"fs-records-s2b.pvl",
@@ -18924,22 +19416,22 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-s2b.pvl",
 		"beacon.commit",
-		"beaconcrypt/src/beacon.rs:575-582",
+		"beaconcrypt/src/beacon.rs:592-599",
 	),
 	(
 		"fs-records-b2s-window.pvl",
 		"window.cached_removal",
-		"beaconcrypt-core/src/ratchet/refined.rs:700-721",
+		"beaconcrypt-core/src/ratchet/refined.rs:784-805",
 	),
 	(
 		"fs-records-b2s-window.pvl",
 		"window.failure_keeps_entry",
-		"beaconcrypt-core/src/ratchet/concrete.rs:436-443",
+		"beaconcrypt-core/src/ratchet/concrete.rs:446-453",
 	),
 	(
 		"fs-records-b2s-sends.pvl",
 		"sends.encrypt",
-		"beaconcrypt/src/beacon.rs:192-209",
+		"beaconcrypt/src/beacon.rs:198-215",
 	),
 	(
 		"fs-records-b2s-sends.pvl",
@@ -18949,22 +19441,22 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s-sends.pvl",
 		"sends.allocate",
-		"beaconcrypt-core/src/ratchet/concrete.rs:133-155",
+		"beaconcrypt-core/src/ratchet/concrete.rs:134-156",
 	),
 	(
 		"fs-records-b2s-sends.pvl",
 		"sends.advance",
-		"beaconcrypt-core/src/ratchet/concrete.rs:171-182",
+		"beaconcrypt-core/src/ratchet/concrete.rs:172-183",
 	),
 	(
 		"fs-records-b2s-sends.pvl",
 		"sends.stays_advanced",
-		"beaconcrypt-core/src/ratchet/concrete.rs:206-209",
+		"beaconcrypt-core/src/ratchet/concrete.rs:207-210",
 	),
 	(
 		"fs-records-b2s-sends-chosen.pvl",
 		"sends.encrypt",
-		"beaconcrypt/src/beacon.rs:192-209",
+		"beaconcrypt/src/beacon.rs:198-215",
 	),
 	(
 		"fs-records-b2s-sends-chosen.pvl",
@@ -18974,17 +19466,17 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s-sends-chosen.pvl",
 		"sends.allocate",
-		"beaconcrypt-core/src/ratchet/concrete.rs:133-155",
+		"beaconcrypt-core/src/ratchet/concrete.rs:134-156",
 	),
 	(
 		"fs-records-b2s-sends-chosen.pvl",
 		"sends.advance",
-		"beaconcrypt-core/src/ratchet/concrete.rs:171-182",
+		"beaconcrypt-core/src/ratchet/concrete.rs:172-183",
 	),
 	(
 		"fs-records-b2s-sends-chosen.pvl",
 		"sends.stays_advanced",
-		"beaconcrypt-core/src/ratchet/concrete.rs:206-209",
+		"beaconcrypt-core/src/ratchet/concrete.rs:207-210",
 	),
 	(
 		"fs-records-b2s-receive.pvl",
@@ -19019,22 +19511,22 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s-receive.pvl",
 		"core.begin_receive",
-		"beaconcrypt-core/src/ratchet/concrete.rs:259-268",
+		"beaconcrypt-core/src/ratchet/concrete.rs:261-270",
 	),
 	(
 		"fs-records-b2s-receive.pvl",
 		"core.plan_receive",
-		"beaconcrypt-core/src/ratchet/control.rs:223-245",
+		"beaconcrypt-core/src/ratchet/control.rs:228-257",
 	),
 	(
 		"fs-records-b2s-receive.pvl",
 		"core.cached_receive",
-		"beaconcrypt-core/src/ratchet/concrete.rs:270-280",
+		"beaconcrypt-core/src/ratchet/concrete.rs:272-282",
 	),
 	(
 		"fs-records-b2s-receive.pvl",
 		"refined.prepare_cached",
-		"beaconcrypt-core/src/ratchet/refined.rs:317-330",
+		"beaconcrypt-core/src/ratchet/refined.rs:381-394",
 	),
 	(
 		"fs-records-b2s-receive.pvl",
@@ -19049,17 +19541,17 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s-receive.pvl",
 		"core.open_finish",
-		"beaconcrypt-core/src/ratchet/concrete.rs:436-454",
+		"beaconcrypt-core/src/ratchet/concrete.rs:446-464",
 	),
 	(
 		"fs-records-b2s-receive.pvl",
 		"control.cached_removal",
-		"beaconcrypt-core/src/ratchet/control.rs:435-461",
+		"beaconcrypt-core/src/ratchet/control.rs:548-574",
 	),
 	(
 		"fs-records-b2s-receive.pvl",
 		"refined.publish_cached",
-		"beaconcrypt-core/src/ratchet/refined.rs:700-721",
+		"beaconcrypt-core/src/ratchet/refined.rs:784-805",
 	),
 	(
 		"fs-records-b2s-receive.pvl",
@@ -19069,17 +19561,17 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s-receive.pvl",
 		"core.open_reject",
-		"beaconcrypt-core/src/ratchet/concrete.rs:440-443",
+		"beaconcrypt-core/src/ratchet/concrete.rs:450-453",
 	),
 	(
 		"fs-records-b2s-receive.pvl",
 		"core.future_receive",
-		"beaconcrypt-core/src/ratchet/concrete.rs:282-300",
+		"beaconcrypt-core/src/ratchet/concrete.rs:284-308",
 	),
 	(
 		"fs-records-b2s-receive.pvl",
 		"refined.publish_future",
-		"beaconcrypt-core/src/ratchet/refined.rs:755-778",
+		"beaconcrypt-core/src/ratchet/refined.rs:873-906",
 	),
 	(
 		"fs-records-b2s.pvl",
@@ -19099,17 +19591,17 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s.pvl",
 		"server.identity_tag",
-		"beaconcrypt-core/src/registration.rs:140-144",
+		"beaconcrypt-core/src/registration.rs:145-149",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"server.signatures",
-		"beaconcrypt-core/src/registration.rs:175-186",
+		"beaconcrypt-core/src/registration.rs:180-191",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"server.validate_init_kex",
-		"beaconcrypt-core/src/registration.rs:208-217",
+		"beaconcrypt-core/src/registration.rs:213-222",
 	),
 	(
 		"fs-records-b2s.pvl",
@@ -19174,12 +19666,12 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s.pvl",
 		"server.prepare_commit",
-		"beaconcrypt-core/src/registration.rs:880-889",
+		"beaconcrypt-core/src/registration.rs:908-917",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"server.ratchet_start",
-		"beaconcrypt-core/src/registration.rs:927-928",
+		"beaconcrypt-core/src/registration.rs:955-956",
 	),
 	(
 		"fs-records-b2s.pvl",
@@ -19189,12 +19681,12 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s.pvl",
 		"server.associated_data",
-		"beaconcrypt-core/src/registration.rs:962-962",
+		"beaconcrypt-core/src/registration.rs:990-990",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"core.prepare_commit_ad",
-		"beaconcrypt-core/src/registration.rs:889-892",
+		"beaconcrypt-core/src/registration.rs:917-920",
 	),
 	(
 		"fs-records-b2s.pvl",
@@ -19214,7 +19706,7 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s.pvl",
 		"server.commit",
-		"beaconcrypt-core/src/registration.rs:1225-1234",
+		"beaconcrypt-core/src/registration.rs:1253-1262",
 	),
 	(
 		"fs-records-b2s.pvl",
@@ -19224,22 +19716,22 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s.pvl",
 		"core.receive_counter_start",
-		"beaconcrypt-core/src/ratchet/concrete.rs:39-41",
+		"beaconcrypt-core/src/ratchet/concrete.rs:40-42",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"beacon.new",
-		"beaconcrypt/src/beacon.rs:101-133",
+		"beaconcrypt/src/beacon.rs:107-139",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"beacon.one_time",
-		"beaconcrypt/src/beacon.rs:365-369",
+		"beaconcrypt/src/beacon.rs:371-375",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"beacon.start",
-		"beaconcrypt/src/beacon.rs:395-408",
+		"beaconcrypt/src/beacon.rs:401-414",
 	),
 	(
 		"fs-records-b2s.pvl",
@@ -19249,22 +19741,22 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s.pvl",
 		"beacon.sign",
-		"beaconcrypt-core/src/registration.rs:531-542",
+		"beaconcrypt-core/src/registration.rs:559-570",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"beacon.bundle_return",
-		"beaconcrypt/src/beacon.rs:473-473",
+		"beaconcrypt/src/beacon.rs:479-479",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"beacon.finish",
-		"beaconcrypt/src/beacon.rs:483-489",
+		"beaconcrypt/src/beacon.rs:489-495",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"beacon.decode",
-		"beaconcrypt/src/beacon.rs:501-511",
+		"beaconcrypt/src/beacon.rs:507-517",
 	),
 	(
 		"fs-records-b2s.pvl",
@@ -19299,7 +19791,7 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s.pvl",
 		"beacon.ratchet_start",
-		"beaconcrypt-core/src/registration.rs:668-671",
+		"beaconcrypt-core/src/registration.rs:696-699",
 	),
 	(
 		"fs-records-b2s.pvl",
@@ -19309,27 +19801,27 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s.pvl",
 		"beacon.associated_data",
-		"beaconcrypt-core/src/registration.rs:697-698",
+		"beaconcrypt-core/src/registration.rs:725-726",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"core.finish_ad",
-		"beaconcrypt-core/src/registration.rs:389-392",
+		"beaconcrypt-core/src/registration.rs:417-420",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"beacon.receive",
-		"beaconcrypt/src/beacon.rs:548-570",
+		"beaconcrypt/src/beacon.rs:565-587",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"beacon.sequence_one",
-		"beaconcrypt-core/src/registration.rs:693-699",
+		"beaconcrypt-core/src/registration.rs:721-727",
 	),
 	(
 		"fs-records-b2s.pvl",
 		"beacon.binding",
-		"beaconcrypt-core/src/registration.rs:814-828",
+		"beaconcrypt-core/src/registration.rs:842-856",
 	),
 	(
 		"fs-records-b2s.pvl",
@@ -19344,7 +19836,7 @@ const FS_FIDELITY: &[(&str, &str, &str)] = &[
 	(
 		"fs-records-b2s.pvl",
 		"beacon.commit",
-		"beaconcrypt/src/beacon.rs:575-582",
+		"beaconcrypt/src/beacon.rs:592-599",
 	),
 ];
 

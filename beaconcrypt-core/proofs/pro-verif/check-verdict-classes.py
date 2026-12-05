@@ -504,7 +504,7 @@ def validate_scope(rows):
         }
         fixture |= checker == "check-results.awk" and (
             target == "hkdf-prefix-conformance"
-            or (target == "failed-receive-compromise" and position in {7, 8})
+            or (target == "failed-receive-compromise" and position in {8, 9})
         )
         if fixture and row["class"] != "definitional":
             raise ValueError(

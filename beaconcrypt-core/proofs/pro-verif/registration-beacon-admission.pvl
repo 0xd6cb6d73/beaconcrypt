@@ -19,11 +19,17 @@ event RegistrationBeaconOpened(channel, bitstring, sequence, bitstring, bitstrin
 event RegistrationBeaconCommitted(channel, bitstring, bitstring, key_id, bitstring, bitstring, bitstring, bitstring, receive_cache).
 event RegistrationBeaconReturned(channel, bitstring, bitstring).
 event RegistrationBeaconFailed(channel, bitstring).
+event RegistrationBeaconRejected(channel, bitstring).
 event RegistrationBeaconClosedRejected(channel, bitstring).
 
 let RegistrationBeaconFailure(owner: channel, token: channel, reply: channel, attempt: bitstring) =
   event RegistrationBeaconFailed(owner, attempt);
   (out(token, registration_beacon_aborted()) | out(reply, registration_beacon_failure())).
+
+(* A response rejected before the pinned Server ML-DSA-65 signature verifies returns the intact pending registration: the source restores InitSent with the same keys and returns None, so the next candidate response is processed by the same owner. Nothing secret-dependent has run on this path. *)
+let RegistrationBeaconRejection(owner: channel, token: channel, reply: channel, attempt: bitstring) =
+  event RegistrationBeaconRejected(owner, attempt);
+  (out(token, registration_beacon_init_sent()) | out(reply, registration_beacon_failure())).
 
 (* The immutable parsed target chooses a source-equivalent receive-plan branch.
    This Boolean is inspected only after the same opening has executed. The
@@ -83,8 +89,7 @@ let RegistrationBeaconAfterRoot(owner: channel, token: channel, reply: channel,
     ) else RegistrationBeaconFailure(owner, token, reply, attempt)
   ) else RegistrationBeaconFailure(owner, token, reply, attempt).
 
-(* Decode and typed field/conversion failures retain the actual preparation
-   order. Decapsulation precedes DH1..DH4; pinning occurs after those calls. *)
+(* Decode and typed field/conversion failures retain the actual preparation order. A decode failure and stages 1..3 (fixed-width packet construction, transcript hash, pinned ML-DSA-65 verification) are rejected before the signature verifies and keep the registration pending; stage 4 (the AD hash after verification) and every later failure abort. Decapsulation precedes DH1..DH4; pinning occurs after those calls. *)
 let RegistrationBeaconPrepare(owner: channel, token: channel, reply: channel,
   attempt: bitstring, raw: bitstring, pinned_identity: bitstring, server_id: key_id,
   identity_secret: bitstring, prekey_secret: bitstring, one_time_secret: bitstring,
@@ -138,11 +143,12 @@ let RegistrationBeaconPrepare(owner: channel, token: channel, reply: channel,
               ) else RegistrationBeaconFailure(owner, token, reply, attempt)
             ) else RegistrationBeaconFailure(owner, token, reply, attempt)
           ) else RegistrationBeaconFailure(owner, token, reply, attempt)
-        ) else RegistrationBeaconFailure(owner, token, reply, attempt)
-      ) else RegistrationBeaconFailure(owner, token, reply, attempt)
-    ) else RegistrationBeaconFailure(owner, token, reply, attempt)
-  ) else RegistrationBeaconFailure(owner, token, reply, attempt).
+        ) else RegistrationBeaconRejection(owner, token, reply, attempt)
+      ) else RegistrationBeaconRejection(owner, token, reply, attempt)
+    ) else RegistrationBeaconRejection(owner, token, reply, attempt)
+  ) else RegistrationBeaconRejection(owner, token, reply, attempt).
 
+(* Every attempt takes the private state token. A pre-verification rejection writes InitSent back, so the replicated input admits the next candidate response with the same keys; completion and every post-verification abort write a terminal state that later attempts observe as closed. *)
 let RegistrationBeaconOwner(pinned_identity: bitstring, server_id: key_id) =
   new identity_secret: bitstring;
   new prekey_secret: bitstring;

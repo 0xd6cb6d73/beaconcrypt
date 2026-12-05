@@ -325,8 +325,8 @@ const ADDITIONAL: &[(&str, &str, &str, &str, &str)] = &[
 		"auth",
 		"",
 		"authenticate_response",
-		"begin_response_authentication(pending,packet)?;letdigest=execute_hash(&pending.request());letpending=pending.resume(digest)?;letverified=verify_requested(&pending.request());letpending=pending.resume(verified)?;letdigest=execute_hash(&pending.request());pending.resume(digest)",
-		"MLDSA native response hash-before-verification order",
+		"matchbeaconcrypt_core::registration::begin_response_authentication(pending,packet){Ok(pending)=>pending,Err(rejected)=>returnErr(ResponseFailure::Rejected(rejected)),};letdigest=execute_hash(&pending.request());letpending=matchpending.resume(digest){Ok(pending)=>pending,Err(rejected)=>returnErr(ResponseFailure::Rejected(rejected)),};letverified=verify_requested(&pending.request());letpending=matchpending.resume(verified){Ok(pending)=>pending,Err(rejected)=>returnErr(ResponseFailure::Rejected(rejected)),};letdigest=execute_hash(&pending.request());matchpending.resume(digest){Ok(authenticated)=>Ok(authenticated),Err(aborted)=>Err(ResponseFailure::Aborted(aborted)),}",
+		"MLDSA native response hash-before-verification order; pre-verification failures Rejected, AD hash failure Aborted",
 	),
 	(
 		"pqxdh",
@@ -537,8 +537,38 @@ const AUTHENTICATION: &[(&str, &str, &str, &str)] = &[
 	(
 		"impl<'a> ResponseMldsaVerification",
 		"resume",
-		"if!verified{returnErr(self.pending.abort());}",
+		"if!verified{returnErr(reject_response(self.pending));}",
 		"MLDSA pinned response verification before KEM, DH and installation",
+	),
+	(
+		"",
+		"begin_response_authentication",
+		"letpacket=matchpacket{Some(packet)=>packet,None=>returnErr(reject_response(pending)),};",
+		"registration missing or malformed response packet keeps the pending registration",
+	),
+	(
+		"",
+		"begin_response_authentication",
+		"letapplication_len=matchu64::try_from(packet.application.len()){Ok(length)=>length,Err(_)=>returnErr(reject_response(pending)),};",
+		"registration response length conversion failure keeps the pending registration",
+	),
+	(
+		"impl<'a> ResponseHash",
+		"resume",
+		"letdigest=matchdigest{Some(digest)=>digest,None=>returnErr(reject_response(self.pending)),};",
+		"registration response transcript hash failure keeps the pending registration",
+	),
+	(
+		"impl RejectedResponse",
+		"into_pending",
+		"self.pending",
+		"registration rejected response returns its intact pending registration",
+	),
+	(
+		"",
+		"reject_response",
+		"RejectedResponse{pending}",
+		"registration rejection retains the exact pending registration",
 	),
 	(
 		"impl BeaconInitState",
@@ -707,7 +737,7 @@ const NATIVE_AUTHENTICATION: &[(&str, &str, &str)] = &[
 	),
 	(
 		"authenticate_response",
-		"letverified=verify_requested(&pending.request());letpending=pending.resume(verified)?",
+		"letverified=verify_requested(&pending.request());letpending=matchpending.resume(verified){Ok(pending)=>pending,Err(rejected)=>returnErr(ResponseFailure::Rejected(rejected)),};",
 		"MLDSA actual response verifier response",
 	),
 ];
@@ -916,6 +946,16 @@ const BEACON_LIFECYCLE: &[(&str, &str, &str)] = &[
 		"letaborted=match&self.state{BeaconState::InitSent{pending,..}=>pending.aborted_state(),_=>returnNone,};",
 		"registration finish InitSent gate",
 	),
+	(
+		"finish_registration",
+		"Err(auth::ResponseFailure::Rejected(rejected))=>{self.state=BeaconState::InitSent{pending:rejected.into_pending(),prekey,onetime_key,pq_key,};returnNone;}",
+		"registration pre-verification rejection restores InitSent with the same keys",
+	),
+	(
+		"finish_registration",
+		"Err(auth::ResponseFailure::Aborted(control))=>{self.state=BeaconState::Aborted{control};returnNone;}",
+		"registration post-verification authentication failure aborts",
+	),
 ];
 
 const SERVER_LIFECYCLE: &[(&str, &str)] = &[
@@ -1040,10 +1080,10 @@ pub(super) fn authentication(snapshot: &Snapshot) -> Result<(), String> {
 	require_ordered_once(
 		&response,
 		&[
-			"begin_response_authentication(pending,packet)?",
+			"begin_response_authentication(pending,packet){Ok(pending)=>pending,Err(rejected)=>returnErr(ResponseFailure::Rejected(rejected)),};",
 			"letverified=verify_requested(&pending.request());",
-			"letpending=pending.resume(verified)?;",
-			"letdigest=execute_hash(&pending.request());pending.resume(digest)",
+			"letpending=matchpending.resume(verified){Ok(pending)=>pending,Err(rejected)=>returnErr(ResponseFailure::Rejected(rejected)),};",
+			"letdigest=execute_hash(&pending.request());matchpending.resume(digest){Ok(authenticated)=>Ok(authenticated),Err(aborted)=>Err(ResponseFailure::Aborted(aborted)),}",
 		],
 		"registration response signature before AD hash",
 	)?;
@@ -1071,7 +1111,7 @@ pub(super) fn authentication(snapshot: &Snapshot) -> Result<(), String> {
 	require_ordered_once(
 		&verified,
 		&[
-			"if!verified{returnErr(self.pending.abort());}",
+			"if!verified{returnErr(reject_response(self.pending));}",
 			"self.pending.binding.ad_transcript(",
 			"Ok(BeaconAdHash{",
 		],
@@ -1178,6 +1218,8 @@ pub(super) fn runtime(snapshot: &Snapshot) -> Result<(), String> {
 			"core::mem::replace(&mutself.state,BeaconState::Aborted{control:aborted})",
 			"decode_response(bytes)",
 			"auth::authenticate_response(pending,packet)",
+			"Err(auth::ResponseFailure::Rejected(rejected))=>{self.state=BeaconState::InitSent{pending:rejected.into_pending(),prekey,onetime_key,pq_key,};returnNone;}",
+			"Err(auth::ResponseFailure::Aborted(control))=>{self.state=BeaconState::Aborted{control};returnNone;}",
 			"agreement::begin_beacon_agreement(authenticated)",
 			"registration::begin_beacon_completion(agreement)",
 			"letmuteffect=matchpending.resume(Some(response))",
@@ -1314,10 +1356,11 @@ pub(super) fn lifecycle(snapshot: &Snapshot) -> Result<(), String> {
 		return Err("registration fallible work moved after state replacement".into());
 	}
 	let beacon = compact(&uncommented_rust(&snapshot.adapter_beacon)?);
+	// InitSent is published by the two bundle arms and restored, with the same keys, only by the pre-verification response rejection of finish_registration.
 	for (constructor, expected) in [
 		("self.state=BeaconState::Fresh{", 1),
 		("self.state=BeaconState::FreshWithCoins{", 1),
-		("self.state=BeaconState::InitSent{", 2),
+		("self.state=BeaconState::InitSent{", 3),
 		("self.state=BeaconState::Established{", 1),
 	] {
 		if super::count(&beacon, constructor) != expected {
@@ -1783,7 +1826,7 @@ fn extracted_registration_operand_and_continuation_mutations_are_rejected() {
 	}
 	eprintln!("extracted registration source mutations: {count}");
 	assert_eq!(
-		count, 491,
+		count, 504,
 		"reviewed registration coverage unexpectedly changed"
 	);
 }
@@ -1987,8 +2030,29 @@ fn registration_failure_bypass_and_publication_order_controls_are_rejected() {
 			"registration",
 			"impl<'a> ResponseMldsaVerification",
 			"resume",
-			"if!verified{returnErr(self.pending.abort());}",
-			"iffalse{returnErr(self.pending.abort());}",
+			"if!verified{returnErr(reject_response(self.pending));}",
+			"iffalse{returnErr(reject_response(self.pending));}",
+		),
+		(
+			"registration",
+			"impl<'a> ResponseHash",
+			"resume",
+			"None=>returnErr(reject_response(self.pending)),",
+			"None=>returnErr(self.pending.abort()),",
+		),
+		(
+			"auth",
+			"",
+			"authenticate_response",
+			"Err(aborted)=>Err(ResponseFailure::Aborted(aborted)),",
+			"Err(aborted)=>Err(ResponseFailure::Rejected(aborted)),",
+		),
+		(
+			"beacon",
+			"",
+			"finish_registration",
+			"self.state=BeaconState::InitSent{pending:rejected.into_pending(),prekey,onetime_key,pq_key,};",
+			"self.state=BeaconState::Aborted{control:rejected.abort()};",
 		),
 		(
 			"registration",
@@ -2039,7 +2103,7 @@ fn registration_failure_bypass_and_publication_order_controls_are_rejected() {
 		);
 		count += 1;
 	}
-	assert_eq!(count, 31);
+	assert_eq!(count, 34);
 }
 
 #[test]

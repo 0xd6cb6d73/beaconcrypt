@@ -22,7 +22,7 @@ MODEL_SHA256 = {
     "production-transcript-interface.pvl": "b302b3f87e6215f0ed1c3439df6ba3dd1aab6a086e9a7ee3ab6fb98182f1f308",
     "crypto.pvl": "1c56f4c67c8d5c0193acf3fc9d1570aa729b2b1ecc05418cca3e47f0afa1a0ef",
     "extraction/lib.pvl": "9b092c36ee8b8e25fb8a1be6c6934210c243cbd87249acf36d0e2fa2c4417608",
-    "environment.pvl": "5b99e3dde14e824f625ff07c30d52ae797048b63d0fe5131391e026b02b57979",
+    "environment.pvl": "978474c2501629953d972a1a3f10205e284c390d155b42516da50ef136e8583d",
     "mldsa-auth.pvl": "f0327d648099b035b4e374467ee31f038a2a884f51fe980719b90372d18f1f05",
     "quantum-capabilities.pvl": "215da20adfe2ec160ee1793e2a1041f826755126c13f5634eda59bfdf09f88cd",
     "mldsa-joint-session.pvl": "334ed8242f5d693aa10e8dabdca5dd5fb678086b59bd2d15defafc3489ef4fe2",

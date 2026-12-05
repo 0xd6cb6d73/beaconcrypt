@@ -189,8 +189,8 @@ class ClassificationTests(unittest.TestCase):
     def test_fixture_promotion_rejected(self):
         for target, position in (
             ("hkdf-prefix-conformance", "1"),
-            ("failed-receive-compromise", "7"),
             ("failed-receive-compromise", "8"),
+            ("failed-receive-compromise", "9"),
         ):
             rows = copy.deepcopy(self.rows)
             row = next(

@@ -33,3 +33,6 @@ query owner:channel, attempt:bitstring, raw:bitstring, assigned:key_id, ad:bitst
  event(RegistrationBeaconPrepared(owner,attempt,root,send,hkdf_first_32(hkdf_sha512_no_salt(root,initial_ratchet_domain())))) &&
  send=hkdf_second_32(hkdf_sha512_no_salt(root,initial_ratchet_domain())) &&
  receive=hkdf_second_32(hkdf_sha512_no_salt(hkdf_first_32(hkdf_sha512_no_salt(root,initial_ratchet_domain())),symmetric_ratchet_domain())) && cache=receive_cache_empty().
+(* A pre-verification rejection, which restores InitSent, is still one owner attempt. *)
+query owner:channel, attempt:bitstring, raw:bitstring;
+ event(RegistrationBeaconRejected(owner,attempt)) ==> event(RegistrationBeaconAttempt(owner,attempt,raw)).

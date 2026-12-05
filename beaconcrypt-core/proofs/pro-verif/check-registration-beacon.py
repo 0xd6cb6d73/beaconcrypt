@@ -29,8 +29,9 @@ PRIMARY = [
     "event(RegistrationBeaconClosedRejected(owner_2,attempt_2)) ==> event(RegistrationBeaconAttempt(owner_2,prior,raw_1))",
     "event(RegistrationBeaconPinRejected(owner_2,attempt_2,server)) ==> event(RegistrationBeaconDhComplete(owner_2,attempt_2,server)) && event(RegistrationBeaconSharedCleared(owner_2,attempt_2))",
     "event(RegistrationBeaconCommitted(owner_2,attempt_2,raw_1,assigned_1,ad,payload,send_1,receive_1,cache)) ==> event(RegistrationBeaconPrepared(owner_2,attempt_2,root_1,send_1,hkdf_first_32(hkdf_sha512_no_salt(root_1,initial_ratchet_domain)))) && send_1 = hkdf_second_32(hkdf_sha512_no_salt(root_1,initial_ratchet_domain)) && receive_1 = hkdf_second_32(hkdf_sha512_no_salt(hkdf_first_32(hkdf_sha512_no_salt(root_1,initial_ratchet_domain)),symmetric_ratchet_domain)) && cache = receive_cache_empty",
+    "event(RegistrationBeaconRejected(owner_2,attempt_2)) ==> event(RegistrationBeaconAttempt(owner_2,attempt_2,raw_1))",
 ]
-VERDICTS = ["true"] * 6 + ["unknown", "true", "true"]
+VERDICTS = ["true"] * 6 + ["unknown", "true", "true", "true"]
 TAIL = [
     "not event(RegistrationBeaconControlFirstSuccess)",
     "not event(RegistrationBeaconControlFirstFailure)",
@@ -95,6 +96,8 @@ def check_source_order():
             "BeaconState::InitSent { pending, prekey, onetime_key, pq_key, } = previous",
             "decode_response(bytes).and_then(|response| { ResponsePacket::from_slices(response.identity_key, response.ephemeral_key, response.kem_cipher_text, response.key_id, response.app_cipher_text, response.signature,)",
             "auth::authenticate_response(pending, packet)",
+            "Err(auth::ResponseFailure::Rejected(rejected)) => { self.state = BeaconState::InitSent { pending: rejected.into_pending(), prekey, onetime_key, pq_key, }; return None; }",
+            "Err(auth::ResponseFailure::Aborted(control)) => { self.state = BeaconState::Aborted { control }; return None; }",
             "crate::pqxdh::execute_beacon_agreement(agreement::begin_beacon_agreement(authenticated), crate::pqxdh::RegistrationKeys { identity_secret: self.identity_sk(), beacon_prekey: Some(&prekey.secret_key), beacon_one_time: Some(&onetime_key.secret_key), beacon_kem: Some(&pq_key.secret_key), },)",
             "AgreementEffect::BeaconComplete(agreement) => agreement,",
             "AgreementEffect::Rejected(Some(control)) => { self.state = BeaconState::Aborted { control }; return None; }",
@@ -117,24 +120,61 @@ def check_source_order():
         ],
         "impl ProviderBeacon for Beacon {",
     )
+    # Three post-agreement continuations install Aborted through Err(control), the post-verification authentication failure through its own Aborted arm, and only the pre-verification rejection restores InitSent.
     if (
         body.count(
             "Err(control)=>{self.state=BeaconState::Aborted{control};returnNone;}"
         )
-        != 4
+        != 3
+        or body.count("self.state=BeaconState::InitSent{") != 1
     ):
         raise ValueError("active core terminal failure installation changed")
-    BASE.source_order(
+    # Every failure before the pinned Server ML-DSA-65 signature verifies is Rejected with the intact pending registration; the AD hash after verification is the only Aborted failure of response authentication.
+    auth = BASE.source_order(
         root,
         "beaconcrypt/src/auth.rs",
         "pub(crate) fn authenticate_response",
         [
-            "registration::begin_response_authentication(pending, packet)?",
-            "let digest = execute_hash(&pending.request()); let pending = pending.resume(digest)?;",
-            "verify_requested(&pending.request())",
-            "let pending = pending.resume(verified)?;",
-            "let digest = execute_hash(&pending.request()); pending.resume(digest)",
+            "match beaconcrypt_core::registration::begin_response_authentication(pending, packet) { Ok(pending) => pending, Err(rejected) => return Err(ResponseFailure::Rejected(rejected)), };",
+            "let digest = execute_hash(&pending.request()); let pending = match pending.resume(digest) { Ok(pending) => pending, Err(rejected) => return Err(ResponseFailure::Rejected(rejected)), };",
+            "let verified = verify_requested(&pending.request()); let pending = match pending.resume(verified) { Ok(pending) => pending, Err(rejected) => return Err(ResponseFailure::Rejected(rejected)), };",
+            "let digest = execute_hash(&pending.request()); match pending.resume(digest) { Ok(authenticated) => Ok(authenticated), Err(aborted) => Err(ResponseFailure::Aborted(aborted)), }",
         ],
+    )
+    if (
+        auth.count("ResponseFailure::Rejected(") != 3
+        or auth.count("ResponseFailure::Aborted(") != 1
+    ):
+        raise ValueError("response authentication failure classification changed")
+    for anchor, tokens in [
+        (
+            "pub fn begin_response_authentication<'a>(",
+            [
+                "None => return Err(reject_response(pending)),",
+                "Err(_) => return Err(reject_response(pending)),",
+            ],
+        ),
+        (
+            "impl<'a> ResponseHash<'a>",
+            ["None => return Err(reject_response(self.pending)),"],
+        ),
+        (
+            "impl<'a> ResponseMldsaVerification<'a>",
+            ["if !verified { return Err(reject_response(self.pending)); }"],
+        ),
+    ]:
+        BASE.source_order(root, "beaconcrypt-core/src/registration.rs", anchor, tokens)
+    BASE.source_order(
+        root,
+        "beaconcrypt-core/src/registration.rs",
+        "pub struct RejectedResponse",
+        ["pending: BeaconPending,"],
+    )
+    BASE.source_order(
+        root,
+        "beaconcrypt-core/src/registration.rs",
+        "const fn reject_response(",
+        ["RejectedResponse { pending }"],
     )
     begin = BASE.rust_body(
         root, "beaconcrypt-core/src/agreement.rs", "pub fn begin_beacon_agreement"
@@ -314,9 +354,25 @@ def check_source_order():
         "material, next, skipped, true, failure_stage)",
         "material, next, skipped, false, failure_stage)",
         "out(token, registration_beacon_aborted())",
+        "(out(token, registration_beacon_init_sent()) | out(reply, registration_beacon_failure()))",
     ]:
         if model.count(token) != 1:
             raise ValueError("source plan/abort anchor changed: " + token)
+    # The decode failure and stages 1..3 precede the signature check and keep the registration pending; stage 4 and every later failure abort. The four outermost failure continuations of the preparation are those cases.
+    routes = [
+        line.strip()
+        for line in prepare.split("\n")
+        if line.strip().startswith(") else RegistrationBeacon")
+    ]
+    if (
+        model.count("RegistrationBeaconRejection(") != 5
+        or len(routes) != 19
+        or any("Rejection(" in line for line in routes[:-4])
+        or routes[-4:]
+        != [") else RegistrationBeaconRejection(owner, token, reply, attempt)"] * 3
+        + [") else RegistrationBeaconRejection(owner, token, reply, attempt)."]
+    ):
+        raise ValueError("pre-verification rejection routing changed")
     if "get registration_set_origin" in model or "new assigned" in model:
         raise ValueError("origin or fresh-ID admission added")
     subprocess.run(
@@ -411,6 +467,8 @@ def control_cases():
         )
     )
     no_prefix = ["true", "false", "true", "false", "true", "true", "true", "true"]
+    # A pre-verification rejection restores InitSent: the genuine retry completes and no retry closes.
+    restored = ["true", "false", "false", "true", "false", "true", "false", "false"]
     cases.append(
         (
             "malformed-response",
@@ -420,7 +478,7 @@ def control_cases():
                     "let first_raw = BEACON_CONTROL_PAYLOAD",
                 )
             ],
-            no_prefix,
+            restored,
         )
     )
     verdicts = rejected.copy()
@@ -433,7 +491,12 @@ def control_cases():
         )
     )
     for stage in range(1, 16):
-        verdicts = no_prefix.copy() if stage <= 10 else rejected.copy()
+        if stage <= 3:
+            verdicts = restored.copy()
+        elif stage <= 10:
+            verdicts = no_prefix.copy()
+        else:
+            verdicts = rejected.copy()
         cases.append(
             (
                 f"failure-{stage}",
@@ -473,7 +536,7 @@ def check(proverif, logdir, timeout):
     )
     check_output(output, PRIMARY, VERDICTS, 0)
     print(
-        "replicated correspondence results: eight true, one explicit unknown",
+        "replicated correspondence results: nine true, one explicit unknown",
         flush=True,
     )
     check_controls(proverif, logdir, timeout)
@@ -538,8 +601,15 @@ def check_controls(proverif, logdir, timeout):
                 "retain-init",
                 "out(token, registration_beacon_aborted())",
                 "out(token, registration_beacon_init_sent())",
-                "failure-1",
+                "failure-4",
                 ["true", "false", "false", "true", "false", "true", "false", "false"],
+            ),
+            (
+                "abort-rejection",
+                "(out(token, registration_beacon_init_sent()) | out(reply, registration_beacon_failure()))",
+                "(out(token, registration_beacon_aborted()) | out(reply, registration_beacon_failure()))",
+                "failure-1",
+                ["true", "false", "true", "false", "true", "true", "true", "true"],
             ),
         ]
         for name, old, new, case, verdicts in sensitivity:
@@ -556,7 +626,7 @@ def check_controls(proverif, logdir, timeout):
             check_output(output, TAIL, verdicts, verdicts.count("false"))
             print("sensitivity " + name + " passed", flush=True)
     print(
-        "Beacon boundary: 9 replicated results, 25 retry tails, 1 single-preparation edge, 3 reconstructed sensitivity controls",
+        "Beacon boundary: 10 replicated results, 25 retry tails, 1 single-preparation edge, 4 reconstructed sensitivity controls",
         flush=True,
     )
 

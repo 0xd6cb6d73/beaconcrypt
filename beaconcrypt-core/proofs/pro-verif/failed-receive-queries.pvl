@@ -6,7 +6,8 @@ query attacker(RECEIVE_SKIPPED_SECRET).
 query attacker(RECEIVE_TARGET_SECRET).
 query attacker(RECEIVE_MAX_GAP_SECRET).
 query attacker(RECEIVE_CACHED_SECRET).
-query attacker(RECEIVE_AFTER_RELEASE_SECRET).
+query attacker(RECEIVE_EVICTING_SECRET).
+query attacker(RECEIVE_EVICTED_SECRET).
 
 (* The repeated invalid frame is attempted from the exact same state term as the first rejection. *)
 query session: bitstring, target_sequence: sequence, forged_frame: bitstring, entry_state: bitstring;
@@ -41,7 +42,7 @@ query session: bitstring, delayed_sequence: sequence, sender: key_id, receiver: 
   inj-event(ReceiveDelayedCachedAccepted(session, delayed_sequence, sender, receiver, plaintext, delayed_frame, delayed_material, committed_state, final_state)) ==>
   inj-event(MessageKeyUnavailable(session, beacon_role(), server_to_beacon(), delayed_sequence, delayed_material)).
 
-(* Both exact capacity-leg successes consume their selected target materials. *)
+(* Both exact capacity-leg future successes consume their selected target materials, and the cached success consumes its key. *)
 query session: bitstring, target_sequence: sequence, sender: key_id, receiver: key_id, plaintext: bitstring, accepted_frame: bitstring, target_material: bitstring, entry_state: bitstring, committed_state: bitstring;
   inj-event(ReceiveMaximumGapAccepted(session, target_sequence, sender, receiver, plaintext, accepted_frame, target_material, entry_state, committed_state)) ==>
   inj-event(MessageKeyUnavailable(session, beacon_role(), server_to_beacon(), target_sequence, target_material)).
@@ -50,9 +51,32 @@ query session: bitstring, cached_sequence: sequence, cached_material: bitstring,
   inj-event(ReceiveCachedKeyConsumed(session, cached_sequence, cached_material, full_state, released_state)) ==>
   inj-event(MessageKeyUnavailable(session, beacon_role(), server_to_beacon(), cached_sequence, cached_material)).
 
-query session: bitstring, target_sequence: sequence, sender: key_id, receiver: key_id, plaintext: bitstring, accepted_frame: bitstring, target_material: bitstring, rejected_state: bitstring, released_state: bitstring, committed_state: bitstring;
-  inj-event(ReceiveAfterCapacityReleaseAccepted(session, target_sequence, sender, receiver, plaintext, accepted_frame, target_material, rejected_state, released_state, committed_state)) ==>
+query session: bitstring, target_sequence: sequence, sender: key_id, receiver: key_id, plaintext: bitstring, accepted_frame: bitstring, target_material: bitstring, forged_frame: bitstring, entry_state: bitstring, committed_state: bitstring;
+  inj-event(ReceiveEvictingFutureAccepted(session, target_sequence, sender, receiver, plaintext, accepted_frame, target_material, forged_frame, entry_state, committed_state)) ==>
   inj-event(MessageKeyUnavailable(session, beacon_role(), server_to_beacon(), target_sequence, target_material)).
+
+(* The forged far frame is rejected at AEAD without evicting: the authentic evicting frame is accepted from the same full-cache state. *)
+query session: bitstring, target_sequence: sequence, sender: key_id, receiver: key_id, plaintext: bitstring, accepted_frame: bitstring, target_material: bitstring, forged_frame: bitstring, entry_state: bitstring, committed_state: bitstring;
+  inj-event(ReceiveEvictingFutureAccepted(session, target_sequence, sender, receiver, plaintext, accepted_frame, target_material, forged_frame, entry_state, committed_state)) ==>
+  inj-event(ReceiveEvictionForgeryRejected(session, target_sequence, forged_frame, entry_state)).
+
+(* Only a cached key is evicted, its material becomes unavailable, and eviction happens only when an authenticated frame is received. *)
+query session: bitstring, evicted_sequence: sequence, evicted_material: bitstring, target_sequence: sequence, entry_state: bitstring, committed_state: bitstring;
+  inj-event(ReceiveCachedKeyEvicted(session, evicted_sequence, evicted_material, target_sequence, entry_state, committed_state)) ==>
+  inj-event(MessageKeyCached(session, beacon_role(), server_to_beacon(), evicted_sequence, evicted_material)).
+
+query session: bitstring, evicted_sequence: sequence, evicted_material: bitstring, target_sequence: sequence, entry_state: bitstring, committed_state: bitstring;
+  inj-event(ReceiveCachedKeyEvicted(session, evicted_sequence, evicted_material, target_sequence, entry_state, committed_state)) ==>
+  inj-event(MessageKeyUnavailable(session, beacon_role(), server_to_beacon(), evicted_sequence, evicted_material)).
+
+query session: bitstring, evicted_sequence: sequence, evicted_material: bitstring, target_sequence: sequence, entry_state: bitstring, committed_state: bitstring, sender: key_id, receiver: key_id, plaintext: bitstring;
+  inj-event(ReceiveCachedKeyEvicted(session, evicted_sequence, evicted_material, target_sequence, entry_state, committed_state)) ==>
+  inj-event(MessageReceived(session, server_to_beacon(), target_sequence, sender, receiver, plaintext)).
+
+(* An evicted sequence is rejected like a replay, relative to the exact post-eviction state. *)
+query session: bitstring, evicted_sequence: sequence, evicted_frame: bitstring, committed_state: bitstring, evicted_material: bitstring, target_sequence: sequence, entry_state: bitstring;
+  inj-event(ReceiveEvictedKeyRejected(session, evicted_sequence, evicted_frame, committed_state)) ==>
+  inj-event(ReceiveCachedKeyEvicted(session, evicted_sequence, evicted_material, target_sequence, entry_state, committed_state)).
 
 (* Before compromise, every successfully opened frame has one matching honest send with the same complete record label. *)
 query session: bitstring, message_direction: direction, message_sequence: sequence, sender: key_id, receiver: key_id, plaintext: bitstring;

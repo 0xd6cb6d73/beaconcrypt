@@ -72,14 +72,14 @@ let Cur(
     =assigned_key_id
   ) = frame in
   (
-    (* @beaconcrypt-fs-fidelity key=core.begin_receive src=beaconcrypt-core/src/ratchet/concrete.rs:259-268 anchor=pub fn begin_receive<Context>( *)
-    (* @beaconcrypt-fs-fidelity key=core.plan_receive src=beaconcrypt-core/src/ratchet/control.rs:223-245 anchor=pub(crate) fn plan_receive_until(state: RatchetState, target: u64) -> ReceivePlan { *)
+    (* @beaconcrypt-fs-fidelity key=core.begin_receive src=beaconcrypt-core/src/ratchet/concrete.rs:261-270 anchor=pub fn begin_receive<Context>( *)
+    (* @beaconcrypt-fs-fidelity key=core.plan_receive src=beaconcrypt-core/src/ratchet/control.rs:228-257 anchor=pub(crate) fn plan_receive_until(state: RatchetState, target: u64) -> ReceivePlan { *)
     if t <= r then
     (
       (* An old target opens only from the cache; every other old target,
          sequence 0 included, is rejected before any open. *)
-      (* @beaconcrypt-fs-fidelity key=core.cached_receive src=beaconcrypt-core/src/ratchet/concrete.rs:270-280 anchor=if plan.derivations == 0 { *)
-      (* @beaconcrypt-fs-fidelity key=refined.prepare_cached src=beaconcrypt-core/src/ratchet/refined.rs:317-330 anchor=pub(super) fn prepare_cached_receive<SendChain, ReceiveChain, Material>( *)
+      (* @beaconcrypt-fs-fidelity key=core.cached_receive src=beaconcrypt-core/src/ratchet/concrete.rs:272-282 anchor=if plan.derivations == 0 { *)
+      (* @beaconcrypt-fs-fidelity key=refined.prepare_cached src=beaconcrypt-core/src/ratchet/refined.rs:381-394 anchor=pub(super) fn prepare_cached_receive<SendChain, ReceiveChain, Material>( *)
       if t = 1 && cached_1 then
       (
         (* @beaconcrypt-fs-fidelity key=ratchet.open src=beaconcrypt/src/ratchet.rs:574-603 anchor=fn execute_record_receive( *)
@@ -93,9 +93,9 @@ let Cur(
         ) in
         (
           (* A successful cached open swap-removes the key. *)
-          (* @beaconcrypt-fs-fidelity key=core.open_finish src=beaconcrypt-core/src/ratchet/concrete.rs:436-454 anchor=pub fn finish<Plaintext>( *)
-          (* @beaconcrypt-fs-fidelity key=control.cached_removal src=beaconcrypt-core/src/ratchet/control.rs:435-461 anchor=if !authenticated { *)
-          (* @beaconcrypt-fs-fidelity key=refined.publish_cached src=beaconcrypt-core/src/ratchet/refined.rs:700-721 anchor=pub(super) fn publish_cached_receive<SendChain, ReceiveChain, Material>( *)
+          (* @beaconcrypt-fs-fidelity key=core.open_finish src=beaconcrypt-core/src/ratchet/concrete.rs:446-464 anchor=pub fn finish<Plaintext>( *)
+          (* @beaconcrypt-fs-fidelity key=control.cached_removal src=beaconcrypt-core/src/ratchet/control.rs:548-574 anchor=if !authenticated { *)
+          (* @beaconcrypt-fs-fidelity key=refined.publish_cached src=beaconcrypt-core/src/ratchet/refined.rs:784-805 anchor=pub(super) fn publish_cached_receive<SendChain, ReceiveChain, Material>( *)
           (* @beaconcrypt-fs-fidelity key=server.accepted src=beaconcrypt/src/server.rs:426-429 anchor=match decrypt_message_with_ratchet(b, k, &ad, ratchet) { *)
           event FsReceived(
             beacon_to_server(),
@@ -131,7 +131,7 @@ let Cur(
         else
         (
           (* A failed open returns the exact entry state. *)
-          (* @beaconcrypt-fs-fidelity key=core.open_reject src=beaconcrypt-core/src/ratchet/concrete.rs:440-443 anchor=let plaintext = match opened { *)
+          (* @beaconcrypt-fs-fidelity key=core.open_reject src=beaconcrypt-core/src/ratchet/concrete.rs:450-453 anchor=let plaintext = match opened { *)
           event FsReceiveRejected(
             beacon_to_server(),
             server_identity,
@@ -184,7 +184,7 @@ let Cur(
     (
       (* A future target r < 1, so r = 0: derived from the receive chain, no
          skipped key. *)
-      (* @beaconcrypt-fs-fidelity key=core.future_receive src=beaconcrypt-core/src/ratchet/concrete.rs:282-300 anchor=let skipped = plan.derivations - 1; *)
+      (* @beaconcrypt-fs-fidelity key=core.future_receive src=beaconcrypt-core/src/ratchet/concrete.rs:284-308 anchor=let skipped = plan.derivations - 1; *)
       let plaintext = open_frame(
         receive_material_1,
         associated_data,
@@ -193,7 +193,7 @@ let Cur(
         frame
       ) in
       (
-        (* @beaconcrypt-fs-fidelity key=refined.publish_future src=beaconcrypt-core/src/ratchet/refined.rs:755-778 anchor=pub(super) fn publish_future_receive<SendChain, ReceiveChain, Material>( *)
+        (* @beaconcrypt-fs-fidelity key=refined.publish_future src=beaconcrypt-core/src/ratchet/refined.rs:873-906 anchor=pub(super) fn publish_future_receive<SendChain, ReceiveChain, Material>( *)
         event FsReceived(
           beacon_to_server(),
           server_identity,
@@ -334,13 +334,7 @@ let Cur(
     )
     else
     (
-      (* The far branch, t > T_max: Rust admits t <= r + 51 - |C|; the
-         model admits every t > T_max, an over-approximation of the admitted
-         sequences, but opens only with model-only material from the anchor,
-         which no process outputs and no process seals under (no honest
-         frame lies above T_max within these bounds: the Beacon sends
-         sequences 1 and 2).  A far acceptance emits only FsFarAccepted and
-         ends the worker; a failure keeps the state and emits no event. *)
+      (* The far branch, t > T_max: Rust admits every t <= r + 51 whatever the cache holds, and an authenticated frame that needs room evicts the excess oldest cached keys; here a far acceptance ends the worker and the near branches never need room within T_max = 3. The model admits every t > T_max, an over-approximation of the admitted sequences, but opens only with model-only material from the anchor, which no process outputs and no process seals under (no honest frame lies above T_max within these bounds: the Beacon sends sequences 1 and 2). A far acceptance emits only FsFarAccepted and ends the worker; a failure keeps the state and emits no event. *)
       let plaintext = open_frame(
         ratchet_material(fs_far_chain(far_anchor, t)),
         associated_data,
