@@ -305,11 +305,27 @@ pub(crate) fn evict_oldest_receive_keys(state: RatchetState, count: u8) -> Optio
 		return None;
 	}
 
+	let eviction = match retain_newer_receive_keys(state, count) {
+		Some(eviction) => eviction,
+		None => return None,
+	};
+	if !(eviction.kept == len - count) {
+		return None;
+	}
+	Some(eviction)
+}
+
+/// Keep the cached keys with at least `count` older cached keys, compacted in
+/// their physical order.
+///
+/// The loop stays in tail position so that the extracted model can return
+/// early from it. `None` rejects an out-of-range slot.
+fn retain_newer_receive_keys(state: RatchetState, count: u8) -> Option<ReceiveEviction> {
 	let mut entries = [0u64; RECEIVE_CACHE_CAPACITY];
 	let mut sources = [0u8; RECEIVE_CACHE_CAPACITY];
 	let mut kept = 0u8;
 	let mut slot = 0u8;
-	let mut remaining = len;
+	let mut remaining = state.receive_cache.len;
 
 	while remaining > 0 {
 		#[cfg(feature = "proverif")]
@@ -331,9 +347,6 @@ pub(crate) fn evict_oldest_receive_keys(state: RatchetState, count: u8) -> Optio
 		remaining -= 1;
 	}
 
-	if !(kept == len - count) {
-		return None;
-	}
 	Some(ReceiveEviction {
 		state: RatchetState {
 			receive_cache: SequenceCache { entries, len: kept },

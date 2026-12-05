@@ -11,7 +11,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = "beaconcrypt-core/proofs/lean/BeaconcryptCore/AdapterPublicOrdinaryExtraction/Funs.lean"
 DESTINATION = "beaconcrypt-core/proofs/lean/BeaconcryptCore/AdapterPublicOrdinaryRequestExtraction.lean"
-SOURCE_SHA256 = "6d8fb198b50cc1b9ec4842e5041ab300e4ed0a642a927ea3c11afb2ffa62ba13"
+SOURCE_SHA256 = "9e581fe748ef2ee4a7c84b7adacb26dd888f6557d8e488986330cd79b185cfc0"
 PURE = [
     "beaconcrypt_core.transport.protected_frame_len",
     "core.option.Option.as_ref",

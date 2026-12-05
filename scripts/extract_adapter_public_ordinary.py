@@ -18,7 +18,7 @@ SUBDIRECTORY = "BeaconcryptCore/AdapterPublicOrdinaryExtraction"
 DESTINATION = ROOT / "beaconcrypt-core/proofs/lean" / SUBDIRECTORY
 # Reviewed actual final extraction: current Beacon pin-only layout, AD151, and source spans.
 RAW_SHA256 = {
-    "Funs.lean": "314b9dadf2e16b1b6a9700a4d4c37649d70ac424fae2be03cd15e14263e2c753",
+    "Funs.lean": "d5a139c1892f05907677981177b7106b1cfcbc349386f4b5f347fe1a96fcc5e1",
     "FunsExternal_Template.lean": "c1de56cb5b1272c97ad399d328f10c582ebfe0bf39cf9d5a34c73a189a17011a",
     "Types.lean": "3b12f1be1dcbf03ab81ea2b9079bbc3a79988f508e1cd9fddb5ba45d4ecfbf12",
     "TypesExternal_Template.lean": "9d20f7f0ad6038ace8d9a8e9606fa518c7acf12ca665c2306824ecd6ade04098",

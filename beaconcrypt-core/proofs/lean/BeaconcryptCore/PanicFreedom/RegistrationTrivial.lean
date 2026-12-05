@@ -37,6 +37,18 @@ theorem BeaconPending_aborted_state_total (self : registration.BeaconPending) :
 theorem BeaconPending_abort_total (self : registration.BeaconPending) :
     ∃ result, registration.BeaconPending.abort self = ok result := ⟨_, rfl⟩
 
+/-- Rejecting a response returns normally for every pending state. -/
+theorem reject_response_total (pending : registration.BeaconPending) :
+    ∃ result, registration.reject_response pending = ok result := ⟨_, rfl⟩
+
+/-- Recovering the pending state from a rejected response returns normally. -/
+theorem RejectedResponse_into_pending_total (self : registration.RejectedResponse) :
+    ∃ result, registration.RejectedResponse.into_pending self = ok result := ⟨_, rfl⟩
+
+/-- Aborting after a rejected response returns normally. -/
+theorem RejectedResponse_abort_total (self : registration.RejectedResponse) :
+    ∃ result, registration.RejectedResponse.abort self = ok result := ⟨_, rfl⟩
+
 theorem ResponseHash_request_total (self : registration.ResponseHash) :
     ∃ result, registration.ResponseHash.request self = ok result := ⟨_, rfl⟩
 
@@ -170,6 +182,21 @@ end BeaconcryptCore.PanicFreedom.RegistrationTrivial
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.PanicFreedom.RegistrationTrivial.BeaconPending_abort_total
+/-- info: 'BeaconcryptCore.PanicFreedom.RegistrationTrivial.reject_response_total' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.PanicFreedom.RegistrationTrivial.reject_response_total
+/-- info: 'BeaconcryptCore.PanicFreedom.RegistrationTrivial.RejectedResponse_into_pending_total' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.PanicFreedom.RegistrationTrivial.RejectedResponse_into_pending_total
+/-- info: 'BeaconcryptCore.PanicFreedom.RegistrationTrivial.RejectedResponse_abort_total' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.PanicFreedom.RegistrationTrivial.RejectedResponse_abort_total
 /-- info: 'BeaconcryptCore.PanicFreedom.RegistrationTrivial.ResponseHash_request_total' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/

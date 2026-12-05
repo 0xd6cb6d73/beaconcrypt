@@ -261,16 +261,27 @@ pub(crate) fn authenticate_response<'a>(
 	pending: beaconcrypt_core::registration::BeaconPending,
 	packet: Option<beaconcrypt_core::registration::ResponsePacket<'a>>,
 ) -> Result<beaconcrypt_core::registration::AuthenticatedResponse<'a>, ResponseFailure> {
-	let pending = beaconcrypt_core::registration::begin_response_authentication(pending, packet)
-		.map_err(ResponseFailure::Rejected)?;
+	// Explicit matches keep the extracted model free of variant constructors used as functions.
+	let pending =
+		match beaconcrypt_core::registration::begin_response_authentication(pending, packet) {
+			Ok(pending) => pending,
+			Err(rejected) => return Err(ResponseFailure::Rejected(rejected)),
+		};
 	let digest = execute_hash(&pending.request());
-	let pending = pending.resume(digest).map_err(ResponseFailure::Rejected)?;
+	let pending = match pending.resume(digest) {
+		Ok(pending) => pending,
+		Err(rejected) => return Err(ResponseFailure::Rejected(rejected)),
+	};
 	let verified = verify_requested(&pending.request());
-	let pending = pending
-		.resume(verified)
-		.map_err(ResponseFailure::Rejected)?;
+	let pending = match pending.resume(verified) {
+		Ok(pending) => pending,
+		Err(rejected) => return Err(ResponseFailure::Rejected(rejected)),
+	};
 	let digest = execute_hash(&pending.request());
-	pending.resume(digest).map_err(ResponseFailure::Aborted)
+	match pending.resume(digest) {
+		Ok(authenticated) => Ok(authenticated),
+		Err(aborted) => Err(ResponseFailure::Aborted(aborted)),
+	}
 }
 
 /// Deterministic bytes and injected failures for entropy-routing tests only.

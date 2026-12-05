@@ -19,7 +19,23 @@ namespace beaconcrypt_core.ratchet.refined
 
 variable {SendChain ReceiveChain Material : Type}
 
-/-- Future publication returns normally whether the window is accepted or rejected. -/
+/-- Checking the future destinations returns normally for arbitrary first slots, window lengths and cache lengths. -/
+theorem future_receive_destinations_are_vacant_ok
+    (state : RefinedRatchet SendChain ReceiveChain Material) (first_slot skipped : Std.U8) :
+    ∃ result, future_receive_destinations_are_vacant state first_slot skipped = ok result := by
+  obtain ⟨stop, hstop, _⟩ := uscalar_add_eq_ok (UScalar.cast UScalarTy.Usize first_slot) (UScalar.cast UScalarTy.Usize skipped) (by scalar_tac)
+  simp only [future_receive_destinations_are_vacant, RatchetState.receive_cache_len, lift, hstop, capacity_eq_ok, bind_tc_ok]
+  by_cases hcap : stop > UScalar.cast UScalarTy.Usize 50#u64
+  · simp only [ite_eq_left hcap, RustM.ok.injEq, exists_eq']
+  · rw [ite_eq_right hcap]
+    by_cases hlive : stop ≤ UScalar.cast UScalarTy.Usize state.control.receive_cache.len
+    · simp only [ite_eq_left hlive, RustM.ok.injEq, exists_eq']
+    · rw [ite_eq_right hlive]
+      obtain ⟨vacant, hvacant, _⟩ := uscalar_sub_eq_ok stop (UScalar.cast UScalarTy.Usize state.control.receive_cache.len) (by scalar_tac)
+      simp only [hvacant, bind_tc_ok]
+      exact refined_receive_slots_are_empty_ok state _ _
+
+/-- Future publication returns normally whether the window is accepted or rejected, with or without eviction. -/
 theorem publish_future_receive_ok
     (state : RefinedRatchet SendChain ReceiveChain Material)
     (pending : PendingReceive ReceiveChain Material) :
@@ -29,9 +45,22 @@ theorem publish_future_receive_ok
   · simp [hfirst]
   · rw [ite_eq_right (by scalar_tac)]
     obtain ⟨remaining, hremaining, _⟩ := uscalar_sub_eq_ok (UScalar.cast UScalarTy.Usize 50#u64) (UScalar.cast UScalarTy.Usize pending.first_slot) (by scalar_tac)
-    obtain ⟨result, hresult⟩ := publish_future_receive_slots_ok state pending.staged_slots pending.first_slot pending.skipped
-    simp only [hremaining, hresult, bind_tc_ok]
-    split_ifs <;> exact ⟨_, rfl⟩
+    obtain ⟨⟨published, publishedSlots⟩, hpublished⟩ := publish_future_receive_slots_ok state pending.staged_slots pending.first_slot pending.skipped
+    obtain ⟨eviction, heviction⟩ := evict_oldest_receive_keys_ok state.control pending.evicted
+    simp only [hremaining, hpublished, heviction, bind_tc_ok]
+    split_ifs with hskipped hevicted
+    · exact ⟨_, rfl⟩
+    · cases eviction with
+      | none => exact ⟨_, rfl⟩
+      | some eviction =>
+        by_cases hkept : eviction.kept = pending.first_slot
+        · obtain ⟨compacted, hcompacted⟩ := compact_receive_slots_ok state eviction.sources eviction.kept
+          obtain ⟨⟨compactedPublished, compactedSlots⟩, hcompactedPublished⟩ := publish_future_receive_slots_ok compacted pending.staged_slots pending.first_slot pending.skipped
+          simp only [ite_eq_left hkept, hcompacted, hcompactedPublished, bind_tc_ok]
+          exact ⟨_, rfl⟩
+        · simp only [ite_eq_right hkept]
+          exact ⟨_, rfl⟩
+    · exact ⟨_, rfl⟩
 
 /-- Cached publication returns normally for arbitrary prepared indices and states. -/
 theorem publish_cached_receive_ok
@@ -50,29 +79,38 @@ theorem publish_cached_receive_ok
       rw [array_update_eq_ok _ _ _ (by scalar_tac)]
       split_ifs <;> exact ⟨_, rfl⟩
 
-/-- Complete pending-transaction validation returns a Boolean for every typed transaction. -/
+/-- Complete pending-transaction validation returns a Boolean for every typed transaction, including malformed eviction counts. -/
 theorem pending_receive_is_valid_ok
     (state : RefinedRatchet SendChain ReceiveChain Material)
     (pending : PendingReceive ReceiveChain Material) (requested : Std.U64) :
     ∃ result, pending_receive_is_valid state pending requested = ok result := by
   simp only [pending_receive_is_valid, RatchetState.impl.receive_sequence,
-    RatchetState.impl.send_sequence, RatchetState.receive_cache_len, lift, bind_tc_ok]
-  by_cases hrequested : requested.val ≤ state.control.receive_sequence.val
-  · simp [show requested ≤ state.control.receive_sequence by scalar_tac]
-  · simp only [ite_eq_right (show ¬requested ≤ state.control.receive_sequence by scalar_tac)]
-    obtain ⟨derivations, hderivations, _⟩ := uscalar_sub_eq_ok requested state.control.receive_sequence (by omega)
-    obtain ⟨skipped_plus_one, hskipped, _⟩ := uscalar_add_eq_ok (UScalar.cast UScalarTy.U64 pending.skipped) 1#u64 (by scalar_tac)
-    obtain ⟨committed_len, hlen, _⟩ := uscalar_add_eq_ok (UScalar.cast UScalarTy.Usize pending.first_slot) (UScalar.cast UScalarTy.Usize pending.skipped) (by scalar_tac)
-    obtain ⟨expected, hexpected, _⟩ := uscalar_add_eq_ok state.control.receive_sequence 1#u64 (by scalar_tac)
-    obtain ⟨key, hkey⟩ := lookup_receive_key_total pending.committed_control requested
-    obtain ⟨prefix_matches, hprefix⟩ := receive_control_prefix_matches_ok state.control pending.committed_control 0#u8 pending.first_slot
-    obtain ⟨valid_slots, hslots⟩ := pending_receive_slots_are_valid_ok state pending pending.first_slot expected pending.skipped
-    simp only [hderivations, hskipped, hlen, hexpected, hkey, hprefix, hslots, capacity_eq_ok, BeaconcryptCore.core_option_is_some_eq_ok, bind_tc_ok]
-    by_cases hidx : committed_len.val < 50
-    · simp only [ite_eq_left (show committed_len < UScalar.cast UScalarTy.Usize 50#u64 by scalar_tac), array_index_eq_ok state.receive_slots committed_len (by scalar_tac), array_index_eq_ok pending.staged_slots committed_len (by scalar_tac), bind_tc_ok]
-      simp only [← apply_ite (f := RustM.ok), RustM.ok.injEq, exists_eq']
-    · simp only [ite_eq_right (show ¬committed_len < UScalar.cast UScalarTy.Usize 50#u64 by scalar_tac)]
-      simp only [← apply_ite (f := RustM.ok), RustM.ok.injEq, exists_eq']
+    RatchetState.impl.send_sequence, RatchetState.receive_cache_len, lift, capacity_eq_ok, bind_tc_ok]
+  by_cases htarget : pending.target_sequence = requested
+  · rw [ite_eq_left htarget]
+    by_cases hrequested : requested ≤ state.control.receive_sequence
+    · simp only [ite_eq_left hrequested, RustM.ok.injEq, exists_eq']
+    · rw [ite_eq_right hrequested]
+      obtain ⟨eviction, heviction⟩ := evict_oldest_receive_keys_ok state.control pending.evicted
+      simp only [heviction, bind_tc_ok]
+      cases eviction with
+      | none => exact ⟨_, rfl⟩
+      | some eviction =>
+        obtain ⟨derivations, hderivations, _⟩ := uscalar_sub_eq_ok requested state.control.receive_sequence (by scalar_tac)
+        obtain ⟨skipped_plus_one, hskipped, _⟩ := uscalar_add_eq_ok (UScalar.cast UScalarTy.U64 pending.skipped) 1#u64 (by scalar_tac)
+        obtain ⟨committed_len, hlen, _⟩ := uscalar_add_eq_ok (UScalar.cast UScalarTy.Usize pending.first_slot) (UScalar.cast UScalarTy.Usize pending.skipped) (by scalar_tac)
+        obtain ⟨expected, hexpected, _⟩ := uscalar_add_eq_ok state.control.receive_sequence 1#u64 (by scalar_tac)
+        obtain ⟨key, hkey⟩ := lookup_receive_key_total pending.committed_control requested
+        obtain ⟨live_matches, hlive⟩ := refined_receive_slots_match_control_ok state 0#u8 state.control.receive_cache.len
+        obtain ⟨prefix_matches, hprefix⟩ := receive_control_prefix_matches_ok eviction.state pending.committed_control 0#u8 pending.first_slot
+        obtain ⟨valid_slots, hslots⟩ := pending_receive_slots_are_valid_ok state pending pending.first_slot expected pending.skipped
+        simp only [hderivations, hskipped, hlen, hexpected, hkey, hlive, hprefix, hslots, BeaconcryptCore.core_option_is_some_eq_ok, bind_tc_ok]
+        by_cases hidx : committed_len.val < 50
+        · simp only [array_index_eq_ok state.receive_slots committed_len (by scalar_tac), array_index_eq_ok pending.staged_slots committed_len (by scalar_tac), bind_tc_ok]
+          simp only [← apply_ite (f := RustM.ok), RustM.ok.injEq, exists_eq']
+        · simp only [ite_eq_right (show ¬committed_len < UScalar.cast UScalarTy.Usize 50#u64 by scalar_tac)]
+          simp only [← apply_ite (f := RustM.ok), RustM.ok.injEq, exists_eq']
+  · simp only [ite_eq_right htarget, RustM.ok.injEq, exists_eq']
 
 end beaconcrypt_core.ratchet.refined
 

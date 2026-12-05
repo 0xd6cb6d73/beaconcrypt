@@ -17,12 +17,7 @@ The control plane tracks, for one symmetric ratchet:
 
 The properties proved here are:
 
-* **The bound of 50 skipped messages.**  The receive cache never holds more than 50
-  entries (`SequenceCache.append_len_le`, `advance_receive_wf`). The target derivation
-  is consumed directly by `advance_receive_target`, so the planner admits 50 skipped
-  keys plus that target step and refuses only when the number of retained skipped keys
-  would exceed 50 (`plan_receive_until_reject_of_gap_gt`,
-  `plan_receive_until_reject_of_cache_full`).
+* **The bound of 50 skipped messages.**  The receive cache never holds more than 50 entries (`SequenceCache.append_len_le`, `advance_receive_wf`). The target derivation is consumed directly by `advance_receive_target`, so the planner admits 50 skipped keys plus that target step and refuses exactly when a message would skip more than 50 keys (`plan_receive_until_reject_of_gap_gt`, `plan_receive_until_sequence_none_iff`). A full cache never causes a refusal: the plan instead evicts exactly the excess of the cached plus skipped keys over the capacity of 50 (`plan_receive_until_accept`, `plan_receive_until_bound`).
 * **State neutrality on authentication failure.**  `finish_receive` is the step that is
   told whether the authenticated decryption of the incoming message succeeded.  If it
   did not, the ratchet state is returned bit-for-bit unchanged and no cache entry is
@@ -32,8 +27,7 @@ The properties proved here are:
 * **Every rejection is state neutral.**  Whenever the planner or a key-derivation
   step refuses a message, the state it returns is the state it was given
   (`advance_receive_reject_state_neutral`, `advance_receive_target_max`); the planner
-  itself carries no state and schedules no key derivation when it refuses a message
-  (`plan_receive_until_reject_of_gap_gt`, `plan_receive_until_reject_of_cache_full`).
+  itself carries no state and schedules no key derivation or eviction when it refuses a message (`plan_receive_until_reject_of_gap_gt`).
 * **Consumption.**  On successful authentication the key is removed from the cache by a
   swap-remove, decreasing the number of outstanding keys by exactly one
   (`finish_receive_consumed`), so a replayed message can no longer be delivered
@@ -43,7 +37,7 @@ The properties proved here are:
   `finish_receive_with_removal_ok`, `lookup_receive_key_ok`, ...).
 
 The restore path and the per-peer wrappers are verified in
-`BeaconcryptCore/Refinement/RatchetControlRestore.lean`.
+`BeaconcryptCore/Refinement/RatchetControlRestore.lean`, and the eviction of the oldest cached keys (`count_older_receive_keys`, `evict_oldest_receive_keys`) in `BeaconcryptCore/Refinement/RatchetEviction.lean`.
 -/
 
 open CoreModels Aeneas
@@ -235,113 +229,135 @@ theorem finish_send_unavailable (key : SendKey) (h : ¬ key.available) :
     finish_send key = ok { key := key, consumed := false } := by
   simp [finish_send, h]
 
-/-! ## Planning a receive: the bound of 50 skipped messages -/
+/-! ## Planning a receive: the gap bound of 50 skipped messages -/
 
-/-- A message that is not ahead of the receive counter needs no key derivation: it is
-either a replay or a message whose key is already cached. -/
+/-- A message that is not ahead of the receive counter needs no key derivation and evicts no cached key: it is either a replay or a message whose key is already cached. -/
 theorem plan_receive_until_replay (st : RatchetState) (target : Std.U64)
     (h : target.val ≤ st.receive_sequence.val) :
     plan_receive_until st target =
-      ok { sequence := core.option.Option.Some target, derivations := 0#u64 } := by
+      ok { sequence := core.option.Option.Some target, derivations := 0#u64,
+           evictions := 0#u64 } := by
   have hle : target ≤ st.receive_sequence := by scalar_tac
   simp [plan_receive_until, hle]
 
-/-- A future message that would retain more than 50 skipped keys is refused. The
-target step itself is not retained, so a distance of 51 is admitted and 52 is not. -/
+/-- A future message that would skip more than 50 keys is refused. The target step itself is not retained, so a distance of 51 is admitted and 52 is not. -/
 theorem plan_receive_until_reject_of_gap_gt (st : RatchetState) (target : Std.U64)
     (h : st.receive_sequence.val + 51 < target.val) :
     plan_receive_until st target =
-      ok { sequence := core.option.Option.None, derivations := 0#u64 } := by
+      ok { sequence := core.option.Option.None, derivations := 0#u64,
+           evictions := 0#u64 } := by
   have hgt : ¬ (target ≤ st.receive_sequence) := by scalar_tac
   obtain ⟨d, hd, hdval⟩ := uscalar_sub_eq_ok target st.receive_sequence (by scalar_tac)
   obtain ⟨skipped, hskipped, hskippedval⟩ := uscalar_sub_eq_ok d 1#u64 (by scalar_tac)
   simp [plan_receive_until, hgt, hd, hskipped, lift]
   scalar_tac
 
-/-- A message whose delivery would push the number of outstanding skipped keys past 50
-is refused. -/
-theorem plan_receive_until_reject_of_cache_full (st : RatchetState) (target : Std.U64)
-    (hgt : st.receive_sequence.val < target.val)
-    (hgap : target.val ≤ st.receive_sequence.val + 51)
-    (hfull : 50 < st.receive_cache.len.val + (target.val - st.receive_sequence.val - 1)) :
-    plan_receive_until st target =
-      ok { sequence := core.option.Option.None, derivations := 0#u64 } := by
-  have hgt : ¬ (target ≤ st.receive_sequence) := by scalar_tac
-  obtain ⟨d, hd, hdval⟩ := uscalar_sub_eq_ok target st.receive_sequence (by scalar_tac)
-  obtain ⟨skipped, hskipped, hskippedval⟩ := uscalar_sub_eq_ok d 1#u64 (by scalar_tac)
-  obtain ⟨i, hi, hival⟩ := uscalar_sub_eq_ok RATCHET_MAX_GAP skipped (by scalar_tac)
-  simp [plan_receive_until, hgt, hd, hskipped, lift, hi]
-  intro _
-  scalar_tac
-
-/-- Within the bound the plan accepts the message and asks for exactly the missing
-key derivations. -/
+/-- Within the gap bound the plan accepts the message, whatever the cache holds. It asks for exactly the missing key derivations and evicts exactly the excess of the cached keys plus the skipped keys over the capacity of 50, truncated at zero. -/
 theorem plan_receive_until_accept (st : RatchetState) (target : Std.U64)
     (hgt : st.receive_sequence.val < target.val)
-    (hbound : st.receive_cache.len.val + (target.val - st.receive_sequence.val - 1) ≤ 50) :
-    ∃ d : Std.U64, plan_receive_until st target =
-      ok { sequence := core.option.Option.Some target, derivations := d } ∧
-      d.val = target.val - st.receive_sequence.val := by
-  have hgt : ¬ (target ≤ st.receive_sequence) := by scalar_tac
+    (hgap : target.val ≤ st.receive_sequence.val + 51) :
+    ∃ d e : Std.U64, plan_receive_until st target =
+      ok { sequence := core.option.Option.Some target, derivations := d, evictions := e } ∧
+      d.val = target.val - st.receive_sequence.val ∧
+      e.val = st.receive_cache.len.val + (target.val - st.receive_sequence.val - 1) - 50 := by
+  have hgt' : ¬ (target ≤ st.receive_sequence) := by scalar_tac
   obtain ⟨d, hd, hdval⟩ := uscalar_sub_eq_ok target st.receive_sequence (by scalar_tac)
   obtain ⟨skipped, hskipped, hskippedval⟩ := uscalar_sub_eq_ok d 1#u64 (by scalar_tac)
-  obtain ⟨i, hi, hival⟩ := uscalar_sub_eq_ok RATCHET_MAX_GAP skipped (by scalar_tac)
-  refine ⟨d, ?_, hdval⟩
-  simp [plan_receive_until, hgt, hd, hskipped, lift, hi]
-  rw [if_neg (by scalar_tac), if_neg (by scalar_tac)]
+  have hcap64 : UScalar.cast UScalarTy.U64 (UScalar.cast UScalarTy.Usize 50#u64) = 50#u64 := by
+    apply UScalar.eq_of_val_eq; simp_scalar
+  obtain ⟨room, hroom, hroomval⟩ := uscalar_sub_eq_ok 50#u64 skipped (by scalar_tac)
+  have hcval : (UScalar.cast UScalarTy.U64 st.receive_cache.len).val =
+      st.receive_cache.len.val := by simp_scalar
+  by_cases hev : room.val < st.receive_cache.len.val
+  · obtain ⟨e, he, heval⟩ :=
+      uscalar_sub_eq_ok (UScalar.cast UScalarTy.U64 st.receive_cache.len) room (by scalar_tac)
+    refine ⟨d, e, ?_, hdval, by scalar_tac⟩
+    simp [plan_receive_until, hgt', hd, hskipped, lift, capacity_eq_ok, hcap64, hroom]
+    rw [ite_eq_right (by scalar_tac), ite_eq_left (by scalar_tac), he]
+    rfl
+  · refine ⟨d, 0#u64, ?_, hdval, by scalar_tac⟩
+    simp [plan_receive_until, hgt', hd, hskipped, lift, capacity_eq_ok, hcap64, hroom]
+    rw [ite_eq_right (by scalar_tac), ite_eq_right (by scalar_tac)]
 
-/-- Planning never changes the ratchet state. An accepted future plan asks for at most
-51 total derivations: at most 50 retained skipped keys and one uncached target step. -/
+/-- When the cached keys and the skipped keys together fit into the capacity of 50, an accepted plan evicts nothing. -/
+theorem plan_receive_until_accept_of_room (st : RatchetState) (target : Std.U64)
+    (hgt : st.receive_sequence.val < target.val)
+    (hroom : st.receive_cache.len.val + (target.val - st.receive_sequence.val - 1) ≤ 50) :
+    ∃ d : Std.U64, plan_receive_until st target =
+      ok { sequence := core.option.Option.Some target, derivations := d,
+           evictions := 0#u64 } ∧
+      d.val = target.val - st.receive_sequence.val := by
+  obtain ⟨d, e, hplan, hdval, heval⟩ := plan_receive_until_accept st target hgt (by omega)
+  have he : e = 0#u64 := by scalar_tac
+  exact ⟨d, by rw [hplan, he], hdval⟩
+
+/-- The planner refuses a message exactly when it would skip more than 50 keys; the number of cached keys never causes a refusal. -/
+theorem plan_receive_until_sequence_none_iff (st : RatchetState) (target : Std.U64)
+    (p : ReceivePlan) (h : plan_receive_until st target = ok p) :
+    p.sequence = core.option.Option.None ↔ st.receive_sequence.val + 51 < target.val := by
+  by_cases hle : target.val ≤ st.receive_sequence.val
+  · rw [plan_receive_until_replay st target hle] at h
+    simp at h
+    subst h
+    simp
+    omega
+  · by_cases hgap : st.receive_sequence.val + 51 < target.val
+    · rw [plan_receive_until_reject_of_gap_gt st target hgap] at h
+      simp at h
+      subst h
+      simp [hgap]
+    · obtain ⟨d, e, hd, -, -⟩ := plan_receive_until_accept st target (by omega) (by omega)
+      rw [hd] at h
+      simp at h
+      subst h
+      simp [hgap]
+
+/-- Planning never changes the ratchet state. An accepted plan lies within the gap bound and asks for at most 51 total derivations: at most 50 skipped keys and one uncached target step. It evicts exactly the excess of the cached keys plus the skipped keys (`derivations - 1`) over the capacity of 50, truncated at zero; in particular a past or cached target, which needs no derivation, evicts nothing from a well-formed cache. -/
 theorem plan_receive_until_bound (st : RatchetState) (target : Std.U64) (p : ReceivePlan)
     (hst : st.Wf) (h : plan_receive_until st target = ok p)
     (hsome : p.sequence = core.option.Option.Some target) :
     p.derivations.val ≤ 51 ∧
-      st.receive_cache.len.val + (p.derivations.val - 1) ≤ 50 ∧
+      target.val ≤ st.receive_sequence.val + 51 ∧
+      p.evictions.val = st.receive_cache.len.val + (p.derivations.val - 1) - 50 ∧
       st.receive_sequence.val + p.derivations.val = max st.receive_sequence.val target.val := by
   simp only [RatchetState.Wf, SequenceCache.Wf] at hst
   by_cases hle : target.val ≤ st.receive_sequence.val
   · rw [plan_receive_until_replay st target hle] at h
     simp at h
     subst h
-    refine ⟨by simp, by simpa using hst, ?_⟩
+    refine ⟨by simp, by omega, by simp; omega, ?_⟩
     simp
     omega
-  · by_cases hbound :
-        st.receive_cache.len.val + (target.val - st.receive_sequence.val - 1) ≤ 50
-    · obtain ⟨d, hd, hdval⟩ := plan_receive_until_accept st target (by omega) hbound
+  · by_cases hgap : st.receive_sequence.val + 51 < target.val
+    · rw [plan_receive_until_reject_of_gap_gt st target hgap] at h
+      simp at h
+      subst h
+      simp at hsome
+    · obtain ⟨d, e, hd, hdval, heval⟩ := plan_receive_until_accept st target (by omega) (by omega)
       rw [hd] at h
       simp at h
       subst h
-      refine ⟨by simpa using by omega, by simpa using by omega, ?_⟩
+      refine ⟨by simp only []; omega, by omega, by simp only []; omega, ?_⟩
       simp only []
       omega
-    · by_cases hgap : st.receive_sequence.val + 51 < target.val
-      · rw [plan_receive_until_reject_of_gap_gt st target hgap] at h
-        simp at h
-        subst h
-        simp at hsome
-      · rw [plan_receive_until_reject_of_cache_full st target (by omega) (by omega)
-          (by omega)] at h
-        simp at h
-        subst h
-        simp at hsome
 
-/-- The exact boundary is admitted when the cache is empty: 50 skipped keys are
-retained and the 51st derivation is the uncached target. -/
+/-- The exact boundary is admitted when the cache is empty: 50 skipped keys are retained, nothing is evicted, and the 51st derivation is the uncached target. -/
 theorem plan_receive_until_accept_51_of_empty (st : RatchetState) (target : Std.U64)
     (htarget : target.val = st.receive_sequence.val + 51)
     (hempty : st.receive_cache.len.val = 0) :
     plan_receive_until st target =
-      ok { sequence := core.option.Option.Some target, derivations := 51#u64 } := by
-  obtain ⟨d, hd, hdval⟩ := plan_receive_until_accept st target (by omega) (by omega)
+      ok { sequence := core.option.Option.Some target, derivations := 51#u64,
+           evictions := 0#u64 } := by
+  obtain ⟨d, hd, hdval⟩ := plan_receive_until_accept_of_room st target (by omega) (by omega)
   have hd51 : d = 51#u64 := by scalar_tac
   simpa [hd51] using hd
 
-/-- A message 52 steps ahead would retain 51 skipped keys and is refused. -/
+/-- A message 52 steps ahead would skip 51 keys and is refused. -/
 theorem plan_receive_until_reject_52 (st : RatchetState) (target : Std.U64)
     (h : target.val = st.receive_sequence.val + 52) :
     plan_receive_until st target =
-      ok { sequence := core.option.Option.None, derivations := 0#u64 } := by
+      ok { sequence := core.option.Option.None, derivations := 0#u64,
+           evictions := 0#u64 } := by
   exact plan_receive_until_reject_of_gap_gt st target (by omega)
 
 /-! ## Deriving the next receive key -/

@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "source_sha256": "b75a7c4e29129825efcead614b5b90bb90917113c415f416527d9da81e45bafb",
+  "source_sha256": "fe5595ac20fc9e1dab5319d03c12999b755090f1b01d3b4a3f84593514475aa1",
   "definitions": [
     {
       "name": "beacon.Beacon.try_new_with_rng",
-      "sha256": "eb86b414b5c9384f42afb216049d4a9147747e11dbf3ff50a67eb1130efd0086",
+      "sha256": "261299d135fa1a58ab56819f3527b5a8eef4333e28394bddaeb7d4059acf2070",
       "signature": [
         {
           "before": "RustM",
@@ -107,7 +107,7 @@
     },
     {
       "name": "beacon.Beacon.try_new",
-      "sha256": "f0c020686f96b54beeb35c90a2b74e8a10621d73958a3afebd5dc015ec74562b",
+      "sha256": "91aadf5693e5a9bdcec7aaedb39ddf9b1cf0ab1eff5f3e3889e900859cfb5a1a",
       "signature": [
         {
           "before": "RustM",
@@ -130,7 +130,7 @@
     },
     {
       "name": "beacon.Beacon.new",
-      "sha256": "736202bfd9657b43c45a6af1baaade5aa2cdbfe863a63c4a1d29804e21c6547e",
+      "sha256": "da147ff4c6555a9ffbdfa3e906c6f8d1cc0e1ca5d7a60904fd52ee23791ba46c",
       "signature": [
         {
           "before": "RustM",

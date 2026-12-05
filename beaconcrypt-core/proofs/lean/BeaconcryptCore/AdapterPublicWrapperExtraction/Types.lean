@@ -21,6 +21,15 @@ variable [BeaconcryptCore.Refinement.PublicWrapperPlatform.Material]
 variable [BeaconcryptCore.Refinement.PublicWrapperPlatform.Platform]
 variable [BeaconcryptCore.Refinement.AdapterInitEdPrimitive.Operations]
 
+/-- [beaconcrypt::auth::ResponseFailure]
+    Source: 'beaconcrypt/src/auth.rs', lines 251:0-256:1 -/
+@[discriminant isize]
+inductive auth.ResponseFailure where
+| Rejected :
+  beaconcrypt_core.registration.RejectedResponse →
+  auth.ResponseFailure
+| Aborted : beaconcrypt_core.pqxdh.BeaconAborted → auth.ResponseFailure
+
 /-- [beaconcrypt::beacon::RegistrationAuthentication]
     Source: 'beaconcrypt/src/beacon.rs', lines 19:0-21:1 -/
 structure beacon.RegistrationAuthentication where
@@ -152,7 +161,7 @@ structure pqxdh.RegistrationKeys where
     beaconcrypt_crypto.crypto_kem.mlkem768.SecretKey
 
 /-- [beaconcrypt::beacon::{impl beaconcrypt::beacon::ProviderBeacon for beaconcrypt::beacon::Beacon}::finish_registration::closure]
-    Source: 'beaconcrypt/src/beacon.rs', lines 483:53-492:9 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 489:53-498:9 -/
 @[reducible]
 def beacon.ProviderBeaconBeacon.finish_registration.closure := Unit
 

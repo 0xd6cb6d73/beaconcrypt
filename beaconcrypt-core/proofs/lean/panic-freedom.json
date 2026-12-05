@@ -1384,6 +1384,11 @@
     "module": "BeaconcryptCore.PanicFreedom.Trivial",
     "theorem": "BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_ReceiveDisposition_Insts_CoreCloneClone_clone_total"
   },
+  "ratchet.control.ReceiveEviction.Insts.CoreCloneClone.clone": {
+    "form": "exists",
+    "module": "BeaconcryptCore.PanicFreedom.Trivial",
+    "theorem": "BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_ReceiveEviction_Insts_CoreCloneClone_clone_total"
+  },
   "ratchet.control.ReceiveFinish.Insts.CoreCloneClone.clone": {
     "form": "exists",
     "module": "BeaconcryptCore.PanicFreedom.Trivial",
@@ -1484,6 +1489,16 @@
     "module": "BeaconcryptCore.PanicFreedom.Control",
     "theorem": "beaconcrypt_core.ratchet.control.advance_send_for_peer_total"
   },
+  "ratchet.control.count_older_receive_keys": {
+    "form": "exists",
+    "module": "BeaconcryptCore.PanicFreedom.RatchetLoops",
+    "theorem": "beaconcrypt_core.ratchet.control.count_older_receive_keys_ok"
+  },
+  "ratchet.control.evict_oldest_receive_keys": {
+    "form": "exists",
+    "module": "BeaconcryptCore.PanicFreedom.RatchetLoops",
+    "theorem": "beaconcrypt_core.ratchet.control.evict_oldest_receive_keys_ok"
+  },
   "ratchet.control.finish_receive": {
     "form": "exists",
     "module": "BeaconcryptCore.PanicFreedom.Control",
@@ -1528,6 +1543,11 @@
     "form": "exists",
     "module": "BeaconcryptCore.Refinement.RatchetControlRestore",
     "theorem": "beaconcrypt_core.ratchet.control.restore_receive_key_with_slot_total"
+  },
+  "ratchet.control.retain_newer_receive_keys": {
+    "form": "exists",
+    "module": "BeaconcryptCore.PanicFreedom.RatchetLoops",
+    "theorem": "beaconcrypt_core.ratchet.control.retain_newer_receive_keys_ok"
   },
   "ratchet.control.start_restore": {
     "form": "exists",
@@ -1574,6 +1594,11 @@
     "module": "BeaconcryptCore.PanicFreedom.Structural",
     "theorem": "BeaconcryptCore.PanicFreedom.Structural.ratchet_refined_RefinedRatchet_send_sequence_total"
   },
+  "ratchet.refined.compact_receive_slots": {
+    "form": "exists",
+    "module": "BeaconcryptCore.PanicFreedom.RatchetLoops",
+    "theorem": "beaconcrypt_core.ratchet.refined.compact_receive_slots_ok"
+  },
   "ratchet.refined.empty_material_slots": {
     "form": "exists",
     "module": "BeaconcryptCore.PanicFreedom.Structural",
@@ -1583,6 +1608,11 @@
     "form": "exists",
     "module": "BeaconcryptCore.PanicFreedom.Restore",
     "theorem": "beaconcrypt_core.ratchet.refined.finish_refined_restore_total"
+  },
+  "ratchet.refined.future_receive_destinations_are_vacant": {
+    "form": "exists",
+    "module": "BeaconcryptCore.PanicFreedom.RatchetReceive",
+    "theorem": "beaconcrypt_core.ratchet.refined.future_receive_destinations_are_vacant_ok"
   },
   "ratchet.refined.pending_receive_is_valid": {
     "form": "exists",
@@ -1628,6 +1658,11 @@
     "form": "exists",
     "module": "BeaconcryptCore.PanicFreedom.RatchetLoops",
     "theorem": "beaconcrypt_core.ratchet.refined.refined_receive_slots_are_empty_ok"
+  },
+  "ratchet.refined.refined_receive_slots_match_control": {
+    "form": "exists",
+    "module": "BeaconcryptCore.PanicFreedom.RatchetLoops",
+    "theorem": "beaconcrypt_core.ratchet.refined.refined_receive_slots_match_control_ok"
   },
   "ratchet.refined.refined_restore_receive_key": {
     "form": "exists",
@@ -1999,6 +2034,16 @@
     "module": "BeaconcryptCore.PanicFreedom.RegistrationTrivial",
     "theorem": "BeaconcryptCore.PanicFreedom.RegistrationTrivial.PublishedServerResponse_into_parts_total"
   },
+  "registration.RejectedResponse.abort": {
+    "form": "exists",
+    "module": "BeaconcryptCore.PanicFreedom.RegistrationTrivial",
+    "theorem": "BeaconcryptCore.PanicFreedom.RegistrationTrivial.RejectedResponse_abort_total"
+  },
+  "registration.RejectedResponse.into_pending": {
+    "form": "exists",
+    "module": "BeaconcryptCore.PanicFreedom.RegistrationTrivial",
+    "theorem": "BeaconcryptCore.PanicFreedom.RegistrationTrivial.RejectedResponse_into_pending_total"
+  },
   "registration.ResponseHash.request": {
     "form": "exists",
     "module": "BeaconcryptCore.PanicFreedom.RegistrationTrivial",
@@ -2153,6 +2198,11 @@
     "form": "exists",
     "module": "BeaconcryptCore.PanicFreedom.RegistrationPublication",
     "theorem": "BeaconcryptCore.PanicFreedom.RegistrationPublication.normalize_beacon_open_total"
+  },
+  "registration.reject_response": {
+    "form": "exists",
+    "module": "BeaconcryptCore.PanicFreedom.RegistrationTrivial",
+    "theorem": "BeaconcryptCore.PanicFreedom.RegistrationTrivial.reject_response_total"
   },
   "session.CompletedRegistrationBinding.finish": {
     "module": "BeaconcryptCore.PanicFreedom.SessionBinding",

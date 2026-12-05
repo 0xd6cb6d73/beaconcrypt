@@ -55,15 +55,20 @@ theorem lookup_receive_key_total (st : RatchetState) (sequence : Std.U64) :
 
 /-- Planning a receive returns normally for all counters and cache lengths. -/
 theorem plan_receive_until_total (st : RatchetState) (target : Std.U64) :
-    ∃ p, plan_receive_until st target = ok p :=
-  if hle : target.val ≤ st.receive_sequence.val then
-    ⟨_, plan_receive_until_replay st target hle⟩
-  else if hgap : st.receive_sequence.val + 51 < target.val then
-    ⟨_, plan_receive_until_reject_of_gap_gt st target hgap⟩
-  else if hfull : 50 < st.receive_cache.len.val + (target.val - st.receive_sequence.val - 1) then
-    ⟨_, plan_receive_until_reject_of_cache_full st target (by omega) (by omega) hfull⟩
-  else
-    (plan_receive_until_accept st target (by omega) (by omega)).elim fun _ h => ⟨_, h.1⟩
+    ∃ p, plan_receive_until st target = ok p := by
+  by_cases hle : target ≤ st.receive_sequence
+  · simp only [plan_receive_until, hle, ↓reduceIte, RustM.ok.injEq, exists_eq']
+  · obtain ⟨derivations, hderivations, _⟩ := uscalar_sub_eq_ok target st.receive_sequence (by scalar_tac)
+    obtain ⟨skipped, hskipped, _⟩ := uscalar_sub_eq_ok derivations 1#u64 (by scalar_tac)
+    simp only [plan_receive_until, hle, ↓reduceIte, hderivations, hskipped, lift, capacity_eq_ok, bind_tc_ok]
+    by_cases hgap : skipped > RATCHET_MAX_GAP
+    · simp only [hgap, ↓reduceIte, RustM.ok.injEq, exists_eq']
+    · obtain ⟨room, hroom, _⟩ := uscalar_sub_eq_ok (UScalar.cast UScalarTy.U64 (UScalar.cast UScalarTy.Usize 50#u64)) skipped (by scalar_tac)
+      simp only [hgap, ↓reduceIte, hroom, bind_tc_ok]
+      by_cases hfull : UScalar.cast UScalarTy.U64 st.receive_cache.len > room
+      · obtain ⟨evictions, hevictions, _⟩ := uscalar_sub_eq_ok (UScalar.cast UScalarTy.U64 st.receive_cache.len) room (by scalar_tac)
+        simp only [hfull, ↓reduceIte, hevictions, bind_tc_ok, RustM.ok.injEq, exists_eq']
+      · simp only [hfull, ↓reduceIte, RustM.ok.injEq, exists_eq']
 
 /-- Send advancement also returns normally at sequence exhaustion. -/
 theorem advance_send_total (st : RatchetState) : ∃ r, advance_send st = ok r :=

@@ -79,7 +79,7 @@ structure session.CompletedRegistrationBinding where
   associated_data : Array Std.U8 151#usize
 
 /-- [beaconcrypt_core::ratchet::RatchetChain]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 73:0-75:1
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 74:0-76:1
     Visibility: public -/
 structure ratchet.RatchetChain where
   bytes : Array Std.U8 32#usize
@@ -298,7 +298,7 @@ inductive agreement.AgreementEffect where
 | BeaconComplete : agreement.BeaconAgreement → agreement.AgreementEffect
 
 /-- [beaconcrypt_core::registration::AuthenticatedInit]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 239:0-242:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 244:0-247:1
     Visibility: public -/
 structure registration.AuthenticatedInit where
   registration : pqxdh.VerifiedInitKex
@@ -318,7 +318,7 @@ inductive pqxdh.RegistrationError where
 | KeyIdCollision : pqxdh.RegistrationError
 
 /-- [beaconcrypt_core::registration::ResponsePacket]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 255:0-259:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 260:0-264:1
     Visibility: public -/
 structure registration.ResponsePacket where
   «public» : agreement.ResponsePublic
@@ -326,7 +326,7 @@ structure registration.ResponsePacket where
   signature : Array Std.U8 3309#usize
 
 /-- [beaconcrypt_core::registration::AuthenticatedResponse]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 431:0-435:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 459:0-463:1
     Visibility: public -/
 structure registration.AuthenticatedResponse where
   control : pqxdh.BeaconInitSent
@@ -536,7 +536,7 @@ structure pqxdh.ServerRegistrationCandidate where
   kem_ciphertext : Array Std.U8 1088#usize
 
 /-- [beaconcrypt_core::registration::ServerAdHash]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 905:0-911:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 933:0-939:1
     Visibility: public -/
 structure registration.ServerAdHash where
   candidate : pqxdh.ServerRegistrationCandidate
@@ -554,19 +554,19 @@ inductive pqxdh.KeyIdAvailability where
 | Occupied : pqxdh.KeyIdAvailability
 
 /-- [beaconcrypt_core::ratchet::RatchetNonce]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 113:0-115:1
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 114:0-116:1
     Visibility: public -/
 structure ratchet.RatchetNonce where
   bytes : Array Std.U8 12#usize
 
 /-- [beaconcrypt_core::ratchet::RatchetKey]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 93:0-95:1
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 94:0-96:1
     Visibility: public -/
 structure ratchet.RatchetKey where
   bytes : Array Std.U8 32#usize
 
 /-- [beaconcrypt_core::ratchet::RatchetMaterial]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 133:0-136:1
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 134:0-137:1
     Visibility: public -/
 structure ratchet.RatchetMaterial where
   key : ratchet.RatchetKey
@@ -606,7 +606,7 @@ structure ratchet.refined.RefinedRatchet (SendChain : Type) (ReceiveChain :
     Material)) 50#usize
 
 /-- [beaconcrypt_core::ratchet::concrete::ConcreteRatchetKernel]
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 34:0-36:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 35:0-37:1
     Visibility: public -/
 structure ratchet.concrete.ConcreteRatchetKernel where
   refined : ratchet.refined.RefinedRatchet ratchet.RatchetChain
@@ -622,7 +622,7 @@ structure peer.PeerInsert (Encoded : Type) where
   encoded : Encoded
 
 /-- [beaconcrypt_core::registration::PublishedServerResponse]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1236:0-1241:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1264:0-1269:1
     Visibility: public -/
 structure registration.PublishedServerResponse (Encoded : Type) where
   control : pqxdh.ServerState
@@ -648,7 +648,7 @@ structure peer.PublishedPeer (Encoded : Type) where
   encoded : Encoded
 
 /-- [beaconcrypt_core::ratchet::InitialRatchetKdfRequest]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 164:0-167:1
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 165:0-168:1
     Visibility: public -/
 structure ratchet.InitialRatchetKdfRequest where
   input : Array Std.U8 32#usize
@@ -783,22 +783,22 @@ structure pqxdh.EstablishedPeer where
   identity_public_key : Array Std.U8 32#usize
 
 /-- [beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure#2]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 262:29-262:98 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 263:29-263:98 -/
 @[reducible]
 def ratchet.split_ratchet_kdf_output.closure_2 := Array Std.U8 76#usize
 
 /-- [beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure#1]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 259:42-259:90 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 260:42-260:90 -/
 @[reducible]
 def ratchet.split_ratchet_kdf_output.closure_1 := Array Std.U8 76#usize
 
 /-- [beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 257:35-257:48 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 258:35-258:48 -/
 @[reducible]
 def ratchet.split_ratchet_kdf_output.closure := Array Std.U8 76#usize
 
 /-- [beaconcrypt_core::ratchet::RatchetKdfOutput]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 235:0-239:1
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 236:0-240:1
     Visibility: public -/
 structure ratchet.RatchetKdfOutput where
   key : ratchet.RatchetKey
@@ -806,7 +806,7 @@ structure ratchet.RatchetKdfOutput where
   nonce : ratchet.RatchetNonce
 
 /-- [beaconcrypt_core::ratchet::RatchetKdfResponse]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 220:0-222:1
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 221:0-223:1
     Visibility: public -/
 structure ratchet.RatchetKdfResponse where
   bytes : Array Std.U8 76#usize
@@ -819,7 +819,7 @@ structure ratchet.refined.RatchetStep (Chain : Type) (Material : Type) where
   material : Material
 
 /-- [beaconcrypt_core::ratchet::SymmetricRatchetKdfRequest]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 191:0-194:1
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 192:0-195:1
     Visibility: public -/
 structure ratchet.SymmetricRatchetKdfRequest where
   input : Array Std.U8 32#usize
@@ -833,7 +833,7 @@ structure ratchet.control.SendKey where
   available : Bool
 
 /-- [beaconcrypt_core::ratchet::concrete::SendKdf]
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 113:0-120:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 114:0-121:1
     Visibility: public -/
 structure ratchet.concrete.SendKdf (Context : Type) where
   entry : ratchet.concrete.ConcreteRatchetKernel
@@ -844,7 +844,7 @@ structure ratchet.concrete.SendKdf (Context : Type) where
   request : ratchet.SymmetricRatchetKdfRequest
 
 /-- [beaconcrypt_core::ratchet::concrete::SendStart]
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 101:0-109:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 102:0-110:1
     Visibility: public -/
 @[discriminant isize]
 inductive ratchet.concrete.SendStart (Context : Type) where
@@ -857,7 +857,7 @@ inductive ratchet.concrete.SendStart (Context : Type) where
   ratchet.concrete.SendStart Context
 
 /-- [beaconcrypt_core::ratchet::concrete::SendSeal]
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 124:0-130:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 125:0-131:1
     Visibility: public -/
 structure ratchet.concrete.SendSeal (Context : Type) where
   advanced : ratchet.concrete.ConcreteRatchetKernel
@@ -882,7 +882,7 @@ structure ratchet.control.SendFinish where
   consumed : Bool
 
 /-- [beaconcrypt_core::ratchet::refined::PendingReceive]
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 99:0-107:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 101:0-110:1 -/
 structure ratchet.refined.PendingReceive (ReceiveChain : Type) (Material :
   Type) where
   committed_control : ratchet.control.RatchetState
@@ -893,6 +893,7 @@ structure ratchet.refined.PendingReceive (ReceiveChain : Type) (Material :
   target_material : Material
   first_slot : Std.U8
   skipped : Std.U8
+  evicted : Std.U8
 
 /-- [beaconcrypt_core::ratchet::refined::PreparedCachedReceive]
     Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 72:0-77:1 -/
@@ -915,7 +916,7 @@ inductive ratchet.refined.PreparedReceive (ReceiveChain : Type) (Material :
   ratchet.refined.PreparedReceive ReceiveChain Material
 
 /-- [beaconcrypt_core::ratchet::concrete::ReceiveOpen]
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 245:0-249:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 247:0-251:1
     Visibility: public -/
 structure ratchet.concrete.ReceiveOpen (Context : Type) where
   entry : ratchet.concrete.ConcreteRatchetKernel
@@ -924,7 +925,7 @@ structure ratchet.concrete.ReceiveOpen (Context : Type) where
     ratchet.RatchetMaterial
 
 /-- [beaconcrypt_core::ratchet::concrete::ReceiveKdf]
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 230:0-240:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 231:0-242:1
     Visibility: public -/
 structure ratchet.concrete.ReceiveKdf (Context : Type) where
   entry : ratchet.concrete.ConcreteRatchetKernel
@@ -935,11 +936,12 @@ structure ratchet.concrete.ReceiveKdf (Context : Type) where
     ratchet.RatchetMaterial)) 50#usize
   first_slot : Std.U8
   skipped : Std.U8
+  evicted : Std.U8
   remaining : Std.U8
   request : ratchet.SymmetricRatchetKdfRequest
 
 /-- [beaconcrypt_core::ratchet::concrete::ReceiveEffect]
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 215:0-226:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 216:0-227:1
     Visibility: public -/
 @[discriminant isize]
 inductive ratchet.concrete.ReceiveEffect (Context : Type) where
@@ -955,14 +957,14 @@ inductive ratchet.concrete.ReceiveEffect (Context : Type) where
   ratchet.concrete.ReceiveEffect Context
 
 /-- [beaconcrypt_core::ratchet::control::ReceiveRemoval]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 344:0-349:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 457:0-462:1
     Visibility: public -/
 structure ratchet.control.ReceiveRemoval where
   target_slot : Std.U8
   last_slot : Std.U8
 
 /-- [beaconcrypt_core::ratchet::control::ReceiveDisposition]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 324:0-331:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 437:0-444:1
     Visibility: public -/
 @[discriminant isize]
 inductive ratchet.control.ReceiveDisposition where
@@ -971,22 +973,31 @@ inductive ratchet.control.ReceiveDisposition where
 | Consumed : ratchet.control.ReceiveDisposition
 
 /-- [beaconcrypt_core::ratchet::control::ReceiveFinishWithRemoval]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 354:0-358:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 467:0-471:1
     Visibility: public -/
 structure ratchet.control.ReceiveFinishWithRemoval where
   state : ratchet.control.RatchetState
   disposition : ratchet.control.ReceiveDisposition
   removal : core.option.Option ratchet.control.ReceiveRemoval
 
+/-- [beaconcrypt_core::ratchet::control::ReceiveEviction]
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 266:0-270:1
+    Visibility: public -/
+structure ratchet.control.ReceiveEviction where
+  state : ratchet.control.RatchetState
+  sources : Array Std.U8 50#usize
+  kept : Std.U8
+
 /-- [beaconcrypt_core::ratchet::control::ReceivePlan]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 212:0-215:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 214:0-218:1
     Visibility: public -/
 structure ratchet.control.ReceivePlan where
   sequence : core.option.Option Std.U64
   derivations : Std.U64
+  evictions : Std.U64
 
 /-- [beaconcrypt_core::ratchet::control::ReceiveAdvance]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 281:0-285:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 394:0-398:1
     Visibility: public -/
 structure ratchet.control.ReceiveAdvance where
   state : ratchet.control.RatchetState
@@ -994,21 +1005,21 @@ structure ratchet.control.ReceiveAdvance where
   slot : core.option.Option Std.U8
 
 /-- [beaconcrypt_core::ratchet::control::ReceiveTargetAdvance]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 250:0-253:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 363:0-366:1
     Visibility: public -/
 structure ratchet.control.ReceiveTargetAdvance where
   state : ratchet.control.RatchetState
   sequence : core.option.Option Std.U64
 
 /-- [beaconcrypt_core::ratchet::control::RatchetRestore]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 469:0-472:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 582:0-585:1
     Visibility: public -/
 structure ratchet.control.RatchetRestore where
   state : ratchet.control.RatchetState
   last_sequence : Std.U64
 
 /-- [beaconcrypt_core::ratchet::refined::RefinedRatchetRestore]
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 980:0-985:1
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 1108:0-1113:1
     Visibility: public -/
 structure ratchet.refined.RefinedRatchetRestore (SendChain : Type)
   (ReceiveChain : Type) (Material : Type) where
@@ -1019,21 +1030,21 @@ structure ratchet.refined.RefinedRatchetRestore (SendChain : Type)
     Material)) 50#usize
 
 /-- [beaconcrypt_core::ratchet::concrete::ConcreteRatchetRestore]
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 458:0-460:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 468:0-470:1
     Visibility: public -/
 structure ratchet.concrete.ConcreteRatchetRestore where
   refined : ratchet.refined.RefinedRatchetRestore ratchet.RatchetChain
     ratchet.RatchetChain ratchet.RatchetMaterial
 
 /-- [beaconcrypt_core::ratchet::control::ReceiveRestoreStep]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 484:0-487:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 597:0-600:1
     Visibility: public -/
 structure ratchet.control.ReceiveRestoreStep where
   restore : ratchet.control.RatchetRestore
   slot : Std.U8
 
 /-- [beaconcrypt_core::ratchet::concrete::ReceiveAdvanceKdf]
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 503:0-512:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 513:0-522:1
     Visibility: public -/
 structure ratchet.concrete.ReceiveAdvanceKdf where
   entry : ratchet.concrete.ConcreteRatchetKernel
@@ -1047,7 +1058,7 @@ structure ratchet.concrete.ReceiveAdvanceKdf where
   request : ratchet.SymmetricRatchetKdfRequest
 
 /-- [beaconcrypt_core::ratchet::concrete::ReceiveAdvanceEffect]
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 492:0-499:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 502:0-509:1
     Visibility: public -/
 @[discriminant isize]
 inductive ratchet.concrete.ReceiveAdvanceEffect where
@@ -1063,26 +1074,26 @@ inductive ratchet.concrete.ReceiveAdvanceEffect where
   ratchet.concrete.ReceiveAdvanceEffect
 
 /-- [beaconcrypt_core::ratchet::control::ReceiveFinish]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 336:0-339:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 449:0-452:1
     Visibility: public -/
 structure ratchet.control.ReceiveFinish where
   state : ratchet.control.RatchetState
   disposition : ratchet.control.ReceiveDisposition
 
 /-- [beaconcrypt_core::ratchet::control::restore_receive_key::closure]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 518:57-518:76 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 631:57-631:76 -/
 @[reducible]
 def ratchet.control.restore_receive_key.closure := Unit
 
 /-- [beaconcrypt_core::ratchet::control::PeerRatchetState]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 527:0-530:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 640:0-643:1
     Visibility: public -/
 structure ratchet.control.PeerRatchetState where
   peer_id : Std.U64
   ratchet : ratchet.control.RatchetState
 
 /-- [beaconcrypt_core::ratchet::control::PeerSendAdvance]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 554:0-558:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 667:0-671:1
     Visibility: public -/
 structure ratchet.control.PeerSendAdvance where
   peer : ratchet.control.PeerRatchetState
@@ -1309,7 +1320,7 @@ inductive record_effects.RecordReceiveEffect where
   record_effects.RecordReceiveEffect
 
 /-- [beaconcrypt_core::registration::HashRequest]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 24:0-27:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 29:0-32:1
     Visibility: public -/
 @[discriminant isize]
 inductive registration.HashRequest where
@@ -1317,7 +1328,7 @@ inductive registration.HashRequest where
 | Triple : Array (Slice Std.U8) 3#usize → registration.HashRequest
 
 /-- [beaconcrypt_core::registration::MldsaVerificationRequest]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 29:0-34:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 34:0-39:1
     Visibility: public -/
 structure registration.MldsaVerificationRequest where
   public_key : Array Std.U8 1952#usize
@@ -1326,14 +1337,14 @@ structure registration.MldsaVerificationRequest where
   signature : Array Std.U8 3309#usize
 
 /-- [beaconcrypt_core::registration::Ed25519VerificationRequest]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 36:0-39:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 41:0-44:1
     Visibility: public -/
 structure registration.Ed25519VerificationRequest where
   public_key : Array Std.U8 32#usize
   signed : Slice Std.U8
 
 /-- [beaconcrypt_core::registration::InitPacket]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 42:0-47:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 47:0-52:1
     Visibility: public -/
 structure registration.InitPacket where
   identity_key : Array Std.U8 33#usize
@@ -1342,14 +1353,14 @@ structure registration.InitPacket where
   pq_key : Array Std.U8 1249#usize
 
 /-- [beaconcrypt_core::registration::InitAuthenticationState]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 94:0-98:1 -/
+    Source: 'beaconcrypt-core/src/registration.rs', lines 99:0-103:1 -/
 structure registration.InitAuthenticationState where
   fields : authentication.OwnedInitFields
   server_pin : session.ServerAuthenticationPin
   init_hash : Array Std.U8 64#usize
 
 /-- [beaconcrypt_core::registration::SignedKeyStage]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 160:0-164:1 -/
+    Source: 'beaconcrypt-core/src/registration.rs', lines 165:0-169:1 -/
 @[discriminant isize]
 inductive registration.SignedKeyStage where
 | PreKey : registration.SignedKeyStage
@@ -1357,7 +1368,7 @@ inductive registration.SignedKeyStage where
 | PqKey : registration.SignedKeyStage
 
 /-- [beaconcrypt_core::registration::InitEd25519Verification]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 166:0-172:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 171:0-177:1
     Visibility: public -/
 structure registration.InitEd25519Verification where
   state : registration.InitAuthenticationState
@@ -1367,7 +1378,7 @@ structure registration.InitEd25519Verification where
   pq_key : Array Std.U8 1185#usize
 
 /-- [beaconcrypt_core::registration::InitHash]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 107:0-111:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 112:0-116:1
     Visibility: public -/
 structure registration.InitHash where
   fields : authentication.OwnedInitFields
@@ -1375,7 +1386,7 @@ structure registration.InitHash where
   input : Array Std.U8 3543#usize
 
 /-- [beaconcrypt_core::registration::InitAuthentication]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 100:0-105:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 105:0-110:1
     Visibility: public -/
 @[discriminant isize]
 inductive registration.InitAuthentication where
@@ -1387,14 +1398,20 @@ inductive registration.InitAuthentication where
 | Rejected : registration.InitAuthentication
 
 /-- [beaconcrypt_core::registration::BeaconPending]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 296:0-299:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 301:0-304:1
     Visibility: public -/
 structure registration.BeaconPending where
   control : pqxdh.BeaconInitSent
   binding : session.RegistrationBinding
 
+/-- [beaconcrypt_core::registration::RejectedResponse]
+    Source: 'beaconcrypt-core/src/registration.rs', lines 324:0-326:1
+    Visibility: public -/
+structure registration.RejectedResponse where
+  pending : registration.BeaconPending
+
 /-- [beaconcrypt_core::registration::ResponseHash]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 313:0-318:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 341:0-346:1
     Visibility: public -/
 structure registration.ResponseHash where
   pending : registration.BeaconPending
@@ -1403,7 +1420,7 @@ structure registration.ResponseHash where
   assigned_id : Array Std.U8 8#usize
 
 /-- [beaconcrypt_core::registration::ResponseMldsaVerification]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 369:0-373:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 397:0-401:1
     Visibility: public -/
 structure registration.ResponseMldsaVerification where
   pending : registration.BeaconPending
@@ -1411,7 +1428,7 @@ structure registration.ResponseMldsaVerification where
   input : Array Std.U8 163#usize
 
 /-- [beaconcrypt_core::registration::BeaconAdHash]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 404:0-408:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 432:0-436:1
     Visibility: public -/
 structure registration.BeaconAdHash where
   pending : registration.BeaconPending
@@ -1419,7 +1436,7 @@ structure registration.BeaconAdHash where
   input : Array Std.U8 2638#usize
 
 /-- [beaconcrypt_core::registration::Ed25519SigningRequest]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 455:0-459:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 483:0-487:1
     Visibility: public -/
 structure registration.Ed25519SigningRequest where
   public_key : Array Std.U8 32#usize
@@ -1427,7 +1444,7 @@ structure registration.Ed25519SigningRequest where
   message : Slice Std.U8
 
 /-- [beaconcrypt_core::registration::MldsaSigningRequest]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 461:0-466:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 489:0-494:1
     Visibility: public -/
 structure registration.MldsaSigningRequest where
   public_key : Array Std.U8 1952#usize
@@ -1436,7 +1453,7 @@ structure registration.MldsaSigningRequest where
   context : Array Std.U8 32#usize
 
 /-- [beaconcrypt_core::registration::BeaconInitState]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 468:0-476:1 -/
+    Source: 'beaconcrypt-core/src/registration.rs', lines 496:0-504:1 -/
 structure registration.BeaconInitState where
   original_control : pqxdh.BeaconFresh
   started : pqxdh.BeaconStart
@@ -1447,28 +1464,28 @@ structure registration.BeaconInitState where
   pq_key : Array Std.U8 1249#usize
 
 /-- [beaconcrypt_core::registration::BeaconInitReady]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 614:0-617:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 642:0-645:1
     Visibility: public -/
 structure registration.BeaconInitReady where
   state : registration.BeaconInitState
   init_hash : Array Std.U8 64#usize
 
 /-- [beaconcrypt_core::registration::BeaconInitHash]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 589:0-592:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 617:0-620:1
     Visibility: public -/
 structure registration.BeaconInitHash where
   state : registration.BeaconInitState
   input : Array Std.U8 3543#usize
 
 /-- [beaconcrypt_core::registration::BeaconEd25519Signing]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 525:0-528:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 553:0-556:1
     Visibility: public -/
 structure registration.BeaconEd25519Signing where
   state : registration.BeaconInitState
   stage : registration.SignedKeyStage
 
 /-- [beaconcrypt_core::registration::BeaconInitEffect]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 489:0-494:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 517:0-522:1
     Visibility: public -/
 @[discriminant isize]
 inductive registration.BeaconInitEffect where
@@ -1480,48 +1497,48 @@ inductive registration.BeaconInitEffect where
 | Ready : registration.BeaconInitReady → registration.BeaconInitEffect
 
 /-- [beaconcrypt_core::registration::InitView]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 610:0-612:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 638:0-640:1
     Visibility: public -/
 structure registration.InitView where
   fields : authentication.InitFields
 
 /-- [beaconcrypt_core::registration::PublishedBeaconInit]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 649:0-652:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 677:0-680:1
     Visibility: public -/
 structure registration.PublishedBeaconInit (Encoded : Type) where
   pending : registration.BeaconPending
   encoded : Encoded
 
 /-- [beaconcrypt_core::registration::BeaconInitialKdf]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 660:0-663:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 688:0-691:1
     Visibility: public -/
 structure registration.BeaconInitialKdf where
   agreement : agreement.BeaconAgreement
   pending : pqxdh.concrete.InitialRatchetKdfPending
 
 /-- [beaconcrypt_core::registration::BeaconRecordAead]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 722:0-725:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 750:0-753:1
     Visibility: public -/
 structure registration.BeaconRecordAead where
   agreement : agreement.BeaconAgreement
   pending : record_effects.RecordReceiveAead
 
 /-- [beaconcrypt_core::registration::BeaconRecordCommitment]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 717:0-720:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 745:0-748:1
     Visibility: public -/
 structure registration.BeaconRecordCommitment where
   agreement : agreement.BeaconAgreement
   pending : record_effects.RecordReceiveCommitment
 
 /-- [beaconcrypt_core::registration::BeaconRecordKdf]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 712:0-715:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 740:0-743:1
     Visibility: public -/
 structure registration.BeaconRecordKdf where
   agreement : agreement.BeaconAgreement
   pending : record_effects.RecordReceiveKdf
 
 /-- [beaconcrypt_core::registration::BeaconInitialOpen]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 706:0-710:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 734:0-738:1
     Visibility: public -/
 @[discriminant isize]
 inductive registration.BeaconInitialOpen where
@@ -1536,7 +1553,7 @@ inductive registration.BeaconInitialOpen where
   registration.BeaconInitialOpen
 
 /-- [beaconcrypt_core::registration::CompletedBeacon]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 842:0-847:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 870:0-875:1
     Visibility: public -/
 structure registration.CompletedBeacon where
   control : pqxdh.BeaconEstablished
@@ -1545,7 +1562,7 @@ structure registration.CompletedBeacon where
   application : Slice Std.U8
 
 /-- [beaconcrypt_core::registration::ServerInitialKdf]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 862:0-867:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 890:0-895:1
     Visibility: public -/
 structure registration.ServerInitialKdf where
   candidate : pqxdh.ServerRegistrationCandidate
@@ -1554,42 +1571,42 @@ structure registration.ServerInitialKdf where
   pending : pqxdh.concrete.InitialRatchetKdfPending
 
 /-- [beaconcrypt_core::registration::ServerRecordState]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 937:0-941:1 -/
+    Source: 'beaconcrypt-core/src/registration.rs', lines 965:0-969:1 -/
 structure registration.ServerRecordState where
   candidate : pqxdh.ServerRegistrationCandidate
   binding : session.CompletedRegistrationBinding
   application : Slice Std.U8
 
 /-- [beaconcrypt_core::registration::ServerInitialSeal]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 979:0-982:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1007:0-1010:1
     Visibility: public -/
 structure registration.ServerInitialSeal where
   state : registration.ServerRecordState
   pending : record_effects.RecordSendKdf
 
 /-- [beaconcrypt_core::registration::ServerRecordAead]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1004:0-1007:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1032:0-1035:1
     Visibility: public -/
 structure registration.ServerRecordAead where
   state : registration.ServerRecordState
   pending : record_effects.SealAead
 
 /-- [beaconcrypt_core::registration::ServerRecordCommitment]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1030:0-1033:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1058:0-1061:1
     Visibility: public -/
 structure registration.ServerRecordCommitment where
   state : registration.ServerRecordState
   pending : record_effects.SealCommitment
 
 /-- [beaconcrypt_core::registration::ServerRecordWrite]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1060:0-1063:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1088:0-1091:1
     Visibility: public -/
 structure registration.ServerRecordWrite where
   state : registration.ServerRecordState
   pending : record_effects.SealWrite
 
 /-- [beaconcrypt_core::registration::ServerResponseHash]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1113:0-1120:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1141:0-1148:1
     Visibility: public -/
 structure registration.ServerResponseHash where
   candidate : pqxdh.ServerRegistrationCandidate
@@ -1600,7 +1617,7 @@ structure registration.ServerResponseHash where
   assigned_id : Array Std.U8 8#usize
 
 /-- [beaconcrypt_core::registration::ServerResponseSigning]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1148:0-1154:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1176:0-1182:1
     Visibility: public -/
 structure registration.ServerResponseSigning where
   candidate : pqxdh.ServerRegistrationCandidate
@@ -1610,7 +1627,7 @@ structure registration.ServerResponseSigning where
   input : Array Std.U8 163#usize
 
 /-- [beaconcrypt_core::registration::ServerResponseReady]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1196:0-1202:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1224:0-1230:1
     Visibility: public -/
 structure registration.ServerResponseReady where
   candidate : pqxdh.ServerRegistrationCandidate
@@ -1620,7 +1637,7 @@ structure registration.ServerResponseReady where
   signature : Array Std.U8 3309#usize
 
 /-- [beaconcrypt_core::registration::SignedResponseView]
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1187:0-1194:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1215:0-1222:1
     Visibility: public -/
 structure registration.SignedResponseView where
   identity_key : Array Std.U8 32#usize

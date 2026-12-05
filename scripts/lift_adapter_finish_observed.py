@@ -17,7 +17,7 @@ TARGET = (
 )
 NAME = "beacon.Beacon.Insts.BeaconcryptBeaconProviderBeacon.finish_registration"
 BRANCH = "        | beaconcrypt_core.agreement.AgreementEffect.BeaconComplete agreement\n          =>\n"
-END = "\n      | core.result.Result.Err control =>"
+END = "\n      | core.result.Result.Err rf =>"
 
 
 def render() -> str:

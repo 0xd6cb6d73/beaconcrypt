@@ -45,21 +45,21 @@ def auth.server_pin
   ok (core.option.Option.Some sap)
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::identity_pk]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 137:4-139:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 143:4-145:5
     Visibility: public -/
 def beacon.Beacon.identity_pk
   (self : beacon.Beacon) : RustM beaconcrypt_crypto.crypto_sign.PublicKey := do
   ok self.identity_key.public_key
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::identity_sk]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 140:4-142:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 146:4-148:5
     Visibility: public -/
 def beacon.Beacon.identity_sk
   (self : beacon.Beacon) : RustM beaconcrypt_crypto.crypto_sign.SecretKey := do
   ok self.identity_key.secret_key
 
 /-- [beaconcrypt::beacon::_proof_beacon_init_ready]: loop body 0:
-    Source: 'beaconcrypt/src/beacon.rs', lines 778:4-798:1 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 795:4-815:1 -/
 @[rust_loop_body]
 def beacon._proof_beacon_init_ready_loop.body
   (beacon1 : beacon.Beacon)
@@ -107,7 +107,7 @@ def beacon._proof_beacon_init_ready_loop.body
     ok (done (core.option.Option.Some ready))
 
 /-- [beaconcrypt::beacon::_proof_beacon_init_ready]: loop 0:
-    Source: 'beaconcrypt/src/beacon.rs', lines 778:4-798:1 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 795:4-815:1 -/
 @[rust_loop]
 def beacon._proof_beacon_init_ready_loop
   (effect : beaconcrypt_core.registration.BeaconInitEffect)
@@ -119,7 +119,7 @@ def beacon._proof_beacon_init_ready_loop
     effect
 
 /-- [beaconcrypt::beacon::_proof_beacon_init_ready]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 773:0-798:1 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 790:0-815:1 -/
 @[reducible]
 def beacon._proof_beacon_init_ready
   (beacon1 : beacon.Beacon)
@@ -129,7 +129,7 @@ def beacon._proof_beacon_init_ready
   beacon._proof_beacon_init_ready_loop effect beacon1
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::get_registration_bundle_with_rng]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 361:4-456:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 367:4-462:5
     Visibility: public -/
 def beacon.Beacon.get_registration_bundle_with_rng
   {R : Type} {Clause0_Clause0_Error : Type} (rand_coreTryCryptoRngInst :
@@ -911,7 +911,7 @@ def pqxdh.execute_beacon_agreement
   ok ae
 
 /-- Trait implementation: [beaconcrypt::beacon::{impl beaconcrypt::beacon::ProviderBeacon for beaconcrypt::beacon::Beacon}::finish_registration::{impl core::ops::function::FnOnce<(beaconcrypt_parse::transport::kexresponse<'_>,), core::option::Option<beaconcrypt_core::registration::ResponsePacket<'_>>> for beaconcrypt::beacon::{impl beaconcrypt::beacon::ProviderBeacon for beaconcrypt::beacon::Beacon}::finish_registration::closure}]
-    Source: 'beaconcrypt/src/beacon.rs', lines 483:53-492:9 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 489:53-498:9 -/
 @[reducible]
 def
   beacon.ProviderBeaconBeacon.finish_registration.closure.Insts.CoreOpsFunctionFnOnceTuplekexresponseOptionResponsePacket
@@ -924,7 +924,7 @@ def
 }
 
 /-- [beaconcrypt::beacon::{impl beaconcrypt::beacon::ProviderBeacon for beaconcrypt::beacon::Beacon}::finish_registration]: loop body 0:
-    Source: 'beaconcrypt/src/beacon.rs', lines 528:8-573:9
+    Source: 'beaconcrypt/src/beacon.rs', lines 545:8-590:9
     Visibility: public -/
 @[rust_loop_body]
 def
@@ -1002,7 +1002,7 @@ def
         control))
 
 /-- [beaconcrypt::beacon::{impl beaconcrypt::beacon::ProviderBeacon for beaconcrypt::beacon::Beacon}::finish_registration]: loop 0:
-    Source: 'beaconcrypt/src/beacon.rs', lines 528:8-573:9
+    Source: 'beaconcrypt/src/beacon.rs', lines 545:8-590:9
     Visibility: public -/
 @[rust_loop]
 def
@@ -1018,7 +1018,7 @@ def
     effect
 
 /-- [beaconcrypt::beacon::{impl beaconcrypt::beacon::ProviderBeacon for beaconcrypt::beacon::Beacon}::finish_registration]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 465:4-574:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 471:4-591:5
     Visibility: public -/
 def beacon.Beacon.Insts.BeaconcryptBeaconProviderBeacon.finish_registration
   (self : beacon.Beacon) (bytes : Slice Std.U8) :
@@ -1105,9 +1105,22 @@ def beacon.Beacon.Insts.BeaconcryptBeaconProviderBeacon.finish_registration
           | core.result.Result.Err control =>
             ok (core.option.Option.None,
               { self with state := (beacon.BeaconState.Aborted control) })
-      | core.result.Result.Err control =>
-        ok (core.option.Option.None,
-          { self with state := (beacon.BeaconState.Aborted control) })
+      | core.result.Result.Err rf =>
+        match rf with
+        | auth.ResponseFailure.Rejected rejected =>
+          let bp ←
+            beaconcrypt_core.registration.RejectedResponse.into_pending
+              rejected
+          ok (core.option.Option.None,
+            {
+              self
+                with
+                state :=
+                  (beacon.BeaconState.InitSent bp prekey onetime_key pq_key)
+            })
+        | auth.ResponseFailure.Aborted control =>
+          ok (core.option.Option.None,
+            { self with state := (beacon.BeaconState.Aborted control) })
     | beacon.BeaconState.Established _ _ _ =>
       ok (core.option.Option.None, { self with state := bs })
     | beacon.BeaconState.Aborted _ =>

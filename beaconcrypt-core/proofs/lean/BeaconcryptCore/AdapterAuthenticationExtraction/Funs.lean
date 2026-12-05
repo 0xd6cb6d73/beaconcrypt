@@ -29,49 +29,46 @@ namespace beaconcrypt
 variable [beaconcrypt.auth.Operations]
 
 /-- [beaconcrypt::auth::authenticate_response]:
-    Source: 'beaconcrypt/src/auth.rs', lines 248:0-262:1 -/
+    Source: 'beaconcrypt/src/auth.rs', lines 260:0-285:1 -/
 def auth.authenticate_response
   (pending : beaconcrypt_core.registration.BeaconPending)
   (packet : core.option.Option beaconcrypt_core.registration.ResponsePacket) :
   RustM (core.result.Result beaconcrypt_core.registration.AuthenticatedResponse
-    beaconcrypt_core.pqxdh.BeaconAborted)
+    auth.ResponseFailure)
   := do
   let r ←
     beaconcrypt_core.registration.begin_response_authentication pending packet
-  let cf ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue val =>
-    let hr ← beaconcrypt_core.registration.ResponseHash.request val
+  match r with
+  | core.result.Result.Ok pending1 =>
+    let hr ← beaconcrypt_core.registration.ResponseHash.request pending1
     let digest ← auth.execute_hash hr
-    let r1 ← beaconcrypt_core.registration.ResponseHash.resume val digest
-    let cf1 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r1
-    match cf1 with
-    | core.ops.control_flow.ControlFlow.Continue val1 =>
+    let r1 ←
+      beaconcrypt_core.registration.ResponseHash.resume pending1 digest
+    match r1 with
+    | core.result.Result.Ok pending2 =>
       let mvr ←
-        beaconcrypt_core.registration.ResponseMldsaVerification.request val1
+        beaconcrypt_core.registration.ResponseMldsaVerification.request
+          pending2
       let verified ← auth.verify_requested mvr
       let r2 ←
-        beaconcrypt_core.registration.ResponseMldsaVerification.resume val1
+        beaconcrypt_core.registration.ResponseMldsaVerification.resume pending2
           verified
-      let cf2 ← core.result.Result.Insts.CoreOpsTry_traitTry.branch r2
-      match cf2 with
-      | core.ops.control_flow.ControlFlow.Continue val2 =>
-        let hr1 ← beaconcrypt_core.registration.BeaconAdHash.request val2
+      match r2 with
+      | core.result.Result.Ok pending3 =>
+        let hr1 ← beaconcrypt_core.registration.BeaconAdHash.request pending3
         let digest1 ← auth.execute_hash hr1
-        beaconcrypt_core.registration.BeaconAdHash.resume val2 digest1
-      | core.ops.control_flow.ControlFlow.Break residual =>
-        core.result.Result.Insts.CoreOpsTry_traitFromResidualResultInfallibleE.from_residual
-          beaconcrypt_core.registration.AuthenticatedResponse
-          (core.convert.From.Blanket beaconcrypt_core.pqxdh.BeaconAborted)
-          residual
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      core.result.Result.Insts.CoreOpsTry_traitFromResidualResultInfallibleE.from_residual
-        beaconcrypt_core.registration.AuthenticatedResponse
-        (core.convert.From.Blanket beaconcrypt_core.pqxdh.BeaconAborted)
-        residual
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    core.result.Result.Insts.CoreOpsTry_traitFromResidualResultInfallibleE.from_residual
-      beaconcrypt_core.registration.AuthenticatedResponse
-      (core.convert.From.Blanket beaconcrypt_core.pqxdh.BeaconAborted) residual
+        let r3 ←
+          beaconcrypt_core.registration.BeaconAdHash.resume pending3 digest1
+        match r3 with
+        | core.result.Result.Ok authenticated =>
+          ok (core.result.Result.Ok authenticated)
+        | core.result.Result.Err aborted =>
+          ok (core.result.Result.Err (auth.ResponseFailure.Aborted aborted))
+      | core.result.Result.Err rejected =>
+        ok (core.result.Result.Err (auth.ResponseFailure.Rejected rejected))
+    | core.result.Result.Err rejected =>
+      ok (core.result.Result.Err (auth.ResponseFailure.Rejected rejected))
+  | core.result.Result.Err rejected =>
+    ok (core.result.Result.Err (auth.ResponseFailure.Rejected rejected))
 
 end beaconcrypt

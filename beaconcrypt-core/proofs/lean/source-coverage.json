@@ -74,10 +74,10 @@
   },
   "extraction_sha256": {
     "BeaconcryptCore/Extraction.lean": "e3636319ca639b37b0fb51111ce85e608cef7d8cf376299d46ee940c501fdd95",
-    "BeaconcryptCore/Extraction/Funs.lean": "74ca109a7e8e33723d8edf96002535a12ca5f821b3b19ef8217d03acf952f776",
+    "BeaconcryptCore/Extraction/Funs.lean": "ef2e7eda9b1588f21ddbd5804841ffae0b201dbf43d9efc17a4a895b7cc06f74",
     "BeaconcryptCore/Extraction/FunsExternal.lean": "8203bf94959d1a7b1ca576beb446bf115447bb36f5fc47528d21b4c1d0dff66a",
     "BeaconcryptCore/Extraction/FunsExternal_Template.lean": "6921c5588ca1f993300ebb04b247caf8f5af8dfb720f91b313745a6b03eb2ec7",
-    "BeaconcryptCore/Extraction/Types.lean": "79472aa24f2b553cc654783be11f2bbb8101cd299a75151c9fe7cc5774b31f09",
+    "BeaconcryptCore/Extraction/Types.lean": "d7c66f3b11479e2458cbd4041cdb56c18d78ff4e305806b63feef74ae478db00",
     "BeaconcryptCore/Extraction/TypesExternal.lean": "a4e3a6156e1707d369057ba494d7dc3680025ae0311b840018b0bbb84b94bf9d",
     "BeaconcryptCore/Extraction/TypesExternal_Template.lean": "a4d738405d554ec898f0d09c56afcc645d072010ff7f2f0076ea663029358b55"
   },
@@ -1112,242 +1112,242 @@
       "start": 30143
     },
     {
-      "end": 1695,
+      "end": 1765,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "new",
-      "name_start": 1569,
-      "start": 1562
+      "name_start": 1639,
+      "start": 1632
     },
     {
-      "end": 1979,
+      "end": 2049,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "from_counters",
-      "name_start": 1705,
-      "start": 1698
+      "name_start": 1775,
+      "start": 1768
     },
     {
-      "end": 2058,
+      "end": 2128,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "send_sequence",
-      "name_start": 1995,
-      "start": 1982
+      "name_start": 2065,
+      "start": 2052
     },
     {
-      "end": 2143,
+      "end": 2213,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "receive_sequence",
-      "name_start": 2074,
-      "start": 2061
+      "name_start": 2144,
+      "start": 2131
     },
     {
-      "end": 2229,
+      "end": 2299,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "receive_cache_len",
-      "name_start": 2159,
-      "start": 2146
+      "name_start": 2229,
+      "start": 2216
     },
     {
-      "end": 2312,
+      "end": 2382,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "send_chain",
-      "name_start": 2245,
-      "start": 2232
+      "name_start": 2315,
+      "start": 2302
     },
     {
-      "end": 2401,
+      "end": 2471,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "receive_chain",
-      "name_start": 2328,
-      "start": 2315
+      "name_start": 2398,
+      "start": 2385
     },
     {
-      "end": 2522,
+      "end": 2592,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "receive_entry_at",
-      "name_start": 2411,
-      "start": 2404
+      "name_start": 2481,
+      "start": 2474
     },
     {
-      "end": 2902,
+      "end": 2972,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "ratchet_step_from_response",
-      "name_start": 2606,
-      "start": 2603
+      "name_start": 2676,
+      "start": 2673
     },
     {
-      "end": 4567,
+      "end": 4637,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "begin_send",
-      "name_start": 3868,
-      "start": 3861
+      "name_start": 3938,
+      "start": 3931
     },
     {
-      "end": 4682,
+      "end": 4752,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "request",
-      "name_start": 4616,
-      "start": 4603
+      "name_start": 4686,
+      "start": 4673
     },
     {
-      "end": 4849,
+      "end": 4919,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "cancel",
-      "name_start": 4767,
-      "start": 4760
+      "name_start": 4837,
+      "start": 4830
     },
     {
-      "end": 5478,
+      "end": 5548,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "resume",
-      "name_start": 5095,
-      "start": 5088
+      "name_start": 5165,
+      "start": 5158
     },
     {
-      "end": 5573,
+      "end": 5643,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "sequence",
-      "name_start": 5530,
-      "start": 5517
+      "name_start": 5600,
+      "start": 5587
     },
     {
-      "end": 5946,
+      "end": 6016,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "material",
-      "name_start": 5889,
-      "start": 5876
+      "name_start": 5959,
+      "start": 5946
     },
     {
-      "end": 6009,
+      "end": 6079,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "context",
-      "name_start": 5962,
-      "start": 5949
+      "name_start": 6032,
+      "start": 6019
     },
     {
-      "end": 6314,
+      "end": 6384,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "finish",
-      "name_start": 6159,
-      "start": 6152
+      "name_start": 6229,
+      "start": 6222
     },
     {
-      "end": 7695,
+      "end": 7779,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "receive_rejected",
-      "name_start": 7534,
-      "start": 7531
+      "name_start": 7618,
+      "start": 7615
     },
     {
-      "end": 9124,
+      "end": 9576,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "begin_receive",
-      "name_start": 7758,
-      "start": 7751
+      "name_start": 7842,
+      "start": 7835
     },
     {
-      "end": 9242,
+      "end": 9694,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "request",
-      "name_start": 9176,
-      "start": 9163
+      "name_start": 9628,
+      "start": 9615
     },
     {
-      "end": 9412,
+      "end": 9864,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "cancel",
-      "name_start": 9330,
-      "start": 9323
+      "name_start": 9782,
+      "start": 9775
     },
     {
-      "end": 11992,
+      "end": 12471,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "resume",
-      "name_start": 9730,
-      "start": 9723
+      "name_start": 10182,
+      "start": 10175
     },
     {
-      "end": 12264,
+      "end": 12743,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "sequence",
-      "name_start": 12047,
-      "start": 12034
+      "name_start": 12526,
+      "start": 12513
     },
     {
-      "end": 13143,
+      "end": 13622,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "material",
-      "name_start": 12547,
-      "start": 12540
+      "name_start": 13026,
+      "start": 13019
     },
     {
-      "end": 13206,
+      "end": 13685,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "context",
-      "name_start": 13159,
-      "start": 13146
+      "name_start": 13638,
+      "start": 13625
     },
     {
-      "end": 13375,
+      "end": 13854,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "reject",
-      "name_start": 13293,
-      "start": 13286
+      "name_start": 13772,
+      "start": 13765
     },
     {
-      "end": 14148,
+      "end": 14627,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "finish",
-      "name_start": 13599,
-      "start": 13592
+      "name_start": 14078,
+      "start": 14071
     },
     {
-      "end": 14624,
+      "end": 15103,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "start_concrete_restore",
-      "name_start": 14344,
-      "start": 14337
+      "name_start": 14823,
+      "start": 14816
     },
     {
-      "end": 14830,
+      "end": 15309,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "concrete_restore_receive_key",
-      "name_start": 14633,
-      "start": 14626
+      "name_start": 15112,
+      "start": 15105
     },
     {
-      "end": 15004,
+      "end": 15483,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "finish_concrete_restore",
-      "name_start": 14839,
-      "start": 14832
+      "name_start": 15318,
+      "start": 15311
     },
     {
-      "end": 16968,
+      "end": 17447,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "begin_receive_advance",
-      "name_start": 15829,
-      "start": 15822
+      "name_start": 16308,
+      "start": 16301
     },
     {
-      "end": 17117,
+      "end": 17596,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "request",
-      "name_start": 17051,
-      "start": 17038
+      "name_start": 17530,
+      "start": 17517
     },
     {
-      "end": 17182,
+      "end": 17661,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "cancel",
-      "name_start": 17127,
-      "start": 17120
+      "name_start": 17606,
+      "start": 17599
     },
     {
-      "end": 18928,
+      "end": 19407,
       "file": "beaconcrypt-core/src/ratchet/concrete.rs",
       "name": "resume",
-      "name_start": 17192,
-      "start": 17185
+      "name_start": 17671,
+      "start": 17664
     },
     {
       "end": 932,
@@ -1455,410 +1455,452 @@
       "start": 4760
     },
     {
-      "end": 6353,
+      "end": 6961,
       "file": "beaconcrypt-core/src/ratchet/control.rs",
       "name": "plan_receive_until",
-      "name_start": 5831,
-      "start": 5817
+      "name_start": 6159,
+      "start": 6145
     },
     {
-      "end": 7270,
+      "end": 7981,
+      "file": "beaconcrypt-core/src/ratchet/control.rs",
+      "name": "count_older_receive_keys",
+      "name_start": 7499,
+      "start": 7496
+    },
+    {
+      "end": 8703,
+      "file": "beaconcrypt-core/src/ratchet/control.rs",
+      "name": "evict_oldest_receive_keys",
+      "name_start": 8308,
+      "start": 8294
+    },
+    {
+      "end": 9880,
+      "file": "beaconcrypt-core/src/ratchet/control.rs",
+      "name": "retain_newer_receive_keys",
+      "name_start": 8948,
+      "start": 8945
+    },
+    {
+      "end": 10797,
       "file": "beaconcrypt-core/src/ratchet/control.rs",
       "name": "advance_receive_target",
-      "name_start": 6921,
-      "start": 6907
+      "name_start": 10448,
+      "start": 10434
     },
     {
-      "end": 8316,
+      "end": 11843,
       "file": "beaconcrypt-core/src/ratchet/control.rs",
       "name": "advance_receive",
-      "name_start": 7786,
-      "start": 7772
+      "name_start": 11313,
+      "start": 11299
     },
     {
-      "end": 10387,
+      "end": 13914,
       "file": "beaconcrypt-core/src/ratchet/control.rs",
       "name": "lookup_receive_key",
-      "name_start": 9855,
-      "start": 9841
+      "name_start": 13382,
+      "start": 13368
     },
     {
-      "end": 10972,
+      "end": 14499,
       "file": "beaconcrypt-core/src/ratchet/control.rs",
       "name": "finish_receive",
-      "name_start": 10702,
-      "start": 10688
+      "name_start": 14229,
+      "start": 14215
     },
     {
-      "end": 12255,
+      "end": 15782,
       "file": "beaconcrypt-core/src/ratchet/control.rs",
       "name": "finish_receive_with_removal",
-      "name_start": 11213,
-      "start": 11199
+      "name_start": 14740,
+      "start": 14726
     },
     {
-      "end": 12889,
+      "end": 16416,
       "file": "beaconcrypt-core/src/ratchet/control.rs",
       "name": "start_restore",
-      "name_start": 12699,
-      "start": 12686
+      "name_start": 16226,
+      "start": 16213
     },
     {
-      "end": 13752,
+      "end": 17279,
       "file": "beaconcrypt-core/src/ratchet/control.rs",
       "name": "restore_receive_key_with_slot",
-      "name_start": 13215,
-      "start": 13208
+      "name_start": 16742,
+      "start": 16735
     },
     {
-      "end": 13925,
+      "end": 17452,
       "file": "beaconcrypt-core/src/ratchet/control.rs",
       "name": "restore_receive_key",
-      "name_start": 13761,
-      "start": 13754
+      "name_start": 17288,
+      "start": 17281
     },
     {
-      "end": 14014,
+      "end": 17541,
       "file": "beaconcrypt-core/src/ratchet/control.rs",
       "name": "finish_restore",
-      "name_start": 13940,
-      "start": 13927
+      "name_start": 17467,
+      "start": 17454
     },
     {
-      "end": 14751,
+      "end": 18278,
       "file": "beaconcrypt-core/src/ratchet/control.rs",
       "name": "replace_ratchet_for_peer",
-      "name_start": 14489,
-      "start": 14482
+      "name_start": 18016,
+      "start": 18009
     },
     {
-      "end": 15697,
+      "end": 19224,
       "file": "beaconcrypt-core/src/ratchet/control.rs",
       "name": "advance_send_for_peer",
-      "name_start": 15270,
-      "start": 15256
+      "name_start": 18797,
+      "start": 18783
     },
     {
-      "end": 1820,
+      "end": 1847,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "empty_material_slots",
-      "name_start": 1250,
-      "start": 1236
+      "name_start": 1277,
+      "start": 1263
     },
     {
-      "end": 4477,
+      "end": 4676,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "new",
-      "name_start": 4354,
-      "start": 4347
+      "name_start": 4553,
+      "start": 4546
     },
     {
-      "end": 4929,
+      "end": 5128,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "from_counters",
-      "name_start": 4634,
-      "start": 4627
+      "name_start": 4833,
+      "start": 4826
     },
     {
-      "end": 5008,
+      "end": 5207,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "send_sequence",
-      "name_start": 4945,
-      "start": 4932
+      "name_start": 5144,
+      "start": 5131
     },
     {
-      "end": 5093,
+      "end": 5292,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "receive_sequence",
-      "name_start": 5024,
-      "start": 5011
+      "name_start": 5223,
+      "start": 5210
     },
     {
-      "end": 5179,
+      "end": 5378,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "receive_cache_len",
-      "name_start": 5109,
-      "start": 5096
+      "name_start": 5308,
+      "start": 5295
     },
     {
-      "end": 5250,
+      "end": 5449,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "send_chain",
-      "name_start": 5195,
-      "start": 5182
+      "name_start": 5394,
+      "start": 5381
     },
     {
-      "end": 5330,
+      "end": 5529,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "receive_chain",
-      "name_start": 5266,
-      "start": 5253
+      "name_start": 5465,
+      "start": 5452
     },
     {
-      "end": 5940,
+      "end": 6139,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "receive_entry_at",
-      "name_start": 5436,
-      "start": 5429
+      "name_start": 5635,
+      "start": 5628
     },
     {
-      "end": 10402,
+      "end": 10601,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "refined_receive_slots_are_empty",
-      "name_start": 9873,
-      "start": 9859
+      "name_start": 10072,
+      "start": 10058
+    },
+    {
+      "end": 11597,
+      "file": "beaconcrypt-core/src/ratchet/refined.rs",
+      "name": "refined_receive_slots_match_control",
+      "name_start": 10833,
+      "start": 10819
     },
     {
       "end": 12292,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
-      "name": "prepare_cached_receive",
-      "name_start": 10548,
-      "start": 10534
+      "name": "future_receive_destinations_are_vacant",
+      "name_start": 11824,
+      "start": 11810
     },
     {
-      "end": 15654,
+      "end": 14182,
+      "file": "beaconcrypt-core/src/ratchet/refined.rs",
+      "name": "prepare_cached_receive",
+      "name_start": 12438,
+      "start": 12424
+    },
+    {
+      "end": 17544,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "receive_control_prefix_matches",
-      "name_start": 15154,
-      "start": 15140
+      "name_start": 17044,
+      "start": 17030
     },
     {
-      "end": 16811,
+      "end": 18925,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "pending_receive_slots_are_valid",
-      "name_start": 15768,
-      "start": 15754
+      "name_start": 17658,
+      "start": 17644
     },
     {
-      "end": 18569,
+      "end": 21098,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "pending_receive_is_valid",
-      "name_start": 16981,
-      "start": 16967
+      "name_start": 19095,
+      "start": 19081
     },
     {
-      "end": 20937,
+      "end": 23620,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "publish_cached_receive",
-      "name_start": 20177,
-      "start": 20163
+      "name_start": 22860,
+      "start": 22846
     },
     {
-      "end": 21675,
+      "end": 24358,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "publish_future_receive_slots",
-      "name_start": 21051,
-      "start": 21037
+      "name_start": 23734,
+      "start": 23720
     },
     {
-      "end": 22639,
+      "end": 25247,
+      "file": "beaconcrypt-core/src/ratchet/refined.rs",
+      "name": "compact_receive_slots",
+      "name_start": 24581,
+      "start": 24567
+    },
+    {
+      "end": 26505,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "publish_future_receive",
-      "name_start": 21830,
-      "start": 21816
+      "name_start": 25402,
+      "start": 25388
     },
     {
-      "end": 25102,
+      "end": 28968,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "refined_receive_key",
-      "name_start": 24542,
-      "start": 24528
+      "name_start": 28408,
+      "start": 28394
     },
     {
-      "end": 29981,
+      "end": 33847,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "start_refined_restore",
-      "name_start": 29600,
-      "start": 29593
+      "name_start": 33466,
+      "start": 33459
     },
     {
-      "end": 30627,
+      "end": 34493,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "refined_restore_receive_key",
-      "name_start": 30068,
-      "start": 30061
+      "name_start": 33934,
+      "start": 33927
     },
     {
-      "end": 31000,
+      "end": 34866,
       "file": "beaconcrypt-core/src/ratchet/refined.rs",
       "name": "finish_refined_restore",
-      "name_start": 30636,
-      "start": 30629
+      "name_start": 34502,
+      "start": 34495
     },
     {
-      "end": 3061,
+      "end": 3106,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "from_bytes",
-      "name_start": 2988,
-      "start": 2975
+      "name_start": 3033,
+      "start": 3020
     },
     {
-      "end": 3140,
+      "end": 3185,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "as_bytes",
-      "name_start": 3077,
-      "start": 3064
+      "name_start": 3122,
+      "start": 3109
     },
     {
-      "end": 3212,
+      "end": 3257,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "into_bytes",
-      "name_start": 3150,
-      "start": 3143
+      "name_start": 3195,
+      "start": 3188
     },
     {
-      "end": 3561,
+      "end": 3606,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "from_bytes",
-      "name_start": 3474,
-      "start": 3461
+      "name_start": 3519,
+      "start": 3506
     },
     {
-      "end": 3654,
+      "end": 3699,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "as_bytes",
-      "name_start": 3577,
-      "start": 3564
+      "name_start": 3622,
+      "start": 3609
     },
     {
-      "end": 3740,
+      "end": 3785,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "into_bytes",
-      "name_start": 3664,
-      "start": 3657
+      "name_start": 3709,
+      "start": 3702
     },
     {
-      "end": 4096,
+      "end": 4141,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "from_bytes",
-      "name_start": 4007,
-      "start": 3994
+      "name_start": 4052,
+      "start": 4039
     },
     {
-      "end": 4191,
+      "end": 4236,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "as_bytes",
-      "name_start": 4112,
-      "start": 4099
+      "name_start": 4157,
+      "start": 4144
     },
     {
-      "end": 4279,
+      "end": 4324,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "into_bytes",
-      "name_start": 4201,
-      "start": 4194
+      "name_start": 4246,
+      "start": 4239
     },
     {
-      "end": 4611,
+      "end": 4656,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "from_parts",
-      "name_start": 4528,
-      "start": 4515
+      "name_start": 4573,
+      "start": 4560
     },
     {
-      "end": 4845,
+      "end": 4890,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "from_bytes",
-      "name_start": 4627,
-      "start": 4614
+      "name_start": 4672,
+      "start": 4659
     },
     {
-      "end": 4903,
+      "end": 4948,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "key",
-      "name_start": 4861,
-      "start": 4848
+      "name_start": 4906,
+      "start": 4893
     },
     {
-      "end": 4967,
+      "end": 5012,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "nonce",
-      "name_start": 4919,
-      "start": 4906
+      "name_start": 4964,
+      "start": 4951
     },
     {
-      "end": 5390,
+      "end": 5435,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "new",
-      "name_start": 5286,
-      "start": 5266
+      "name_start": 5331,
+      "start": 5311
     },
     {
-      "end": 5466,
+      "end": 5511,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "input",
-      "name_start": 5406,
-      "start": 5393
+      "name_start": 5451,
+      "start": 5438
     },
     {
-      "end": 5547,
+      "end": 5592,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "info",
-      "name_start": 5482,
-      "start": 5469
+      "name_start": 5527,
+      "start": 5514
     },
     {
-      "end": 6108,
+      "end": 6153,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "new",
-      "name_start": 6008,
-      "start": 5988
+      "name_start": 6053,
+      "start": 6033
     },
     {
-      "end": 6184,
+      "end": 6229,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "input",
-      "name_start": 6124,
-      "start": 6111
+      "name_start": 6169,
+      "start": 6156
     },
     {
-      "end": 6261,
+      "end": 6306,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "info",
-      "name_start": 6200,
-      "start": 6187
+      "name_start": 6245,
+      "start": 6232
     },
     {
-      "end": 6892,
+      "end": 6937,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "from_bytes",
-      "name_start": 6814,
-      "start": 6801
+      "name_start": 6859,
+      "start": 6846
     },
     {
-      "end": 6976,
+      "end": 7021,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "as_bytes",
-      "name_start": 6908,
-      "start": 6895
+      "name_start": 6953,
+      "start": 6940
     },
     {
-      "end": 7235,
+      "end": 7280,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "key",
-      "name_start": 7193,
-      "start": 7180
+      "name_start": 7238,
+      "start": 7225
     },
     {
-      "end": 7309,
+      "end": 7354,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "next_chain",
-      "name_start": 7251,
-      "start": 7238
+      "name_start": 7296,
+      "start": 7283
     },
     {
-      "end": 7373,
+      "end": 7418,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "nonce",
-      "name_start": 7325,
-      "start": 7312
+      "name_start": 7370,
+      "start": 7357
     },
     {
-      "end": 7970,
+      "end": 8015,
       "file": "beaconcrypt-core/src/ratchet.rs",
       "name": "split_ratchet_kdf_output",
-      "name_start": 7480,
-      "start": 7473
+      "name_start": 7525,
+      "start": 7518
     },
     {
       "end": 690,
@@ -2106,459 +2148,480 @@
       "start": 10064
     },
     {
-      "end": 2289,
+      "end": 2397,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "from_slices",
-      "name_start": 1739,
-      "start": 1732
+      "name_start": 1847,
+      "start": 1840
     },
     {
-      "end": 2472,
+      "end": 2580,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "fields",
-      "name_start": 2295,
-      "start": 2292
+      "name_start": 2403,
+      "start": 2400
     },
     {
-      "end": 2734,
+      "end": 2842,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "begin_server_pin",
-      "name_start": 2567,
-      "start": 2560
+      "name_start": 2675,
+      "start": 2668
     },
     {
-      "end": 3580,
+      "end": 3688,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "begin_init_authentication",
-      "name_start": 3162,
-      "start": 3155
+      "name_start": 3270,
+      "start": 3263
     },
     {
-      "end": 3679,
+      "end": 3787,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 3606,
-      "start": 3599
+      "name_start": 3714,
+      "start": 3707
     },
     {
-      "end": 4357,
+      "end": 4465,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 3689,
-      "start": 3682
+      "name_start": 3797,
+      "start": 3790
     },
     {
-      "end": 5173,
+      "end": 5281,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 4793,
-      "start": 4786
+      "name_start": 4901,
+      "start": 4894
     },
     {
-      "end": 6667,
+      "end": 6775,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 5183,
-      "start": 5176
+      "name_start": 5291,
+      "start": 5284
     },
     {
-      "end": 6912,
+      "end": 7020,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "registration_id",
-      "name_start": 6801,
-      "start": 6794
+      "name_start": 6909,
+      "start": 6902
     },
     {
-      "end": 7028,
+      "end": 7136,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "into_parts",
-      "name_start": 6929,
-      "start": 6915
+      "name_start": 7037,
+      "start": 7023
     },
     {
-      "end": 7947,
+      "end": 8055,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "from_slices",
-      "name_start": 7256,
-      "start": 7249
+      "name_start": 7364,
+      "start": 7357
     },
     {
-      "end": 8235,
+      "end": 8343,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "server_key_id",
-      "name_start": 8172,
-      "start": 8159
+      "name_start": 8280,
+      "start": 8267
     },
     {
-      "end": 8354,
+      "end": 8462,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "aborted_state",
-      "name_start": 8250,
-      "start": 8237
+      "name_start": 8358,
+      "start": 8345
     },
     {
-      "end": 8458,
+      "end": 8566,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "abort",
-      "name_start": 8363,
-      "start": 8356
+      "name_start": 8471,
+      "start": 8464
     },
     {
-      "end": 9325,
+      "end": 9014,
+      "file": "beaconcrypt-core/src/registration.rs",
+      "name": "into_pending",
+      "name_start": 8959,
+      "start": 8952
+    },
+    {
+      "end": 9093,
+      "file": "beaconcrypt-core/src/registration.rs",
+      "name": "abort",
+      "name_start": 9023,
+      "start": 9016
+    },
+    {
+      "end": 9199,
+      "file": "beaconcrypt-core/src/registration.rs",
+      "name": "reject_response",
+      "name_start": 9106,
+      "start": 9097
+    },
+    {
+      "end": 10071,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "begin_response_authentication",
-      "name_start": 8615,
-      "start": 8608
+      "name_start": 9354,
+      "start": 9347
     },
     {
-      "end": 9483,
+      "end": 10229,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 9363,
-      "start": 9356
+      "name_start": 10109,
+      "start": 10102
     },
     {
-      "end": 9886,
+      "end": 10630,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 9493,
-      "start": 9486
+      "name_start": 10239,
+      "start": 10232
     },
     {
-      "end": 10310,
+      "end": 11054,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 10074,
-      "start": 10067
+      "name_start": 10818,
+      "start": 10811
     },
     {
-      "end": 10826,
+      "end": 11568,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 10320,
-      "start": 10313
+      "name_start": 11064,
+      "start": 11057
     },
     {
-      "end": 11156,
+      "end": 11898,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 11083,
-      "start": 11076
+      "name_start": 11825,
+      "start": 11818
     },
     {
-      "end": 11550,
+      "end": 12292,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 11166,
-      "start": 11159
+      "name_start": 11908,
+      "start": 11901
     },
     {
-      "end": 11979,
+      "end": 12721,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "into_parts",
-      "name_start": 11757,
-      "start": 11743
+      "name_start": 12499,
+      "start": 12485
     },
     {
-      "end": 12746,
+      "end": 13488,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "fields",
-      "name_start": 12548,
-      "start": 12545
+      "name_start": 13290,
+      "start": 13287
     },
     {
-      "end": 13784,
+      "end": 14526,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "begin_beacon_init",
-      "name_start": 12931,
-      "start": 12924
+      "name_start": 13673,
+      "start": 13666
     },
     {
-      "end": 14323,
+      "end": 15065,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 13908,
-      "start": 13901
+      "name_start": 14650,
+      "start": 14643
     },
     {
-      "end": 15741,
+      "end": 16483,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 14333,
-      "start": 14326
+      "name_start": 15075,
+      "start": 15068
     },
     {
-      "end": 15939,
+      "end": 16681,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 15866,
-      "start": 15859
+      "name_start": 16608,
+      "start": 16601
     },
     {
-      "end": 16220,
+      "end": 16962,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 15949,
-      "start": 15942
+      "name_start": 16691,
+      "start": 16684
     },
     {
-      "end": 16493,
+      "end": 17235,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "message",
-      "name_start": 16409,
-      "start": 16402
+      "name_start": 17151,
+      "start": 17144
     },
     {
-      "end": 17017,
+      "end": 17759,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "publish",
-      "name_start": 16503,
-      "start": 16496
+      "name_start": 17245,
+      "start": 17238
     },
     {
-      "end": 17243,
+      "end": 17985,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "into_parts",
-      "name_start": 17163,
-      "start": 17156
+      "name_start": 17905,
+      "start": 17898
     },
     {
-      "end": 17660,
+      "end": 18402,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "begin_beacon_completion",
-      "name_start": 17392,
-      "start": 17385
+      "name_start": 18134,
+      "start": 18127
     },
     {
-      "end": 17797,
+      "end": 18539,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 17708,
-      "start": 17695
+      "name_start": 18450,
+      "start": 18437
     },
     {
-      "end": 18462,
+      "end": 19204,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 17807,
-      "start": 17800
+      "name_start": 18549,
+      "start": 18542
     },
     {
-      "end": 19878,
+      "end": 20620,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "normalize_beacon_open",
-      "name_start": 19078,
-      "start": 19075
+      "name_start": 19820,
+      "start": 19817
     },
     {
-      "end": 20016,
+      "end": 20758,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 19925,
-      "start": 19912
+      "name_start": 20667,
+      "start": 20654
     },
     {
-      "end": 20418,
+      "end": 21160,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 20026,
-      "start": 20019
+      "name_start": 20768,
+      "start": 20761
     },
     {
-      "end": 20568,
+      "end": 21310,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "transcript",
-      "name_start": 20474,
-      "start": 20461
+      "name_start": 21216,
+      "start": 21203
     },
     {
-      "end": 20695,
+      "end": 21437,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "transcript_mut",
-      "name_start": 20578,
-      "start": 20571
+      "name_start": 21320,
+      "start": 21313
     },
     {
-      "end": 20820,
+      "end": 21562,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "supplied_commitment",
-      "name_start": 20711,
-      "start": 20698
+      "name_start": 21453,
+      "start": 21440
     },
     {
-      "end": 21024,
+      "end": 21766,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 20830,
-      "start": 20823
+      "name_start": 21572,
+      "start": 21565
     },
     {
-      "end": 21150,
+      "end": 21892,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 21064,
-      "start": 21057
+      "name_start": 21806,
+      "start": 21799
     },
     {
-      "end": 22400,
+      "end": 23142,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "finish",
-      "name_start": 21243,
-      "start": 21236
+      "name_start": 21985,
+      "start": 21978
     },
     {
-      "end": 22855,
+      "end": 23597,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "into_parts",
-      "name_start": 22636,
-      "start": 22629
+      "name_start": 23378,
+      "start": 23371
     },
     {
-      "end": 24061,
+      "end": 24803,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "begin_server_completion",
-      "name_start": 23072,
-      "start": 23065
+      "name_start": 23814,
+      "start": 23807
     },
     {
-      "end": 24482,
+      "end": 25224,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 24409,
-      "start": 24402
+      "name_start": 25151,
+      "start": 25144
     },
     {
-      "end": 25015,
+      "end": 25757,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 24492,
-      "start": 24485
+      "name_start": 25234,
+      "start": 25227
     },
     {
-      "end": 25307,
+      "end": 26049,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 25218,
-      "start": 25205
+      "name_start": 25960,
+      "start": 25947
     },
     {
-      "end": 26280,
+      "end": 27022,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 25317,
-      "start": 25310
+      "name_start": 26059,
+      "start": 26052
     },
     {
-      "end": 26529,
+      "end": 27271,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 26438,
-      "start": 26425
+      "name_start": 27180,
+      "start": 27167
     },
     {
-      "end": 26925,
+      "end": 27667,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 26539,
-      "start": 26532
+      "name_start": 27281,
+      "start": 27274
     },
     {
-      "end": 27146,
+      "end": 27888,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 27070,
-      "start": 27063
+      "name_start": 27812,
+      "start": 27805
     },
     {
-      "end": 27613,
+      "end": 28355,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 27156,
-      "start": 27149
+      "name_start": 27898,
+      "start": 27891
     },
     {
-      "end": 27928,
+      "end": 28670,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "transcript",
-      "name_start": 27834,
-      "start": 27821
+      "name_start": 28576,
+      "start": 28563
     },
     {
-      "end": 28047,
+      "end": 28789,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "transcript_mut",
-      "name_start": 27938,
-      "start": 27931
+      "name_start": 28680,
+      "start": 28673
     },
     {
-      "end": 28481,
+      "end": 29223,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 28057,
-      "start": 28050
+      "name_start": 28799,
+      "start": 28792
     },
     {
-      "end": 28734,
+      "end": 29476,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 28655,
-      "start": 28648
+      "name_start": 29397,
+      "start": 29390
     },
     {
-      "end": 30028,
+      "end": 30770,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 28744,
-      "start": 28737
+      "name_start": 29486,
+      "start": 29479
     },
     {
-      "end": 30450,
+      "end": 31192,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 30338,
-      "start": 30331
+      "name_start": 31080,
+      "start": 31073
     },
     {
-      "end": 30962,
+      "end": 31704,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 30460,
-      "start": 30453
+      "name_start": 31202,
+      "start": 31195
     },
     {
-      "end": 31462,
+      "end": 32204,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "request",
-      "name_start": 31254,
-      "start": 31247
+      "name_start": 31996,
+      "start": 31989
     },
     {
-      "end": 32002,
+      "end": 32744,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "resume",
-      "name_start": 31472,
-      "start": 31465
+      "name_start": 32214,
+      "start": 32207
     },
     {
-      "end": 32893,
+      "end": 33635,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "message",
-      "name_start": 32538,
-      "start": 32531
+      "name_start": 33280,
+      "start": 33273
     },
     {
-      "end": 33430,
+      "end": 34172,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "publish",
-      "name_start": 32903,
-      "start": 32896
+      "name_start": 33645,
+      "start": 33638
     },
     {
-      "end": 33894,
+      "end": 34636,
       "file": "beaconcrypt-core/src/registration.rs",
       "name": "into_parts",
-      "name_start": 33686,
-      "start": 33679
+      "name_start": 34428,
+      "start": 34421
     },
     {
       "end": 858,
@@ -2791,17 +2854,17 @@
     "beaconcrypt-core/src/authentication.rs": "eef28a2a39d5134528173e40d22d02f9846319d2c2d67dc4b0e60d14d6637659",
     "beaconcrypt-core/src/commitment.rs": "ca2e0a3eb7ce3712b1933a8bc6f548fa9fff5093a677ee6f7fb8bcdf090a162d",
     "beaconcrypt-core/src/constants.rs": "60cfbabca698e1aeb53166425f589989b17f4b936aa271b102750deaf1d54418",
-    "beaconcrypt-core/src/lib.rs": "2b43ceb71b1b71fa69a69d9f41c2e62de7a54c54198803633412927234c627d6",
+    "beaconcrypt-core/src/lib.rs": "81e8766aff741a9cf9fd037591b85700c83334a37374ce66f272026e890653ff",
     "beaconcrypt-core/src/peer.rs": "5ace82b81a3e1c191223fd0629be3f00bbd321336baed0b568c9e432df0f9d77",
     "beaconcrypt-core/src/pqxdh.rs": "0e90604b6537968f73873850ca7626f5019a9482c3225bb333d9a3ff555fde4f",
     "beaconcrypt-core/src/pqxdh/concrete.rs": "fb8bfbbf3c2a6615540983a4665def830ffd6493a1dfaa9ffad396793bd0c5f0",
-    "beaconcrypt-core/src/ratchet.rs": "ff8981ab40ed42f406e04b1258063b8e5a9418af76cccc9f065f12160fa08f47",
-    "beaconcrypt-core/src/ratchet/concrete.rs": "c9f907f20f23ac2851792ff6eef77565a843e61ff266d21617411100e12e431d",
-    "beaconcrypt-core/src/ratchet/control.rs": "6c17cc0dbe7445be04dc3ab123a60ecbf3d757da6337a7132d5dafd3e06f5639",
-    "beaconcrypt-core/src/ratchet/refined.rs": "ce940e42b1e95bc841121ba80107ce74757fea4f4fcbd771834b93e28cdb459f",
+    "beaconcrypt-core/src/ratchet.rs": "3866bb39f2d2585a7d80248732cebf07d7ac1151cc2ade7e445fb1fec54f38bc",
+    "beaconcrypt-core/src/ratchet/concrete.rs": "a18ab2fc8e57ef88b906874606e517b9b31fb3aecdb2a815992b04130d50ce52",
+    "beaconcrypt-core/src/ratchet/control.rs": "dc13a9042ddc97e8fdafcc93bb66e1c7466c43575a7d1d50a694cf96e351227d",
+    "beaconcrypt-core/src/ratchet/refined.rs": "02fc58dd8f95373591ff6517ae149a9bfd7e4515dbb03e8b66bf703cf03905d3",
     "beaconcrypt-core/src/record.rs": "530f820ec1998cb60ce9f2d6666f33feabcfcc597fd06997d1272d3abba9edc0",
     "beaconcrypt-core/src/record_effects.rs": "dbdf79661a17c8d8c128ff349a7efe906d6713912e5510c9a0476b0c3efad2b5",
-    "beaconcrypt-core/src/registration.rs": "8be65a2c601a151d0ec9d2a570b929d55d72394edceac59599e1b11d741bba83",
+    "beaconcrypt-core/src/registration.rs": "88f71dbc2227331875333648afa48aad280a70906908ebff4ae866db0a465f7d",
     "beaconcrypt-core/src/session.rs": "4f83234a89c0fe8df60d68753930339f68208e2f14c464849177006af550c15e",
     "beaconcrypt-core/src/transport.rs": "795012d453a3ed209d6f8815eeedb2ccabaebd9a81d03f932d64f95aea9c3617"
   }

@@ -248,8 +248,12 @@ NATIVE_BOUNDARY: dict[tuple[str, str], str] = {
     ): "932c9d9a33ae057d72abe4577a00b44e51e33c474803d9b9e6924776747a8b59",
     (
         "beaconcrypt-core/src/ratchet/control.rs",
+        "ReceiveEviction",
+    ): "f15263127df86c3760a54b9c769bc884f5a100d9c5e40f738594244e1d136785",
+    (
+        "beaconcrypt-core/src/ratchet/control.rs",
         "ReceivePlan",
-    ): "ea285f882600ab1a8039ecbe87f9ee430a87d70c355147cfbf1085c5bbbc058c",
+    ): "70837396f4a9f8ceaa99e6ceadbfbb9965c1d8e8a04a3a4b84b71b81058f8bac",
     (
         "beaconcrypt-core/src/ratchet/control.rs",
         "ReceiveRemoval",
@@ -337,10 +341,11 @@ class Scanner:
                 native = True
             elif attribute.startswith("cfg_attr(not(hax_compilation),derive("):
                 native = True
-            elif attribute == (
+            elif attribute in {
                 'cfg_attr(feature="proverif",hax_lib::decreases('
-                "hax_lib::int::ToInt::to_int(remaining)))"
-            ) or re.fullmatch(
+                f"hax_lib::int::ToInt::to_int({measure})))"
+                for measure in ("remaining", "kept")
+            } or re.fullmatch(
                 r'cfg_attr\(feature="proverif",hax_lib::proverif::replace\("(?:[^"\\]|\\.)*"\)\)',
                 attribute,
                 flags=re.S,
@@ -377,6 +382,13 @@ class Scanner:
             text = self.tokens[index].text
             if text == "#":
                 after, attrs = self.attributes(index, end)
+                if attrs == [
+                    "allow(clippy::implicit_saturating_sub,"
+                    "clippy::manual_saturating_arithmetic)"
+                ]:
+                    # A lint-only statement attribute; the statement is scanned normally.
+                    index = after
+                    continue
                 if attrs != ['cfg(feature="proverif")']:
                     raise ValueError(
                         f"unreviewed body attribute in {self.path}: {attrs}"

@@ -45,7 +45,7 @@ def agreement.AgreementState.reject
     ok (agreement.AgreementEffect.Rejected (core.option.Option.Some ba))
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetChain}::from_bytes]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 78:4-80:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 79:4-81:5
     Visibility: public -/
 def ratchet.RatchetChain.from_bytes
   (bytes : Array Std.U8 32#usize) : RustM ratchet.RatchetChain := do
@@ -82,7 +82,7 @@ def agreement.AgreementState.new
     }
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::AuthenticatedInit}::into_parts]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 249:4-251:5 -/
+    Source: 'beaconcrypt-core/src/registration.rs', lines 254:4-256:5 -/
 def registration.AuthenticatedInit.into_parts
   (self : registration.AuthenticatedInit) :
   RustM (pqxdh.VerifiedInitKex × session.RegistrationBinding)
@@ -141,7 +141,7 @@ def session.ServerAuthenticationPin.impl.binding
   ok self.binding
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::AuthenticatedResponse<'a>}::into_parts]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 438:4-452:5 -/
+    Source: 'beaconcrypt-core/src/registration.rs', lines 466:4-480:5 -/
 def registration.AuthenticatedResponse.into_parts
   (self : registration.AuthenticatedResponse) :
   RustM (pqxdh.BeaconInitSent × session.CompletedRegistrationBinding ×
@@ -421,7 +421,7 @@ def session.RegistrationBinding.impl.server_pin
   ok self.server_pin
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetChain}::as_bytes]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 82:4-84:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 83:4-85:5
     Visibility: public -/
 def ratchet.RatchetChain.as_bytes
   (self : ratchet.RatchetChain) : RustM (Array Std.U8 32#usize) := do
@@ -2029,7 +2029,7 @@ def peer.begin_registration_lookup
   ok { control, authenticated }
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::AuthenticatedInit}::registration_id]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 245:4-247:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 250:4-252:5
     Visibility: public -/
 def registration.AuthenticatedInit.registration_id
   (self : registration.AuthenticatedInit) : RustM pqxdh.RegistrationId := do
@@ -2231,7 +2231,7 @@ def pqxdh.ServerRegistrationCandidate.impl.key_id
   ok self.key_id
 
 /-- [beaconcrypt_core::registration::begin_server_completion]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 869:0-902:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 897:0-930:1
     Visibility: public -/
 def registration.begin_server_completion
   (control : pqxdh.ServerState) (current_pin : session.ServerAuthenticationPin)
@@ -2294,7 +2294,7 @@ def peer.CompletionLookup.resume
     self.registration.agreement self.application
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::PublishedServerResponse<Encoded>}::into_parts]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1244:4-1253:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1272:4-1281:5
     Visibility: public -/
 def registration.PublishedServerResponse.into_parts
   {Encoded : Type} (self : registration.PublishedServerResponse Encoded) :
@@ -2406,7 +2406,7 @@ def pqxdh.concrete.InitialRatchetKdfResponse.as_bytes
   ok self.bytes
 
 /-- [beaconcrypt_core::ratchet::INITIAL_RATCHET_INFO]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 62:0-63:53
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 63:0-64:53
     Visibility: public -/
 @[global_simps, irreducible]
 def ratchet.INITIAL_RATCHET_INFO : Array Std.U8 45#usize :=
@@ -2419,7 +2419,7 @@ def ratchet.INITIAL_RATCHET_INFO : Array Std.U8 45#usize :=
     ]
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::InitialRatchetKdfRequest}::new]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 170:4-175:5 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 171:4-176:5 -/
 def ratchet.InitialRatchetKdfRequest.new
   (input : Array Std.U8 32#usize) :
   RustM ratchet.InitialRatchetKdfRequest
@@ -2491,7 +2491,7 @@ def ratchet.control.RatchetState.from_counters
   ok { send_sequence, receive_sequence, receive_cache := sc }
 
 /-- [beaconcrypt_core::ratchet::refined::{beaconcrypt_core::ratchet::refined::RefinedRatchet<SendChain, ReceiveChain, Material>}::from_counters]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 117:4-129:5
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 120:4-132:5
     Visibility: public -/
 def ratchet.refined.RefinedRatchet.from_counters
   {SendChain : Type} {ReceiveChain : Type} (Material : Type)
@@ -2505,7 +2505,7 @@ def ratchet.refined.RefinedRatchet.from_counters
   ok { control := rs, send_chain, receive_chain, receive_slots := a }
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ConcreteRatchetKernel}::from_counters]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 43:4-57:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 44:4-58:5
     Visibility: public -/
 def ratchet.concrete.ConcreteRatchetKernel.from_counters
   (send_sequence : Std.U64) (receive_sequence : Std.U64)
@@ -2518,7 +2518,7 @@ def ratchet.concrete.ConcreteRatchetKernel.from_counters
   ok { refined := rr }
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ConcreteRatchetKernel}::new]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 39:4-41:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 40:4-42:5
     Visibility: public -/
 def ratchet.concrete.ConcreteRatchetKernel.new
   (send_chain : ratchet.RatchetChain) (receive_chain : ratchet.RatchetChain) :
@@ -2528,7 +2528,7 @@ def ratchet.concrete.ConcreteRatchetKernel.new
     receive_chain
 
 /-- [beaconcrypt_core::ratchet::RATCHET_CHAIN_SIZE]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 53:0-53:41
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 54:0-54:41
     Visibility: public -/
 @[global_simps, irreducible]
 def ratchet.RATCHET_CHAIN_SIZE : Std.Usize := 32#usize
@@ -4227,7 +4227,7 @@ def ratchet.control.RatchetState.impl.send_sequence
   ok self.send_sequence
 
 /-- [beaconcrypt_core::ratchet::refined::{beaconcrypt_core::ratchet::refined::RefinedRatchet<SendChain, ReceiveChain, Material>}::send_sequence]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 131:4-133:5
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 134:4-136:5
     Visibility: public -/
 def ratchet.refined.RefinedRatchet.send_sequence
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -4237,7 +4237,7 @@ def ratchet.refined.RefinedRatchet.send_sequence
   ratchet.control.RatchetState.impl.send_sequence self.control
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ConcreteRatchetKernel}::send_sequence]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 59:4-61:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 60:4-62:5
     Visibility: public -/
 def ratchet.concrete.ConcreteRatchetKernel.send_sequence
   (self : ratchet.concrete.ConcreteRatchetKernel) : RustM Std.U64 := do
@@ -4251,7 +4251,7 @@ def ratchet.control.RatchetState.impl.receive_sequence
   ok self.receive_sequence
 
 /-- [beaconcrypt_core::ratchet::refined::{beaconcrypt_core::ratchet::refined::RefinedRatchet<SendChain, ReceiveChain, Material>}::receive_sequence]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 135:4-137:5
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 138:4-140:5
     Visibility: public -/
 def ratchet.refined.RefinedRatchet.receive_sequence
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -4261,7 +4261,7 @@ def ratchet.refined.RefinedRatchet.receive_sequence
   ratchet.control.RatchetState.impl.receive_sequence self.control
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ConcreteRatchetKernel}::receive_sequence]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 63:4-65:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 64:4-66:5
     Visibility: public -/
 def ratchet.concrete.ConcreteRatchetKernel.receive_sequence
   (self : ratchet.concrete.ConcreteRatchetKernel) : RustM Std.U64 := do
@@ -4275,7 +4275,7 @@ def ratchet.control.RatchetState.receive_cache_len
   ok self.receive_cache.len
 
 /-- [beaconcrypt_core::ratchet::refined::{beaconcrypt_core::ratchet::refined::RefinedRatchet<SendChain, ReceiveChain, Material>}::receive_cache_len]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 139:4-141:5
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 142:4-144:5
     Visibility: public -/
 def ratchet.refined.RefinedRatchet.receive_cache_len
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -4285,14 +4285,14 @@ def ratchet.refined.RefinedRatchet.receive_cache_len
   ratchet.control.RatchetState.receive_cache_len self.control
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ConcreteRatchetKernel}::receive_cache_len]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 67:4-69:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 68:4-70:5
     Visibility: public -/
 def ratchet.concrete.ConcreteRatchetKernel.receive_cache_len
   (self : ratchet.concrete.ConcreteRatchetKernel) : RustM Std.U8 := do
   ratchet.refined.RefinedRatchet.receive_cache_len self.refined
 
 /-- [beaconcrypt_core::ratchet::refined::{beaconcrypt_core::ratchet::refined::RefinedRatchet<SendChain, ReceiveChain, Material>}::send_chain]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 143:4-145:5
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 146:4-148:5
     Visibility: public -/
 def ratchet.refined.RefinedRatchet.impl.send_chain
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -4302,7 +4302,7 @@ def ratchet.refined.RefinedRatchet.impl.send_chain
   ok self.send_chain
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ConcreteRatchetKernel}::send_chain]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 71:4-73:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 72:4-74:5
     Visibility: public -/
 def ratchet.concrete.ConcreteRatchetKernel.send_chain
   (self : ratchet.concrete.ConcreteRatchetKernel) :
@@ -4311,7 +4311,7 @@ def ratchet.concrete.ConcreteRatchetKernel.send_chain
   ratchet.refined.RefinedRatchet.impl.send_chain self.refined
 
 /-- [beaconcrypt_core::ratchet::refined::{beaconcrypt_core::ratchet::refined::RefinedRatchet<SendChain, ReceiveChain, Material>}::receive_chain]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 147:4-149:5
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 150:4-152:5
     Visibility: public -/
 def ratchet.refined.RefinedRatchet.impl.receive_chain
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -4321,7 +4321,7 @@ def ratchet.refined.RefinedRatchet.impl.receive_chain
   ok self.receive_chain
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ConcreteRatchetKernel}::receive_chain]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 75:4-77:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 76:4-78:5
     Visibility: public -/
 def ratchet.concrete.ConcreteRatchetKernel.receive_chain
   (self : ratchet.concrete.ConcreteRatchetKernel) :
@@ -4369,7 +4369,7 @@ def ratchet.control.RatchetState.receive_key_at
   ratchet.control.SequenceCache.entry self.receive_cache slot
 
 /-- [beaconcrypt_core::ratchet::refined::{beaconcrypt_core::ratchet::refined::RefinedRatchet<SendChain, ReceiveChain, Material>}::receive_entry_at]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 153:4-170:5
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 156:4-173:5
     Visibility: public -/
 def ratchet.refined.RefinedRatchet.receive_entry_at
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -4396,7 +4396,7 @@ def ratchet.refined.RefinedRatchet.receive_entry_at
         else ok core.option.Option.None
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ConcreteRatchetKernel}::receive_entry_at]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 79:4-81:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 80:4-82:5
     Visibility: public -/
 def ratchet.concrete.ConcreteRatchetKernel.receive_entry_at
   (self : ratchet.concrete.ConcreteRatchetKernel) (slot : Std.U8) :
@@ -4405,7 +4405,7 @@ def ratchet.concrete.ConcreteRatchetKernel.receive_entry_at
   ratchet.refined.RefinedRatchet.receive_entry_at self.refined slot
 
 /-- [beaconcrypt_core::ratchet::split_ratchet_kdf_output::{impl core::ops::function::FnMut<(usize,), u8> for beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure#2<'_0>}::call_mut]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 262:29-262:98 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 263:29-263:98 -/
 def
   ratchet.split_ratchet_kdf_output.closure_2.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut
   (c : ratchet.split_ratchet_kdf_output.closure_2) (tupled_args : Std.Usize) :
@@ -4417,7 +4417,7 @@ def
   ok (i2, c)
 
 /-- [beaconcrypt_core::ratchet::split_ratchet_kdf_output::{impl core::ops::function::FnOnce<(usize,), u8> for beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure#2<'_0>}::call_once]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 262:29-262:98 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 263:29-263:98 -/
 def
   ratchet.split_ratchet_kdf_output.closure_2.Insts.CoreOpsFunctionFnOnceTupleUsizeU8.call_once
   (c : ratchet.split_ratchet_kdf_output.closure_2) (i : Std.Usize) :
@@ -4429,7 +4429,7 @@ def
   ok i1
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::split_ratchet_kdf_output::{impl core::ops::function::FnOnce<(usize,), u8> for beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure#2<'_0>}]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 262:29-262:98 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 263:29-263:98 -/
 @[reducible]
 def
   ratchet.split_ratchet_kdf_output.closure_2.Insts.CoreOpsFunctionFnOnceTupleUsizeU8
@@ -4440,7 +4440,7 @@ def
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::split_ratchet_kdf_output::{impl core::ops::function::FnMut<(usize,), u8> for beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure#2<'_0>}]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 262:29-262:98 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 263:29-263:98 -/
 @[reducible]
 def
   ratchet.split_ratchet_kdf_output.closure_2.Insts.CoreOpsFunctionFnMutTupleUsizeU8
@@ -4453,7 +4453,7 @@ def
 }
 
 /-- [beaconcrypt_core::ratchet::split_ratchet_kdf_output::{impl core::ops::function::FnMut<(usize,), u8> for beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure#1<'_0>}::call_mut]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 259:42-259:90 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 260:42-260:90 -/
 def
   ratchet.split_ratchet_kdf_output.closure_1.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut
   (c : ratchet.split_ratchet_kdf_output.closure_1) (tupled_args : Std.Usize) :
@@ -4464,7 +4464,7 @@ def
   ok (i1, c)
 
 /-- [beaconcrypt_core::ratchet::split_ratchet_kdf_output::{impl core::ops::function::FnOnce<(usize,), u8> for beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure#1<'_0>}::call_once]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 259:42-259:90 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 260:42-260:90 -/
 def
   ratchet.split_ratchet_kdf_output.closure_1.Insts.CoreOpsFunctionFnOnceTupleUsizeU8.call_once
   (c : ratchet.split_ratchet_kdf_output.closure_1) (i : Std.Usize) :
@@ -4476,7 +4476,7 @@ def
   ok i1
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::split_ratchet_kdf_output::{impl core::ops::function::FnOnce<(usize,), u8> for beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure#1<'_0>}]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 259:42-259:90 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 260:42-260:90 -/
 @[reducible]
 def
   ratchet.split_ratchet_kdf_output.closure_1.Insts.CoreOpsFunctionFnOnceTupleUsizeU8
@@ -4487,7 +4487,7 @@ def
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::split_ratchet_kdf_output::{impl core::ops::function::FnMut<(usize,), u8> for beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure#1<'_0>}]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 259:42-259:90 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 260:42-260:90 -/
 @[reducible]
 def
   ratchet.split_ratchet_kdf_output.closure_1.Insts.CoreOpsFunctionFnMutTupleUsizeU8
@@ -4500,7 +4500,7 @@ def
 }
 
 /-- [beaconcrypt_core::ratchet::split_ratchet_kdf_output::{impl core::ops::function::FnMut<(usize,), u8> for beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure<'_0>}::call_mut]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 257:35-257:48 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 258:35-258:48 -/
 def
   ratchet.split_ratchet_kdf_output.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut
   (c : ratchet.split_ratchet_kdf_output.closure) (tupled_args : Std.Usize) :
@@ -4510,7 +4510,7 @@ def
   ok (i, c)
 
 /-- [beaconcrypt_core::ratchet::split_ratchet_kdf_output::{impl core::ops::function::FnOnce<(usize,), u8> for beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure<'_0>}::call_once]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 257:35-257:48 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 258:35-258:48 -/
 def
   ratchet.split_ratchet_kdf_output.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8.call_once
   (c : ratchet.split_ratchet_kdf_output.closure) (i : Std.Usize) :
@@ -4522,7 +4522,7 @@ def
   ok i1
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::split_ratchet_kdf_output::{impl core::ops::function::FnOnce<(usize,), u8> for beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure<'_0>}]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 257:35-257:48 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 258:35-258:48 -/
 @[reducible]
 def
   ratchet.split_ratchet_kdf_output.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8
@@ -4533,7 +4533,7 @@ def
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::split_ratchet_kdf_output::{impl core::ops::function::FnMut<(usize,), u8> for beaconcrypt_core::ratchet::split_ratchet_kdf_output::closure<'_0>}]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 257:35-257:48 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 258:35-258:48 -/
 @[reducible]
 def
   ratchet.split_ratchet_kdf_output.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8
@@ -4546,21 +4546,21 @@ def
 }
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetNonce}::from_bytes]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 118:4-120:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 119:4-121:5
     Visibility: public -/
 def ratchet.RatchetNonce.from_bytes
   (bytes : Array Std.U8 12#usize) : RustM ratchet.RatchetNonce := do
   ok { bytes }
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetKey}::from_bytes]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 98:4-100:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 99:4-101:5
     Visibility: public -/
 def ratchet.RatchetKey.from_bytes
   (bytes : Array Std.U8 32#usize) : RustM ratchet.RatchetKey := do
   ok { bytes }
 
 /-- [beaconcrypt_core::ratchet::split_ratchet_kdf_output]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 256:0-269:1
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 257:0-270:1
     Visibility: public -/
 def ratchet.split_ratchet_kdf_output
   (output : Array Std.U8 76#usize) : RustM ratchet.RatchetKdfOutput := do
@@ -4582,14 +4582,14 @@ def ratchet.split_ratchet_kdf_output
   ok { key := rk, next_chain := rc, nonce := rn }
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetKdfResponse}::as_bytes]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 229:4-231:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 230:4-232:5
     Visibility: public -/
 def ratchet.RatchetKdfResponse.as_bytes
   (self : ratchet.RatchetKdfResponse) : RustM (Array Std.U8 76#usize) := do
   ok self.bytes
 
 /-- [beaconcrypt_core::ratchet::concrete::ratchet_step_from_response]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 85:0-96:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 86:0-97:1 -/
 def ratchet.concrete.ratchet_step_from_response
   (response : ratchet.RatchetKdfResponse) :
   RustM (ratchet.refined.RatchetStep ratchet.RatchetChain
@@ -4604,7 +4604,7 @@ def ratchet.concrete.ratchet_step_from_response
     }
 
 /-- [beaconcrypt_core::ratchet::SYM_RATCHET_INFO]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 57:0-58:56
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 58:0-59:56
     Visibility: public -/
 @[global_simps, irreducible]
 def ratchet.SYM_RATCHET_INFO : Array Std.U8 48#usize :=
@@ -4617,7 +4617,7 @@ def ratchet.SYM_RATCHET_INFO : Array Std.U8 48#usize :=
     ]
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::SymmetricRatchetKdfRequest}::new]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 197:4-202:5 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 198:4-203:5 -/
 def ratchet.SymmetricRatchetKdfRequest.new
   (input : Array Std.U8 32#usize) :
   RustM ratchet.SymmetricRatchetKdfRequest
@@ -4658,7 +4658,7 @@ def ratchet.control.SendKey.impl.sequence
   else ok core.option.Option.None
 
 /-- [beaconcrypt_core::ratchet::concrete::begin_send]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 133:0-155:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 134:0-156:1
     Visibility: public -/
 def ratchet.concrete.begin_send
   {Context : Type} (kernel : ratchet.concrete.ConcreteRatchetKernel)
@@ -4694,7 +4694,7 @@ def ratchet.concrete.begin_send
     else ok (ratchet.concrete.SendStart.SendExhausted kernel context)
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::SendKdf<Context>}::request]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 158:4-160:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 159:4-161:5
     Visibility: public -/
 def ratchet.concrete.SendKdf.impl.request
   {Context : Type} (self : ratchet.concrete.SendKdf Context) :
@@ -4703,7 +4703,7 @@ def ratchet.concrete.SendKdf.impl.request
   ok self.request
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::SendKdf<Context>}::cancel]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 163:4-165:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 164:4-166:5
     Visibility: public -/
 def ratchet.concrete.SendKdf.cancel
   {Context : Type} (self : ratchet.concrete.SendKdf Context) :
@@ -4712,7 +4712,7 @@ def ratchet.concrete.SendKdf.cancel
   ok (self.entry, self.context)
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::SendKdf<Context>}::resume]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 171:4-182:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 172:4-183:5
     Visibility: public -/
 def ratchet.concrete.SendKdf.resume
   {Context : Type} (self : ratchet.concrete.SendKdf Context)
@@ -4738,7 +4738,7 @@ def ratchet.concrete.SendKdf.resume
     }
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::SendSeal<Context>}::sequence]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 186:4-188:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 187:4-189:5
     Visibility: public -/
 def ratchet.concrete.SendSeal.impl.sequence
   {Context : Type} (self : ratchet.concrete.SendSeal Context) :
@@ -4747,7 +4747,7 @@ def ratchet.concrete.SendSeal.impl.sequence
   ok self.sequence
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::SendSeal<Context>}::material]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 195:4-197:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 196:4-198:5
     Visibility: public -/
 def ratchet.concrete.SendSeal.impl.material
   {Context : Type} (self : ratchet.concrete.SendSeal Context) :
@@ -4756,7 +4756,7 @@ def ratchet.concrete.SendSeal.impl.material
   ok self.material
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::SendSeal<Context>}::context]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 199:4-201:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 200:4-202:5
     Visibility: public -/
 def ratchet.concrete.SendSeal.impl.context
   {Context : Type} (self : ratchet.concrete.SendSeal Context) :
@@ -4773,7 +4773,7 @@ def ratchet.control.finish_send
   else ok { key, consumed := false }
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::SendSeal<Context>}::finish]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 206:4-209:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 207:4-210:5
     Visibility: public -/
 def ratchet.concrete.SendSeal.finish
   {Context : Type} {Output : Type} (self : ratchet.concrete.SendSeal Context)
@@ -4784,7 +4784,7 @@ def ratchet.concrete.SendSeal.finish
   ok (self.advanced, sealed)
 
 /-- [beaconcrypt_core::ratchet::concrete::receive_rejected]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 251:0-256:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 253:0-258:1 -/
 def ratchet.concrete.receive_rejected
   {Context : Type} (kernel : ratchet.concrete.ConcreteRatchetKernel)
   (context : Context) :
@@ -4793,7 +4793,7 @@ def ratchet.concrete.receive_rejected
   ok (ratchet.concrete.ReceiveEffect.ReceiveRejected kernel context)
 
 /-- [beaconcrypt_core::ratchet::control::finish_receive_with_removal]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 415:0-461:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 528:0-574:1 -/
 def ratchet.control.finish_receive_with_removal
   (state : ratchet.control.RatchetState) (target : Std.U64) (slot : Std.U8)
   (authenticated : Bool) :
@@ -4860,7 +4860,7 @@ def ratchet.control.finish_receive_with_removal
           }
 
 /-- [beaconcrypt_core::ratchet::control::lookup_receive_key]: loop body 0:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 369:4-389:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 482:4-502:1 -/
 @[rust_loop_body]
 def ratchet.control.lookup_receive_key_loop.body
   (i : Std.Usize) (state : ratchet.control.RatchetState) (sequence : Std.U64)
@@ -4886,7 +4886,7 @@ def ratchet.control.lookup_receive_key_loop.body
   else ok (done core.option.Option.None)
 
 /-- [beaconcrypt_core::ratchet::control::lookup_receive_key]: loop 0:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 369:4-389:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 482:4-502:1 -/
 @[rust_loop]
 def ratchet.control.lookup_receive_key_loop
   (i : Std.Usize) (state : ratchet.control.RatchetState) (sequence : Std.U64)
@@ -4899,7 +4899,7 @@ def ratchet.control.lookup_receive_key_loop
     (slot, remaining)
 
 /-- [beaconcrypt_core::ratchet::control::lookup_receive_key]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 365:0-389:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 478:0-502:1 -/
 def ratchet.control.lookup_receive_key
   (state : ratchet.control.RatchetState) (sequence : Std.U64) :
   RustM (core.option.Option Std.U8)
@@ -4909,7 +4909,7 @@ def ratchet.control.lookup_receive_key
   ratchet.control.lookup_receive_key_loop i state sequence 0#u8 remaining
 
 /-- [beaconcrypt_core::ratchet::refined::prepare_cached_receive]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 317:0-382:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 381:0-446:1 -/
 def ratchet.refined.prepare_cached_receive
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
@@ -4993,7 +4993,7 @@ def ratchet.refined.prepare_cached_receive
       else ok core.option.Option.None
 
 /-- [beaconcrypt_core::ratchet::refined::refined_receive_slots_are_empty]: loop body 0:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 296:4-313:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 299:4-316:1 -/
 @[rust_loop_body]
 def ratchet.refined.refined_receive_slots_are_empty_loop.body
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -5019,7 +5019,7 @@ def ratchet.refined.refined_receive_slots_are_empty_loop.body
   else ok (done true)
 
 /-- [beaconcrypt_core::ratchet::refined::refined_receive_slots_are_empty]: loop 0:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 296:4-313:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 299:4-316:1 -/
 @[rust_loop]
 def ratchet.refined.refined_receive_slots_are_empty_loop
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -5034,7 +5034,7 @@ def ratchet.refined.refined_receive_slots_are_empty_loop
     (slot, left)
 
 /-- [beaconcrypt_core::ratchet::refined::refined_receive_slots_are_empty]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 288:0-313:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 291:0-316:1 -/
 @[reducible]
 def ratchet.refined.refined_receive_slots_are_empty
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -5045,29 +5045,235 @@ def ratchet.refined.refined_receive_slots_are_empty
   ratchet.refined.refined_receive_slots_are_empty_loop state first_slot
     remaining
 
+/-- [beaconcrypt_core::ratchet::refined::future_receive_destinations_are_vacant]:
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 363:0-377:1 -/
+def ratchet.refined.future_receive_destinations_are_vacant
+  {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+  (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
+  (first_slot : Std.U8) (skipped : Std.U8) :
+  RustM Bool
+  := do
+  let i ← ratchet.control.RatchetState.receive_cache_len state.control
+  let entry_len ← lift (UScalar.cast .Usize i)
+  let i1 ← lift (UScalar.cast .Usize first_slot)
+  let i2 ← lift (UScalar.cast .Usize skipped)
+  let «end» ← i1 + i2
+  let i3 ← ratchet.control.RECEIVE_CACHE_CAPACITY
+  if «end» > i3
+  then ok false
+  else
+    if «end» <= entry_len
+    then ok true
+    else
+      let i4 ← lift (UScalar.cast .U8 entry_len)
+      let i5 ← «end» - entry_len
+      let i6 ← lift (UScalar.cast .U8 i5)
+      ratchet.refined.refined_receive_slots_are_empty state i4 i6
+
+/-- [beaconcrypt_core::ratchet::control::count_older_receive_keys]: loop body 0:
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 278:4-295:1 -/
+@[rust_loop_body]
+def ratchet.control.count_older_receive_keys_loop.body
+  (a : Array Std.U64 50#usize) (sequence : Std.U64) (slot : Std.U8)
+  (remaining : Std.U8) (older : Std.U8) :
+  RustM (ControlFlow (Std.U8 × Std.U8 × Std.U8) Std.U8)
+  := do
+  if remaining > 0#u8
+  then
+    let slot_index ← lift (UScalar.cast .Usize slot)
+    let i ← ratchet.control.RECEIVE_CACHE_CAPACITY
+    if slot_index >= i
+    then ok (done older)
+    else
+      let i1 ← Array.index_usize a slot_index
+      let older1 ← if i1 < sequence
+                     then older + 1#u8
+                     else ok older
+      let slot1 ← slot + 1#u8
+      let remaining1 ← remaining - 1#u8
+      ok (cont (slot1, remaining1, older1))
+  else ok (done older)
+
+/-- [beaconcrypt_core::ratchet::control::count_older_receive_keys]: loop 0:
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 278:4-295:1 -/
+@[rust_loop]
+def ratchet.control.count_older_receive_keys_loop
+  (a : Array Std.U64 50#usize) (sequence : Std.U64) (slot : Std.U8)
+  (remaining : Std.U8) (older : Std.U8) :
+  RustM Std.U8
+  := do
+  loop
+    (fun (slot1, remaining1, older1) =>
+      ratchet.control.count_older_receive_keys_loop.body a sequence slot1
+      remaining1 older1)
+    (slot, remaining, older)
+
+/-- [beaconcrypt_core::ratchet::control::count_older_receive_keys]:
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 273:0-295:1 -/
+@[reducible]
+def ratchet.control.count_older_receive_keys
+  (state : ratchet.control.RatchetState) (sequence : Std.U64) :
+  RustM Std.U8
+  := do
+  ratchet.control.count_older_receive_keys_loop state.receive_cache.entries
+    sequence 0#u8 state.receive_cache.len 0#u8
+
+/-- [beaconcrypt_core::ratchet::control::retain_newer_receive_keys]: loop body 0:
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 330:4-358:1 -/
+@[rust_loop_body]
+def ratchet.control.retain_newer_receive_keys_loop.body
+  (i : Std.U64) (i1 : Std.U64) (a : Array Std.U64 50#usize)
+  (remaining : Std.U8) (count : Std.U8) (entries : Array Std.U64 50#usize)
+  (sources : Array Std.U8 50#usize) (kept : Std.U8) (slot : Std.U8)
+  (remaining1 : Std.U8) :
+  RustM (ControlFlow ((Array Std.U64 50#usize) × (Array Std.U8 50#usize) ×
+    Std.U8 × Std.U8 × Std.U8) (core.option.Option
+    ratchet.control.ReceiveEviction))
+  := do
+  if remaining1 > 0#u8
+  then
+    let slot_index ← lift (UScalar.cast .Usize slot)
+    let kept_index ← lift (UScalar.cast .Usize kept)
+    let i2 ← ratchet.control.RECEIVE_CACHE_CAPACITY
+    if slot_index >= i2
+    then ok (done core.option.Option.None)
+    else
+      if kept_index >= i2
+      then ok (done core.option.Option.None)
+      else
+        let sequence ← Array.index_usize a slot_index
+        let i3 ←
+          ratchet.control.count_older_receive_keys
+            {
+              send_sequence := i,
+              receive_sequence := i1,
+              receive_cache := { entries := a, len := remaining }
+            } sequence
+        let (entries1, sources1, kept1) ←
+          if i3 >= count
+          then
+            do
+            let a1 ← Array.update entries kept_index sequence
+            let a2 ← Array.update sources kept_index slot
+            let kept2 ← kept + 1#u8
+            ok (a1, a2, kept2)
+          else ok (entries, sources, kept)
+        let slot1 ← slot + 1#u8
+        let remaining2 ← remaining1 - 1#u8
+        ok (cont (entries1, sources1, kept1, slot1, remaining2))
+  else
+    ok (done (core.option.Option.Some
+      {
+        state :=
+          {
+            send_sequence := i,
+            receive_sequence := i1,
+            receive_cache := { entries, len := kept }
+          },
+        sources,
+        kept
+      }))
+
+/-- [beaconcrypt_core::ratchet::control::retain_newer_receive_keys]: loop 0:
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 330:4-358:1 -/
+@[rust_loop]
+def ratchet.control.retain_newer_receive_keys_loop
+  (i : Std.U64) (i1 : Std.U64) (a : Array Std.U64 50#usize)
+  (remaining : Std.U8) (count : Std.U8) (entries : Array Std.U64 50#usize)
+  (sources : Array Std.U8 50#usize) (kept : Std.U8) (slot : Std.U8)
+  (remaining1 : Std.U8) :
+  RustM (core.option.Option ratchet.control.ReceiveEviction)
+  := do
+  loop
+    (fun (entries1, sources1, kept1, slot1, remaining2) =>
+      ratchet.control.retain_newer_receive_keys_loop.body i i1 a remaining
+      count entries1 sources1 kept1 slot1 remaining2)
+    (entries, sources, kept, slot, remaining1)
+
+/-- [beaconcrypt_core::ratchet::control::retain_newer_receive_keys]:
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 323:0-358:1 -/
+def ratchet.control.retain_newer_receive_keys
+  (state : ratchet.control.RatchetState) (count : Std.U8) :
+  RustM (core.option.Option ratchet.control.ReceiveEviction)
+  := do
+  let entries := Array.repeat 50#usize 0#u64
+  let sources := Array.repeat 50#usize 0#u8
+  ratchet.control.retain_newer_receive_keys_loop state.send_sequence
+    state.receive_sequence state.receive_cache.entries state.receive_cache.len
+    count entries sources 0#u8 0#u8 state.receive_cache.len
+
+/-- [beaconcrypt_core::ratchet::control::evict_oldest_receive_keys]:
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 302:0-316:1 -/
+def ratchet.control.evict_oldest_receive_keys
+  (state : ratchet.control.RatchetState) (count : Std.U8) :
+  RustM (core.option.Option ratchet.control.ReceiveEviction)
+  := do
+  let i ← lift (UScalar.cast .Usize state.receive_cache.len)
+  let i1 ← ratchet.control.RECEIVE_CACHE_CAPACITY
+  if i > i1
+  then ok core.option.Option.None
+  else
+    if count > state.receive_cache.len
+    then ok core.option.Option.None
+    else
+      let o ← ratchet.control.retain_newer_receive_keys state count
+      match o with
+      | core.option.Option.None => ok core.option.Option.None
+      | core.option.Option.Some eviction =>
+        let i2 ← state.receive_cache.len - count
+        if eviction.kept = i2
+        then ok o
+        else ok core.option.Option.None
+
 /-- [beaconcrypt_core::ratchet::control::plan_receive_until]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 223:0-245:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 228:0-257:1 -/
 def ratchet.control.plan_receive_until
   (state : ratchet.control.RatchetState) (target : Std.U64) :
   RustM ratchet.control.ReceivePlan
   := do
   if target <= state.receive_sequence
   then
-    ok { sequence := (core.option.Option.Some target), derivations := 0#u64 }
+    ok
+      {
+        sequence := (core.option.Option.Some target),
+        derivations := 0#u64,
+        evictions := 0#u64
+      }
   else
     let derivations ← target - state.receive_sequence
     let skipped ← derivations - 1#u64
-    let cached ← lift (UScalar.cast .U64 state.receive_cache.len)
     if skipped > ratchet.control.RATCHET_MAX_GAP
-    then ok { sequence := core.option.Option.None, derivations := 0#u64 }
+    then
+      ok
+        {
+          sequence := core.option.Option.None,
+          derivations := 0#u64,
+          evictions := 0#u64
+        }
     else
-      let i ← ratchet.control.RATCHET_MAX_GAP - skipped
-      if cached > i
-      then ok { sequence := core.option.Option.None, derivations := 0#u64 }
-      else ok { sequence := (core.option.Option.Some target), derivations }
+      let cached ← lift (UScalar.cast .U64 state.receive_cache.len)
+      let i ← ratchet.control.RECEIVE_CACHE_CAPACITY
+      let i1 ← lift (UScalar.cast .U64 i)
+      let room ← i1 - skipped
+      if cached > room
+      then
+        let evictions ← cached - room
+        ok
+          {
+            sequence := (core.option.Option.Some target),
+            derivations,
+            evictions
+          }
+      else
+        ok
+          {
+            sequence := (core.option.Option.Some target),
+            derivations,
+            evictions := 0#u64
+          }
 
 /-- [beaconcrypt_core::ratchet::concrete::begin_receive]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 259:0-305:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 261:0-314:1
     Visibility: public -/
 def ratchet.concrete.begin_receive
   {Context : Type} (kernel : ratchet.concrete.ConcreteRatchetKernel)
@@ -5098,35 +5304,48 @@ def ratchet.concrete.begin_receive
       if skipped > ratchet.control.RATCHET_MAX_GAP
       then ratchet.concrete.receive_rejected kernel context
       else
-        let remaining ← lift (UScalar.cast .U8 plan.derivations)
-        let first_slot ←
-          ratchet.control.RatchetState.receive_cache_len kernel.refined.control
-        let i ← lift (UScalar.cast .U8 skipped)
-        let b ←
-          ratchet.refined.refined_receive_slots_are_empty kernel.refined
-            first_slot i
-        if b
-        then
-          let a ← ratchet.RatchetChain.as_bytes kernel.refined.receive_chain
-          let request ← ratchet.SymmetricRatchetKdfRequest.new a
-          let a1 ←
-            ratchet.refined.empty_material_slots ratchet.RatchetMaterial
-          ok (ratchet.concrete.ReceiveEffect.ReceiveKdfRequested
-            {
-              entry := kernel,
-              context,
-              target := sequence,
-              working_control := kernel.refined.control,
-              staged_slots := a1,
-              first_slot,
-              skipped := 0#u8,
-              remaining,
-              request
-            })
-        else ratchet.concrete.receive_rejected kernel context
+        let i ← ratchet.control.RECEIVE_CACHE_CAPACITY
+        let i1 ← lift (UScalar.cast .U64 i)
+        if plan.evictions > i1
+        then ratchet.concrete.receive_rejected kernel context
+        else
+          let remaining ← lift (UScalar.cast .U8 plan.derivations)
+          let evicted ← lift (UScalar.cast .U8 plan.evictions)
+          let o ←
+            ratchet.control.evict_oldest_receive_keys kernel.refined.control
+              evicted
+          match o with
+          | core.option.Option.None =>
+            ratchet.concrete.receive_rejected kernel context
+          | core.option.Option.Some eviction =>
+            let i2 ← lift (UScalar.cast .U8 skipped)
+            let b ←
+              ratchet.refined.future_receive_destinations_are_vacant
+                kernel.refined eviction.kept i2
+            if b
+            then
+              let a ←
+                ratchet.RatchetChain.as_bytes kernel.refined.receive_chain
+              let request ← ratchet.SymmetricRatchetKdfRequest.new a
+              let a1 ←
+                ratchet.refined.empty_material_slots ratchet.RatchetMaterial
+              ok (ratchet.concrete.ReceiveEffect.ReceiveKdfRequested
+                {
+                  entry := kernel,
+                  context,
+                  target := sequence,
+                  working_control := eviction.state,
+                  staged_slots := a1,
+                  first_slot := eviction.kept,
+                  skipped := 0#u8,
+                  evicted,
+                  remaining,
+                  request
+                })
+            else ratchet.concrete.receive_rejected kernel context
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ReceiveKdf<Context>}::request]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 308:4-310:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 317:4-319:5
     Visibility: public -/
 def ratchet.concrete.ReceiveKdf.impl.request
   {Context : Type} (self : ratchet.concrete.ReceiveKdf Context) :
@@ -5135,7 +5354,7 @@ def ratchet.concrete.ReceiveKdf.impl.request
   ok self.request
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ReceiveKdf<Context>}::cancel]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 313:4-315:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 322:4-324:5
     Visibility: public -/
 def ratchet.concrete.ReceiveKdf.cancel
   {Context : Type} (self : ratchet.concrete.ReceiveKdf Context) :
@@ -5144,7 +5363,7 @@ def ratchet.concrete.ReceiveKdf.cancel
   ok (self.entry, self.context)
 
 /-- [beaconcrypt_core::ratchet::refined::pending_receive_slots_are_valid]: loop body 0:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 537:4-576:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 601:4-644:1 -/
 @[rust_loop_body]
 def ratchet.refined.pending_receive_slots_are_valid_loop.body
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -5160,26 +5379,59 @@ def ratchet.refined.pending_receive_slots_are_valid_loop.body
     if slot_index >= i
     then ok (done false)
     else
-      let o ← Array.index_usize state.receive_slots slot_index
-      let b ← core.option.Option.is_some o
-      if b
-      then ok (done false)
+      let i1 ← ratchet.control.RatchetState.receive_cache_len state.control
+      let i2 ← lift (UScalar.cast .Usize i1)
+      if slot_index >= i2
+      then
+        let o ← Array.index_usize state.receive_slots slot_index
+        let b ← core.option.Option.is_some o
+        if b
+        then ok (done false)
+        else
+          let o1 ← Array.index_usize pending.staged_slots slot_index
+          let o2 ← core.option.Option.as_ref o1
+          match o2 with
+          | core.option.Option.None => ok (done false)
+          | core.option.Option.Some staged =>
+            if staged.sequence = expected
+            then
+              let o3 ←
+                ratchet.control.RatchetState.receive_key_at
+                  pending.committed_control current_slot
+              let b1 ←
+                core.option.Option.Insts.CoreCmpPartialEqOption.eq
+                  core.U64.Insts.CoreCmpPartialEqU64 o3
+                  (core.option.Option.Some expected)
+              if b1
+              then
+                let left1 ← left - 1#u8
+                if left1 = 0#u8
+                then ok (done true)
+                else
+                  if expected = core.num.U64.MAX
+                  then ok (done false)
+                  else
+                    let current_slot1 ← current_slot + 1#u8
+                    let expected1 ← expected + 1#u64
+                    ok (cont (current_slot1, expected1, left1))
+              else ok (done false)
+            else ok (done false)
       else
-        let o1 ← Array.index_usize pending.staged_slots slot_index
-        let o2 ← core.option.Option.as_ref o1
-        match o2 with
+        let o ← Array.index_usize pending.staged_slots slot_index
+        let o1 ← core.option.Option.as_ref o
+        match o1 with
         | core.option.Option.None => ok (done false)
         | core.option.Option.Some staged =>
           if staged.sequence = expected
           then
-            let o3 ←
+            let o2 ←
               ratchet.control.RatchetState.receive_key_at
                 pending.committed_control current_slot
-            let b1 ←
+            let b ←
               core.option.Option.Insts.CoreCmpPartialEqOption.eq
-                core.U64.Insts.CoreCmpPartialEqU64 o3 (core.option.Option.Some
+                core.U64.Insts.CoreCmpPartialEqU64 o2 (core.option.Option.Some
                 expected)
-            if b1
+            if b
             then
               let left1 ← left - 1#u8
               if left1 = 0#u8
@@ -5196,7 +5448,7 @@ def ratchet.refined.pending_receive_slots_are_valid_loop.body
   else ok (done true)
 
 /-- [beaconcrypt_core::ratchet::refined::pending_receive_slots_are_valid]: loop 0:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 537:4-576:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 601:4-644:1 -/
 @[rust_loop]
 def ratchet.refined.pending_receive_slots_are_valid_loop
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -5212,7 +5464,7 @@ def ratchet.refined.pending_receive_slots_are_valid_loop
     (current_slot, expected, left)
 
 /-- [beaconcrypt_core::ratchet::refined::pending_receive_slots_are_valid]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 526:0-576:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 590:0-644:1 -/
 @[reducible]
 def ratchet.refined.pending_receive_slots_are_valid
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -5225,7 +5477,7 @@ def ratchet.refined.pending_receive_slots_are_valid
     expected_sequence remaining
 
 /-- [beaconcrypt_core::ratchet::refined::receive_control_prefix_matches]: loop body 0:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 504:4-520:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 568:4-584:1 -/
 @[rust_loop_body]
 def ratchet.refined.receive_control_prefix_matches_loop.body
   (entry : ratchet.control.RatchetState)
@@ -5255,7 +5507,7 @@ def ratchet.refined.receive_control_prefix_matches_loop.body
   else ok (done true)
 
 /-- [beaconcrypt_core::ratchet::refined::receive_control_prefix_matches]: loop 0:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 504:4-520:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 568:4-584:1 -/
 @[rust_loop]
 def ratchet.refined.receive_control_prefix_matches_loop
   (entry : ratchet.control.RatchetState)
@@ -5270,7 +5522,7 @@ def ratchet.refined.receive_control_prefix_matches_loop
     (current_slot, left)
 
 /-- [beaconcrypt_core::ratchet::refined::receive_control_prefix_matches]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 495:0-520:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 559:0-584:1 -/
 @[reducible]
 def ratchet.refined.receive_control_prefix_matches
   (entry : ratchet.control.RatchetState)
@@ -5281,8 +5533,68 @@ def ratchet.refined.receive_control_prefix_matches
   ratchet.refined.receive_control_prefix_matches_loop entry committed slot
     remaining
 
+/-- [beaconcrypt_core::ratchet::refined::refined_receive_slots_match_control]: loop body 0:
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 332:4-357:1 -/
+@[rust_loop_body]
+def ratchet.refined.refined_receive_slots_match_control_loop.body
+  {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+  (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
+  (slot : Std.U8) (left : Std.U8) :
+  RustM (ControlFlow (Std.U8 × Std.U8) Bool)
+  := do
+  if left > 0#u8
+  then
+    let slot_index ← lift (UScalar.cast .Usize slot)
+    let i ← ratchet.control.RECEIVE_CACHE_CAPACITY
+    if slot_index >= i
+    then ok (done false)
+    else
+      let o ← ratchet.control.RatchetState.receive_key_at state.control slot
+      match o with
+      | core.option.Option.None => ok (done false)
+      | core.option.Option.Some sequence =>
+        let o1 ← Array.index_usize state.receive_slots slot_index
+        let o2 ← core.option.Option.as_ref o1
+        match o2 with
+        | core.option.Option.None => ok (done false)
+        | core.option.Option.Some cached =>
+          if cached.sequence = sequence
+          then
+            let slot1 ← slot + 1#u8
+            let left1 ← left - 1#u8
+            ok (cont (slot1, left1))
+          else ok (done false)
+  else ok (done true)
+
+/-- [beaconcrypt_core::ratchet::refined::refined_receive_slots_match_control]: loop 0:
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 332:4-357:1 -/
+@[rust_loop]
+def ratchet.refined.refined_receive_slots_match_control_loop
+  {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+  (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
+  (slot : Std.U8) (left : Std.U8) :
+  RustM Bool
+  := do
+  loop
+    (fun (slot1, left1) =>
+      ratchet.refined.refined_receive_slots_match_control_loop.body state slot1
+      left1)
+    (slot, left)
+
+/-- [beaconcrypt_core::ratchet::refined::refined_receive_slots_match_control]:
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 324:0-357:1 -/
+@[reducible]
+def ratchet.refined.refined_receive_slots_match_control
+  {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+  (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
+  (first_slot : Std.U8) (remaining : Std.U8) :
+  RustM Bool
+  := do
+  ratchet.refined.refined_receive_slots_match_control_loop state first_slot
+    remaining
+
 /-- [beaconcrypt_core::ratchet::refined::pending_receive_is_valid]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 580:0-640:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 648:0-721:1 -/
 def ratchet.refined.pending_receive_is_valid
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
@@ -5297,83 +5609,242 @@ def ratchet.refined.pending_receive_is_valid
     if requested <= entry_receive_sequence
     then ok false
     else
-      let i ← ratchet.control.RatchetState.receive_cache_len state.control
-      if pending.first_slot = i
-      then
-        let i1 ←
-          ratchet.control.RatchetState.impl.send_sequence
-            pending.committed_control
-        let i2 ←
-          ratchet.control.RatchetState.impl.send_sequence state.control
-        if i1 = i2
+      let o ←
+        ratchet.control.evict_oldest_receive_keys state.control pending.evicted
+      match o with
+      | core.option.Option.None => ok false
+      | core.option.Option.Some eviction =>
+        if pending.first_slot = eviction.kept
         then
-          let i3 ←
-            ratchet.control.RatchetState.impl.receive_sequence
+          let i ←
+            ratchet.control.RatchetState.impl.send_sequence
               pending.committed_control
-          if i3 = requested
+          let i1 ←
+            ratchet.control.RatchetState.impl.send_sequence state.control
+          if i = i1
           then
-            let i4 ← requested - entry_receive_sequence
-            let i5 ← lift (UScalar.cast .U64 pending.skipped)
-            let i6 ← i5 + 1#u64
-            if i4 = i6
+            let i2 ←
+              ratchet.control.RatchetState.impl.receive_sequence
+                pending.committed_control
+            if i2 = requested
             then
-              let o ←
-                ratchet.control.lookup_receive_key pending.committed_control
-                  requested
-              let b ← core.option.Option.is_some o
-              if b
-              then ok false
-              else
-                let i7 ← lift (UScalar.cast .Usize pending.first_slot)
-                let i8 ← lift (UScalar.cast .Usize pending.skipped)
-                let committed_len ← i7 + i8
-                let i9 ← ratchet.control.RECEIVE_CACHE_CAPACITY
-                if committed_len > i9
+              let i3 ← requested - entry_receive_sequence
+              let i4 ← lift (UScalar.cast .U64 pending.skipped)
+              let i5 ← i4 + 1#u64
+              if i3 = i5
+              then
+                let o1 ←
+                  ratchet.control.lookup_receive_key pending.committed_control
+                    requested
+                let b ← core.option.Option.is_some o1
+                if b
                 then ok false
                 else
-                  let i10 ←
-                    ratchet.control.RatchetState.receive_cache_len
-                      pending.committed_control
-                  let i11 ← lift (UScalar.cast .Usize i10)
-                  if i11 = committed_len
-                  then
-                    let b1 ←
-                      ratchet.refined.receive_control_prefix_matches
-                        state.control pending.committed_control 0#u8
-                        pending.first_slot
-                    if b1
+                  let i6 ← lift (UScalar.cast .Usize pending.first_slot)
+                  let i7 ← lift (UScalar.cast .Usize pending.skipped)
+                  let committed_len ← i6 + i7
+                  let i8 ← ratchet.control.RECEIVE_CACHE_CAPACITY
+                  if committed_len > i8
+                  then ok false
+                  else
+                    if pending.evicted > 0#u8
                     then
-                      if committed_len < i9
+                      if committed_len = i8
                       then
-                        let o1 ←
-                          Array.index_usize state.receive_slots committed_len
-                        let b2 ← core.option.Option.is_some o1
-                        if b2
-                        then ok false
+                        if pending.evicted > 0#u8
+                        then
+                          let i9 ←
+                            ratchet.control.RatchetState.receive_cache_len
+                              state.control
+                          let b1 ←
+                            ratchet.refined.refined_receive_slots_match_control
+                              state 0#u8 i9
+                          if b1
+                          then
+                            let i10 ←
+                              ratchet.control.RatchetState.receive_cache_len
+                                pending.committed_control
+                            let i11 ← lift (UScalar.cast .Usize i10)
+                            if i11 = committed_len
+                            then
+                              let b2 ←
+                                ratchet.refined.receive_control_prefix_matches
+                                  eviction.state pending.committed_control 0#u8
+                                  pending.first_slot
+                              if b2
+                              then
+                                if committed_len < i8
+                                then
+                                  let o2 ←
+                                    Array.index_usize state.receive_slots
+                                      committed_len
+                                  let b3 ← core.option.Option.is_some o2
+                                  if b3
+                                  then ok false
+                                  else
+                                    let o3 ←
+                                      Array.index_usize pending.staged_slots
+                                        committed_len
+                                    let b4 ← core.option.Option.is_some o3
+                                    if b4
+                                    then ok false
+                                    else
+                                      let expected_first ←
+                                        entry_receive_sequence + 1#u64
+                                      ratchet.refined.pending_receive_slots_are_valid
+                                        state pending pending.first_slot
+                                        expected_first pending.skipped
+                                else
+                                  let expected_first ←
+                                    entry_receive_sequence + 1#u64
+                                  ratchet.refined.pending_receive_slots_are_valid
+                                    state pending pending.first_slot
+                                    expected_first pending.skipped
+                              else ok false
+                            else ok false
+                          else ok false
                         else
-                          let o2 ←
-                            Array.index_usize pending.staged_slots
-                              committed_len
-                          let b3 ← core.option.Option.is_some o2
-                          if b3
-                          then ok false
-                          else
-                            let expected_first ←
-                              entry_receive_sequence + 1#u64
-                            ratchet.refined.pending_receive_slots_are_valid
-                              state pending pending.first_slot expected_first
-                              pending.skipped
+                          let i9 ←
+                            ratchet.control.RatchetState.receive_cache_len
+                              pending.committed_control
+                          let i10 ← lift (UScalar.cast .Usize i9)
+                          if i10 = committed_len
+                          then
+                            let b1 ←
+                              ratchet.refined.receive_control_prefix_matches
+                                eviction.state pending.committed_control 0#u8
+                                pending.first_slot
+                            if b1
+                            then
+                              if committed_len < i8
+                              then
+                                let o2 ←
+                                  Array.index_usize state.receive_slots
+                                    committed_len
+                                let b2 ← core.option.Option.is_some o2
+                                if b2
+                                then ok false
+                                else
+                                  let o3 ←
+                                    Array.index_usize pending.staged_slots
+                                      committed_len
+                                  let b3 ← core.option.Option.is_some o3
+                                  if b3
+                                  then ok false
+                                  else
+                                    let expected_first ←
+                                      entry_receive_sequence + 1#u64
+                                    ratchet.refined.pending_receive_slots_are_valid
+                                      state pending pending.first_slot
+                                      expected_first pending.skipped
+                              else
+                                let expected_first ←
+                                  entry_receive_sequence + 1#u64
+                                ratchet.refined.pending_receive_slots_are_valid
+                                  state pending pending.first_slot
+                                  expected_first pending.skipped
+                            else ok false
+                          else ok false
+                      else ok false
+                    else
+                      if pending.evicted > 0#u8
+                      then
+                        let i9 ←
+                          ratchet.control.RatchetState.receive_cache_len
+                            state.control
+                        let b1 ←
+                          ratchet.refined.refined_receive_slots_match_control
+                            state 0#u8 i9
+                        if b1
+                        then
+                          let i10 ←
+                            ratchet.control.RatchetState.receive_cache_len
+                              pending.committed_control
+                          let i11 ← lift (UScalar.cast .Usize i10)
+                          if i11 = committed_len
+                          then
+                            let b2 ←
+                              ratchet.refined.receive_control_prefix_matches
+                                eviction.state pending.committed_control 0#u8
+                                pending.first_slot
+                            if b2
+                            then
+                              if committed_len < i8
+                              then
+                                let o2 ←
+                                  Array.index_usize state.receive_slots
+                                    committed_len
+                                let b3 ← core.option.Option.is_some o2
+                                if b3
+                                then ok false
+                                else
+                                  let o3 ←
+                                    Array.index_usize pending.staged_slots
+                                      committed_len
+                                  let b4 ← core.option.Option.is_some o3
+                                  if b4
+                                  then ok false
+                                  else
+                                    let expected_first ←
+                                      entry_receive_sequence + 1#u64
+                                    ratchet.refined.pending_receive_slots_are_valid
+                                      state pending pending.first_slot
+                                      expected_first pending.skipped
+                              else
+                                let expected_first ←
+                                  entry_receive_sequence + 1#u64
+                                ratchet.refined.pending_receive_slots_are_valid
+                                  state pending pending.first_slot
+                                  expected_first pending.skipped
+                            else ok false
+                          else ok false
+                        else ok false
                       else
-                        let expected_first ← entry_receive_sequence + 1#u64
-                        ratchet.refined.pending_receive_slots_are_valid state
-                          pending pending.first_slot expected_first
-                          pending.skipped
-                    else ok false
-                  else ok false
+                        let i9 ←
+                          ratchet.control.RatchetState.receive_cache_len
+                            pending.committed_control
+                        let i10 ← lift (UScalar.cast .Usize i9)
+                        if i10 = committed_len
+                        then
+                          let b1 ←
+                            ratchet.refined.receive_control_prefix_matches
+                              eviction.state pending.committed_control 0#u8
+                              pending.first_slot
+                          if b1
+                          then
+                            if committed_len < i8
+                            then
+                              let o2 ←
+                                Array.index_usize state.receive_slots
+                                  committed_len
+                              let b2 ← core.option.Option.is_some o2
+                              if b2
+                              then ok false
+                              else
+                                let o3 ←
+                                  Array.index_usize pending.staged_slots
+                                    committed_len
+                                let b3 ← core.option.Option.is_some o3
+                                if b3
+                                then ok false
+                                else
+                                  let expected_first ←
+                                    entry_receive_sequence + 1#u64
+                                  ratchet.refined.pending_receive_slots_are_valid
+                                    state pending pending.first_slot
+                                    expected_first pending.skipped
+                            else
+                              let expected_first ←
+                                entry_receive_sequence + 1#u64
+                              ratchet.refined.pending_receive_slots_are_valid
+                                state pending pending.first_slot expected_first
+                                pending.skipped
+                          else ok false
+                        else ok false
+              else ok false
             else ok false
           else ok false
         else ok false
-      else ok false
   else ok false
 
 /-- [beaconcrypt_core::ratchet::control::{beaconcrypt_core::ratchet::control::SequenceCache}::append]:
@@ -5396,7 +5867,7 @@ def ratchet.control.SequenceCache.append
       ok (core.option.Option.Some ({ entries, len := i3 }, self.len))
 
 /-- [beaconcrypt_core::ratchet::control::advance_receive]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 292:0-319:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 405:0-432:1 -/
 def ratchet.control.advance_receive
   (state : ratchet.control.RatchetState) :
   RustM ratchet.control.ReceiveAdvance
@@ -5430,7 +5901,7 @@ def ratchet.control.advance_receive
         }
 
 /-- [beaconcrypt_core::ratchet::control::advance_receive_target]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 260:0-276:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 373:0-389:1 -/
 def ratchet.control.advance_receive_target
   (state : ratchet.control.RatchetState) :
   RustM ratchet.control.ReceiveTargetAdvance
@@ -5446,7 +5917,7 @@ def ratchet.control.advance_receive_target
       }
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ReceiveKdf<Context>}::resume]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 322:4-389:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 331:4-399:5
     Visibility: public -/
 def ratchet.concrete.ReceiveKdf.resume
   {Context : Type} (self : ratchet.concrete.ReceiveKdf Context)
@@ -5476,7 +5947,8 @@ def ratchet.concrete.ReceiveKdf.resume
                 target_sequence := sequence,
                 target_material := stepped.material,
                 first_slot := self.first_slot,
-                skipped := self.skipped
+                skipped := self.skipped,
+                evicted := self.evicted
               } self.target
           if b
           then
@@ -5493,7 +5965,8 @@ def ratchet.concrete.ReceiveKdf.resume
                       target_sequence := sequence,
                       target_material := stepped.material,
                       first_slot := self.first_slot,
-                      skipped := self.skipped
+                      skipped := self.skipped,
+                      evicted := self.evicted
                     })
               })
           else ratchet.concrete.receive_rejected self.entry self.context
@@ -5560,7 +6033,7 @@ def ratchet.concrete.ReceiveKdf.resume
           else ratchet.concrete.receive_rejected self.entry self.context
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ReceiveOpen<Context>}::sequence]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 393:4-398:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 403:4-408:5
     Visibility: public -/
 def ratchet.concrete.ReceiveOpen.sequence
   {Context : Type} (self : ratchet.concrete.ReceiveOpen Context) :
@@ -5573,7 +6046,7 @@ def ratchet.concrete.ReceiveOpen.sequence
     ok pending.target_sequence
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ReceiveOpen<Context>}::material]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 404:4-422:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 414:4-432:5
     Visibility: public -/
 def ratchet.concrete.ReceiveOpen.material
   {Context : Type} (self : ratchet.concrete.ReceiveOpen Context) :
@@ -5598,7 +6071,7 @@ def ratchet.concrete.ReceiveOpen.material
     ok (core.option.Option.Some pending.target_material)
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ReceiveOpen<Context>}::context]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 424:4-426:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 434:4-436:5
     Visibility: public -/
 def ratchet.concrete.ReceiveOpen.impl.context
   {Context : Type} (self : ratchet.concrete.ReceiveOpen Context) :
@@ -5607,7 +6080,7 @@ def ratchet.concrete.ReceiveOpen.impl.context
   ok self.context
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ReceiveOpen<Context>}::reject]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 429:4-431:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 439:4-441:5
     Visibility: public -/
 def ratchet.concrete.ReceiveOpen.reject
   {Context : Type} (self : ratchet.concrete.ReceiveOpen Context) :
@@ -5615,8 +6088,85 @@ def ratchet.concrete.ReceiveOpen.reject
   := do
   ok (self.entry, self.context)
 
+/-- [beaconcrypt_core::ratchet::refined::compact_receive_slots]: loop body 0:
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 852:4-866:5 -/
+@[rust_loop_body]
+def ratchet.refined.compact_receive_slots_loop.body
+  {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+  (sources : Array Std.U8 50#usize)
+  (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
+  (compacted : Array (core.option.Option (ratchet.refined.CachedReceiveKey
+  Material)) 50#usize) (slot : Std.U8) (left : Std.U8) :
+  RustM (ControlFlow ((ratchet.refined.RefinedRatchet SendChain ReceiveChain
+    Material) × (Array (core.option.Option (ratchet.refined.CachedReceiveKey
+    Material)) 50#usize) × Std.U8 × Std.U8) ((ratchet.refined.RefinedRatchet
+    SendChain ReceiveChain Material) × (Array (core.option.Option
+    (ratchet.refined.CachedReceiveKey Material)) 50#usize)))
+  := do
+  if left > 0#u8
+  then
+    let destination ← lift (UScalar.cast .Usize slot)
+    let i ← ratchet.control.RECEIVE_CACHE_CAPACITY
+    let (state1, compacted1) ←
+      if destination < i
+      then
+        do
+        let i1 ← Array.index_usize sources destination
+        let source ← lift (UScalar.cast .Usize i1)
+        if source < i
+        then
+          let (o, index_mut_back) ←
+            Array.index_mut_usize state.receive_slots source
+          let (o1, o2) ← core.option.Option.take o
+          massert (destination < 50#usize)
+          let (o3, index_mut_back1) ←
+            Array.index_mut_usize compacted destination
+          let compacted2 := index_mut_back1 o3
+          let a ← Array.update compacted2 destination o1
+          let a1 := index_mut_back o2
+          ok ({ state with receive_slots := a1 }, a)
+        else ok (state, compacted)
+      else ok (state, compacted)
+    let slot1 ← slot + 1#u8
+    let left1 ← left - 1#u8
+    ok (cont (state1, compacted1, slot1, left1))
+  else ok (done (state, compacted))
+
+/-- [beaconcrypt_core::ratchet::refined::compact_receive_slots]: loop 0:
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 852:4-866:5 -/
+@[rust_loop]
+def ratchet.refined.compact_receive_slots_loop
+  {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+  (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
+  (sources : Array Std.U8 50#usize)
+  (compacted : Array (core.option.Option (ratchet.refined.CachedReceiveKey
+  Material)) 50#usize) (slot : Std.U8) (left : Std.U8) :
+  RustM ((ratchet.refined.RefinedRatchet SendChain ReceiveChain Material) ×
+    (Array (core.option.Option (ratchet.refined.CachedReceiveKey Material))
+    50#usize))
+  := do
+  loop
+    (fun (state1, compacted1, slot1, left1) =>
+      ratchet.refined.compact_receive_slots_loop.body sources state1 compacted1
+      slot1 left1)
+    (state, compacted, slot, left)
+
+/-- [beaconcrypt_core::ratchet::refined::compact_receive_slots]:
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 843:0-869:1 -/
+def ratchet.refined.compact_receive_slots
+  {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+  (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
+  (sources : Array Std.U8 50#usize) (kept : Std.U8) :
+  RustM (ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
+  := do
+  let compacted ← ratchet.refined.empty_material_slots Material
+  let (state1, compacted1) ←
+    ratchet.refined.compact_receive_slots_loop state sources compacted 0#u8
+      kept
+  ok { state1 with receive_slots := compacted1 }
+
 /-- [beaconcrypt_core::ratchet::refined::publish_future_receive_slots]: loop body 0:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 736:4-751:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 820:4-835:1 -/
 @[rust_loop_body]
 def ratchet.refined.publish_future_receive_slots_loop.body
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -5650,7 +6200,7 @@ def ratchet.refined.publish_future_receive_slots_loop.body
   else ok (done (state, staged_slots))
 
 /-- [beaconcrypt_core::ratchet::refined::publish_future_receive_slots]: loop 0:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 736:4-751:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 820:4-835:1 -/
 @[rust_loop]
 def ratchet.refined.publish_future_receive_slots_loop
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -5668,7 +6218,7 @@ def ratchet.refined.publish_future_receive_slots_loop
     (state, staged_slots, current_slot, left)
 
 /-- [beaconcrypt_core::ratchet::refined::publish_future_receive_slots]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 727:0-751:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 811:0-835:1 -/
 @[reducible]
 def ratchet.refined.publish_future_receive_slots
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -5683,7 +6233,7 @@ def ratchet.refined.publish_future_receive_slots
     remaining
 
 /-- [beaconcrypt_core::ratchet::refined::publish_future_receive]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 755:0-778:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 873:0-906:1 -/
 def ratchet.refined.publish_future_receive
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
@@ -5700,19 +6250,44 @@ def ratchet.refined.publish_future_receive
     if skipped > i1
     then ok state
     else
-      let (state1, _) ←
-        ratchet.refined.publish_future_receive_slots state pending.staged_slots
-          pending.first_slot pending.skipped
-      ok
-        {
-          state1
-            with
-            control := pending.committed_control,
-            receive_chain := pending.final_receive_chain
-        }
+      if pending.evicted > 0#u8
+      then
+        let o ←
+          ratchet.control.evict_oldest_receive_keys state.control
+            pending.evicted
+        match o with
+        | core.option.Option.None => ok state
+        | core.option.Option.Some eviction =>
+          if eviction.kept = pending.first_slot
+          then
+            let state1 ←
+              ratchet.refined.compact_receive_slots state eviction.sources
+                eviction.kept
+            let (state2, _) ←
+              ratchet.refined.publish_future_receive_slots state1
+                pending.staged_slots pending.first_slot pending.skipped
+            ok
+              {
+                state2
+                  with
+                  control := pending.committed_control,
+                  receive_chain := pending.final_receive_chain
+              }
+          else ok state
+      else
+        let (state1, _) ←
+          ratchet.refined.publish_future_receive_slots state
+            pending.staged_slots pending.first_slot pending.skipped
+        ok
+          {
+            state1
+              with
+              control := pending.committed_control,
+              receive_chain := pending.final_receive_chain
+          }
 
 /-- [beaconcrypt_core::ratchet::refined::publish_cached_receive]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 700:0-721:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 784:0-805:1 -/
 def ratchet.refined.publish_cached_receive
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
@@ -5757,7 +6332,7 @@ def ratchet.refined.publish_cached_receive
           }
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ReceiveOpen<Context>}::finish]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 436:4-454:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 446:4-464:5
     Visibility: public -/
 def ratchet.concrete.ReceiveOpen.finish
   {Context : Type} {Plaintext : Type}
@@ -5780,7 +6355,7 @@ def ratchet.concrete.ReceiveOpen.finish
       ok ({ refined := rr }, opened)
 
 /-- [beaconcrypt_core::ratchet::control::start_restore]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 474:0-479:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 587:0-592:1
     Visibility: public -/
 def ratchet.control.start_restore
   (send_sequence : Std.U64) (receive_sequence : Std.U64) :
@@ -5791,7 +6366,7 @@ def ratchet.control.start_restore
   ok { state := rs, last_sequence := 0#u64 }
 
 /-- [beaconcrypt_core::ratchet::refined::start_refined_restore]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 987:0-999:1
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 1115:0-1127:1
     Visibility: public -/
 def ratchet.refined.start_refined_restore
   {SendChain : Type} {ReceiveChain : Type} (Material : Type)
@@ -5804,7 +6379,7 @@ def ratchet.refined.start_refined_restore
   ok { logical := rr, send_chain, receive_chain, receive_slots := a }
 
 /-- [beaconcrypt_core::ratchet::concrete::start_concrete_restore]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 462:0-471:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 472:0-481:1
     Visibility: public -/
 def ratchet.concrete.start_concrete_restore
   (send_sequence : Std.U64) (receive_sequence : Std.U64)
@@ -5817,7 +6392,7 @@ def ratchet.concrete.start_concrete_restore
   ok { refined := rrr }
 
 /-- [beaconcrypt_core::ratchet::control::restore_receive_key_with_slot]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 490:0-515:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 603:0-628:1
     Visibility: public -/
 def ratchet.control.restore_receive_key_with_slot
   (restore : ratchet.control.RatchetRestore) (sequence : Std.U64) :
@@ -5850,7 +6425,7 @@ def ratchet.control.restore_receive_key_with_slot
             })
 
 /-- [beaconcrypt_core::ratchet::refined::refined_restore_receive_key]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 1002:0-1017:1
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 1130:0-1145:1
     Visibility: public -/
 def ratchet.refined.refined_restore_receive_key
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -5886,7 +6461,7 @@ def ratchet.refined.refined_restore_receive_key
           { restore with logical := step.restore, receive_slots := a1 })
 
 /-- [beaconcrypt_core::ratchet::concrete::concrete_restore_receive_key]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 473:0-479:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 483:0-489:1
     Visibility: public -/
 def ratchet.concrete.concrete_restore_receive_key
   (restore : ratchet.concrete.ConcreteRatchetRestore) (sequence : Std.U64)
@@ -5899,7 +6474,7 @@ def ratchet.concrete.concrete_restore_receive_key
   ok (b, { refined := rrr })
 
 /-- [beaconcrypt_core::ratchet::control::finish_restore]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 521:0-523:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 634:0-636:1
     Visibility: public -/
 def ratchet.control.finish_restore
   (restore : ratchet.control.RatchetRestore) :
@@ -5908,7 +6483,7 @@ def ratchet.control.finish_restore
   ok restore.state
 
 /-- [beaconcrypt_core::ratchet::refined::finish_refined_restore]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 1019:0-1028:1
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 1147:0-1156:1
     Visibility: public -/
 def ratchet.refined.finish_refined_restore
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
@@ -5926,7 +6501,7 @@ def ratchet.refined.finish_refined_restore
     }
 
 /-- [beaconcrypt_core::ratchet::concrete::finish_concrete_restore]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 481:0-485:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 491:0-495:1
     Visibility: public -/
 def ratchet.concrete.finish_concrete_restore
   (restore : ratchet.concrete.ConcreteRatchetRestore) :
@@ -5936,7 +6511,7 @@ def ratchet.concrete.finish_concrete_restore
   ok { refined := rr }
 
 /-- [beaconcrypt_core::ratchet::concrete::begin_receive_advance]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 515:0-547:1
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 525:0-557:1
     Visibility: public -/
 def ratchet.concrete.begin_receive_advance
   (kernel : ratchet.concrete.ConcreteRatchetKernel) (target : Std.U64) :
@@ -5985,7 +6560,7 @@ def ratchet.concrete.begin_receive_advance
             kernel)
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ReceiveAdvanceKdf}::request]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 551:4-553:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 561:4-563:5
     Visibility: public -/
 def ratchet.concrete.ReceiveAdvanceKdf.impl.request
   (self : ratchet.concrete.ReceiveAdvanceKdf) :
@@ -5994,7 +6569,7 @@ def ratchet.concrete.ReceiveAdvanceKdf.impl.request
   ok self.request
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ReceiveAdvanceKdf}::cancel]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 555:4-557:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 565:4-567:5
     Visibility: public -/
 def ratchet.concrete.ReceiveAdvanceKdf.cancel
   (self : ratchet.concrete.ReceiveAdvanceKdf) :
@@ -6003,7 +6578,7 @@ def ratchet.concrete.ReceiveAdvanceKdf.cancel
   ok self.entry
 
 /-- [beaconcrypt_core::ratchet::concrete::{beaconcrypt_core::ratchet::concrete::ReceiveAdvanceKdf}::resume]:
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 559:4-610:5
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 569:4-620:5
     Visibility: public -/
 def ratchet.concrete.ReceiveAdvanceKdf.resume
   (self : ratchet.concrete.ReceiveAdvanceKdf)
@@ -6109,7 +6684,7 @@ def ratchet.concrete.ReceiveAdvanceKdf.resume
             self.entry)
 
 /-- [beaconcrypt_core::ratchet::RATCHET_KDF_OUTPUT_SIZE]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 66:0-67:95
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 67:0-68:95
     Visibility: public -/
 @[global_simps, irreducible]
 def ratchet.RATCHET_KDF_OUTPUT_SIZE : RustM Std.Usize := do
@@ -6117,7 +6692,7 @@ def ratchet.RATCHET_KDF_OUTPUT_SIZE : RustM Std.Usize := do
   i + commitment.AEAD_NONCE_SIZE
 
 /-- [beaconcrypt_core::ratchet::concrete::_]
-    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 613:0-613:53 -/
+    Source: 'beaconcrypt-core/src/ratchet/concrete.rs', lines 623:0-623:53 -/
 @[global_simps, irreducible]
 def ratchet.concrete._ : RustM Unit := do
   let i ← ratchet.RATCHET_KDF_OUTPUT_SIZE
@@ -6284,7 +6859,7 @@ def ratchet.control.SendFinish.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceivePlan}::clone]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 210:9-210:14
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 212:9-212:14
     Visibility: public -/
 def ratchet.control.ReceivePlan.Insts.CoreCloneClone.clone
   (self : ratchet.control.ReceivePlan) :
@@ -6293,7 +6868,7 @@ def ratchet.control.ReceivePlan.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceivePlan}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 210:9-210:14 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 212:9-212:14 -/
 @[reducible]
 impl_def ratchet.control.ReceivePlan.Insts.CoreCloneClone : core.clone.Clone
   ratchet.control.ReceivePlan := {
@@ -6303,15 +6878,42 @@ impl_def ratchet.control.ReceivePlan.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::marker::Copy for beaconcrypt_core::ratchet::control::ReceivePlan}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 210:16-210:20 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 212:16-212:20 -/
 @[reducible]
 def ratchet.control.ReceivePlan.Insts.CoreMarkerCopy : core.marker.Copy
   ratchet.control.ReceivePlan := {
   cloneCloneInst := ratchet.control.ReceivePlan.Insts.CoreCloneClone
 }
 
+/-- [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveEviction}::clone]:
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 264:9-264:14
+    Visibility: public -/
+def ratchet.control.ReceiveEviction.Insts.CoreCloneClone.clone
+  (self : ratchet.control.ReceiveEviction) :
+  RustM ratchet.control.ReceiveEviction
+  := do
+  ok self
+
+/-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveEviction}]
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 264:9-264:14 -/
+@[reducible]
+impl_def ratchet.control.ReceiveEviction.Insts.CoreCloneClone :
+  core.clone.Clone ratchet.control.ReceiveEviction := {
+  clone := ratchet.control.ReceiveEviction.Insts.CoreCloneClone.clone
+  clone_from := core.clone.Clone.clone_from.default
+    ratchet.control.ReceiveEviction.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::marker::Copy for beaconcrypt_core::ratchet::control::ReceiveEviction}]
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 264:16-264:20 -/
+@[reducible]
+def ratchet.control.ReceiveEviction.Insts.CoreMarkerCopy : core.marker.Copy
+  ratchet.control.ReceiveEviction := {
+  cloneCloneInst := ratchet.control.ReceiveEviction.Insts.CoreCloneClone
+}
+
 /-- [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveTargetAdvance}::clone]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 248:9-248:14
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 361:9-361:14
     Visibility: public -/
 def ratchet.control.ReceiveTargetAdvance.Insts.CoreCloneClone.clone
   (self : ratchet.control.ReceiveTargetAdvance) :
@@ -6320,7 +6922,7 @@ def ratchet.control.ReceiveTargetAdvance.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveTargetAdvance}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 248:9-248:14 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 361:9-361:14 -/
 @[reducible]
 impl_def ratchet.control.ReceiveTargetAdvance.Insts.CoreCloneClone :
   core.clone.Clone ratchet.control.ReceiveTargetAdvance := {
@@ -6330,7 +6932,7 @@ impl_def ratchet.control.ReceiveTargetAdvance.Insts.CoreCloneClone :
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::marker::Copy for beaconcrypt_core::ratchet::control::ReceiveTargetAdvance}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 248:16-248:20 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 361:16-361:20 -/
 @[reducible]
 def ratchet.control.ReceiveTargetAdvance.Insts.CoreMarkerCopy :
   core.marker.Copy ratchet.control.ReceiveTargetAdvance := {
@@ -6338,7 +6940,7 @@ def ratchet.control.ReceiveTargetAdvance.Insts.CoreMarkerCopy :
 }
 
 /-- [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveAdvance}::clone]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 279:9-279:14
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 392:9-392:14
     Visibility: public -/
 def ratchet.control.ReceiveAdvance.Insts.CoreCloneClone.clone
   (self : ratchet.control.ReceiveAdvance) :
@@ -6347,7 +6949,7 @@ def ratchet.control.ReceiveAdvance.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveAdvance}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 279:9-279:14 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 392:9-392:14 -/
 @[reducible]
 impl_def ratchet.control.ReceiveAdvance.Insts.CoreCloneClone : core.clone.Clone
   ratchet.control.ReceiveAdvance := {
@@ -6357,7 +6959,7 @@ impl_def ratchet.control.ReceiveAdvance.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::marker::Copy for beaconcrypt_core::ratchet::control::ReceiveAdvance}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 279:16-279:20 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 392:16-392:20 -/
 @[reducible]
 def ratchet.control.ReceiveAdvance.Insts.CoreMarkerCopy : core.marker.Copy
   ratchet.control.ReceiveAdvance := {
@@ -6365,7 +6967,7 @@ def ratchet.control.ReceiveAdvance.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveDisposition}::clone]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 322:9-322:14
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 435:9-435:14
     Visibility: public -/
 def ratchet.control.ReceiveDisposition.Insts.CoreCloneClone.clone
   (self : ratchet.control.ReceiveDisposition) :
@@ -6374,7 +6976,7 @@ def ratchet.control.ReceiveDisposition.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveDisposition}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 322:9-322:14 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 435:9-435:14 -/
 @[reducible]
 impl_def ratchet.control.ReceiveDisposition.Insts.CoreCloneClone :
   core.clone.Clone ratchet.control.ReceiveDisposition := {
@@ -6384,7 +6986,7 @@ impl_def ratchet.control.ReceiveDisposition.Insts.CoreCloneClone :
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::marker::Copy for beaconcrypt_core::ratchet::control::ReceiveDisposition}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 322:16-322:20 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 435:16-435:20 -/
 @[reducible]
 def ratchet.control.ReceiveDisposition.Insts.CoreMarkerCopy : core.marker.Copy
   ratchet.control.ReceiveDisposition := {
@@ -6392,7 +6994,7 @@ def ratchet.control.ReceiveDisposition.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveFinish}::clone]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 334:9-334:14
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 447:9-447:14
     Visibility: public -/
 def ratchet.control.ReceiveFinish.Insts.CoreCloneClone.clone
   (self : ratchet.control.ReceiveFinish) :
@@ -6401,7 +7003,7 @@ def ratchet.control.ReceiveFinish.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveFinish}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 334:9-334:14 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 447:9-447:14 -/
 @[reducible]
 impl_def ratchet.control.ReceiveFinish.Insts.CoreCloneClone : core.clone.Clone
   ratchet.control.ReceiveFinish := {
@@ -6411,7 +7013,7 @@ impl_def ratchet.control.ReceiveFinish.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::marker::Copy for beaconcrypt_core::ratchet::control::ReceiveFinish}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 334:16-334:20 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 447:16-447:20 -/
 @[reducible]
 def ratchet.control.ReceiveFinish.Insts.CoreMarkerCopy : core.marker.Copy
   ratchet.control.ReceiveFinish := {
@@ -6419,7 +7021,7 @@ def ratchet.control.ReceiveFinish.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveRemoval}::clone]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 342:9-342:14
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 455:9-455:14
     Visibility: public -/
 def ratchet.control.ReceiveRemoval.Insts.CoreCloneClone.clone
   (self : ratchet.control.ReceiveRemoval) :
@@ -6428,7 +7030,7 @@ def ratchet.control.ReceiveRemoval.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveRemoval}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 342:9-342:14 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 455:9-455:14 -/
 @[reducible]
 impl_def ratchet.control.ReceiveRemoval.Insts.CoreCloneClone : core.clone.Clone
   ratchet.control.ReceiveRemoval := {
@@ -6438,7 +7040,7 @@ impl_def ratchet.control.ReceiveRemoval.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::marker::Copy for beaconcrypt_core::ratchet::control::ReceiveRemoval}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 342:16-342:20 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 455:16-455:20 -/
 @[reducible]
 def ratchet.control.ReceiveRemoval.Insts.CoreMarkerCopy : core.marker.Copy
   ratchet.control.ReceiveRemoval := {
@@ -6446,7 +7048,7 @@ def ratchet.control.ReceiveRemoval.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveFinishWithRemoval}::clone]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 352:9-352:14
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 465:9-465:14
     Visibility: public -/
 def ratchet.control.ReceiveFinishWithRemoval.Insts.CoreCloneClone.clone
   (self : ratchet.control.ReceiveFinishWithRemoval) :
@@ -6455,7 +7057,7 @@ def ratchet.control.ReceiveFinishWithRemoval.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveFinishWithRemoval}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 352:9-352:14 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 465:9-465:14 -/
 @[reducible]
 impl_def ratchet.control.ReceiveFinishWithRemoval.Insts.CoreCloneClone :
   core.clone.Clone ratchet.control.ReceiveFinishWithRemoval := {
@@ -6465,7 +7067,7 @@ impl_def ratchet.control.ReceiveFinishWithRemoval.Insts.CoreCloneClone :
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::marker::Copy for beaconcrypt_core::ratchet::control::ReceiveFinishWithRemoval}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 352:16-352:20 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 465:16-465:20 -/
 @[reducible]
 def ratchet.control.ReceiveFinishWithRemoval.Insts.CoreMarkerCopy :
   core.marker.Copy ratchet.control.ReceiveFinishWithRemoval := {
@@ -6474,7 +7076,7 @@ def ratchet.control.ReceiveFinishWithRemoval.Insts.CoreMarkerCopy :
 }
 
 /-- [beaconcrypt_core::ratchet::control::finish_receive]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 398:0-409:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 511:0-522:1 -/
 def ratchet.control.finish_receive
   (state : ratchet.control.RatchetState) (target : Std.U64) (slot : Std.U8)
   (authenticated : Bool) :
@@ -6485,7 +7087,7 @@ def ratchet.control.finish_receive
   ok { state := finished.state, disposition := finished.disposition }
 
 /-- [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::RatchetRestore}::clone]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 467:9-467:14
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 580:9-580:14
     Visibility: public -/
 def ratchet.control.RatchetRestore.Insts.CoreCloneClone.clone
   (self : ratchet.control.RatchetRestore) :
@@ -6494,7 +7096,7 @@ def ratchet.control.RatchetRestore.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::RatchetRestore}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 467:9-467:14 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 580:9-580:14 -/
 @[reducible]
 impl_def ratchet.control.RatchetRestore.Insts.CoreCloneClone : core.clone.Clone
   ratchet.control.RatchetRestore := {
@@ -6504,7 +7106,7 @@ impl_def ratchet.control.RatchetRestore.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::marker::Copy for beaconcrypt_core::ratchet::control::RatchetRestore}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 467:16-467:20 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 580:16-580:20 -/
 @[reducible]
 def ratchet.control.RatchetRestore.Insts.CoreMarkerCopy : core.marker.Copy
   ratchet.control.RatchetRestore := {
@@ -6512,7 +7114,7 @@ def ratchet.control.RatchetRestore.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveRestoreStep}::clone]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 482:9-482:14
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 595:9-595:14
     Visibility: public -/
 def ratchet.control.ReceiveRestoreStep.Insts.CoreCloneClone.clone
   (self : ratchet.control.ReceiveRestoreStep) :
@@ -6521,7 +7123,7 @@ def ratchet.control.ReceiveRestoreStep.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::ReceiveRestoreStep}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 482:9-482:14 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 595:9-595:14 -/
 @[reducible]
 impl_def ratchet.control.ReceiveRestoreStep.Insts.CoreCloneClone :
   core.clone.Clone ratchet.control.ReceiveRestoreStep := {
@@ -6531,7 +7133,7 @@ impl_def ratchet.control.ReceiveRestoreStep.Insts.CoreCloneClone :
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::marker::Copy for beaconcrypt_core::ratchet::control::ReceiveRestoreStep}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 482:16-482:20 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 595:16-595:20 -/
 @[reducible]
 def ratchet.control.ReceiveRestoreStep.Insts.CoreMarkerCopy : core.marker.Copy
   ratchet.control.ReceiveRestoreStep := {
@@ -6539,7 +7141,7 @@ def ratchet.control.ReceiveRestoreStep.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [beaconcrypt_core::ratchet::control::restore_receive_key::{impl core::ops::function::FnOnce<(beaconcrypt_core::ratchet::control::ReceiveRestoreStep,), beaconcrypt_core::ratchet::control::RatchetRestore> for beaconcrypt_core::ratchet::control::restore_receive_key::closure}::call_once]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 518:57-518:76 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 631:57-631:76 -/
 def
   ratchet.control.restore_receive_key.closure.Insts.CoreOpsFunctionFnOnceTupleReceiveRestoreStepRatchetRestore.call_once
   (c : ratchet.control.restore_receive_key.closure)
@@ -6549,7 +7151,7 @@ def
   ok tupled_args.restore
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::restore_receive_key::{impl core::ops::function::FnOnce<(beaconcrypt_core::ratchet::control::ReceiveRestoreStep,), beaconcrypt_core::ratchet::control::RatchetRestore> for beaconcrypt_core::ratchet::control::restore_receive_key::closure}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 518:57-518:76 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 631:57-631:76 -/
 @[reducible]
 def
   ratchet.control.restore_receive_key.closure.Insts.CoreOpsFunctionFnOnceTupleReceiveRestoreStepRatchetRestore
@@ -6560,7 +7162,7 @@ def
 }
 
 /-- [beaconcrypt_core::ratchet::control::restore_receive_key]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 517:0-519:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 630:0-632:1
     Visibility: public -/
 def ratchet.control.restore_receive_key
   (restore : ratchet.control.RatchetRestore) (sequence : Std.U64) :
@@ -6572,7 +7174,7 @@ def ratchet.control.restore_receive_key
     o ()
 
 /-- [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::PeerRatchetState}::clone]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 525:9-525:14
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 638:9-638:14
     Visibility: public -/
 def ratchet.control.PeerRatchetState.Insts.CoreCloneClone.clone
   (self : ratchet.control.PeerRatchetState) :
@@ -6581,7 +7183,7 @@ def ratchet.control.PeerRatchetState.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::PeerRatchetState}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 525:9-525:14 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 638:9-638:14 -/
 @[reducible]
 impl_def ratchet.control.PeerRatchetState.Insts.CoreCloneClone :
   core.clone.Clone ratchet.control.PeerRatchetState := {
@@ -6591,7 +7193,7 @@ impl_def ratchet.control.PeerRatchetState.Insts.CoreCloneClone :
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::marker::Copy for beaconcrypt_core::ratchet::control::PeerRatchetState}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 525:16-525:20 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 638:16-638:20 -/
 @[reducible]
 def ratchet.control.PeerRatchetState.Insts.CoreMarkerCopy : core.marker.Copy
   ratchet.control.PeerRatchetState := {
@@ -6599,7 +7201,7 @@ def ratchet.control.PeerRatchetState.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [beaconcrypt_core::ratchet::control::replace_ratchet_for_peer]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 536:0-549:1
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 649:0-662:1
     Visibility: public -/
 def ratchet.control.replace_ratchet_for_peer
   (requested_peer : Std.U64) (peer1 : ratchet.control.PeerRatchetState)
@@ -6611,7 +7213,7 @@ def ratchet.control.replace_ratchet_for_peer
   else ok peer1
 
 /-- [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::PeerSendAdvance}::clone]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 552:9-552:14
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 665:9-665:14
     Visibility: public -/
 def ratchet.control.PeerSendAdvance.Insts.CoreCloneClone.clone
   (self : ratchet.control.PeerSendAdvance) :
@@ -6620,7 +7222,7 @@ def ratchet.control.PeerSendAdvance.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::clone::Clone for beaconcrypt_core::ratchet::control::PeerSendAdvance}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 552:9-552:14 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 665:9-665:14 -/
 @[reducible]
 impl_def ratchet.control.PeerSendAdvance.Insts.CoreCloneClone :
   core.clone.Clone ratchet.control.PeerSendAdvance := {
@@ -6630,7 +7232,7 @@ impl_def ratchet.control.PeerSendAdvance.Insts.CoreCloneClone :
 }
 
 /-- Trait implementation: [beaconcrypt_core::ratchet::control::{impl core::marker::Copy for beaconcrypt_core::ratchet::control::PeerSendAdvance}]
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 552:16-552:20 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 665:16-665:20 -/
 @[reducible]
 def ratchet.control.PeerSendAdvance.Insts.CoreMarkerCopy : core.marker.Copy
   ratchet.control.PeerSendAdvance := {
@@ -6638,7 +7240,7 @@ def ratchet.control.PeerSendAdvance.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [beaconcrypt_core::ratchet::control::advance_send_for_peer]:
-    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 565:0-583:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/control.rs', lines 678:0-696:1 -/
 def ratchet.control.advance_send_for_peer
   (requested_peer : Std.U64) (peer1 : ratchet.control.PeerRatchetState) :
   RustM ratchet.control.PeerSendAdvance
@@ -6655,7 +7257,7 @@ def ratchet.control.advance_send_for_peer
     ok { peer := peer1, sequence := core.option.Option.None, key := sk }
 
 /-- [beaconcrypt_core::ratchet::refined::{beaconcrypt_core::ratchet::refined::RefinedRatchet<SendChain, ReceiveChain, Material>}::new]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 111:4-113:5
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 114:4-116:5
     Visibility: public -/
 def ratchet.refined.RefinedRatchet.new
   {SendChain : Type} {ReceiveChain : Type} (Material : Type)
@@ -6666,7 +7268,7 @@ def ratchet.refined.RefinedRatchet.new
     receive_chain
 
 /-- [beaconcrypt_core::ratchet::refined::refined_receive_key]:
-    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 837:0-857:1 -/
+    Source: 'beaconcrypt-core/src/ratchet/refined.rs', lines 965:0-985:1 -/
 def ratchet.refined.refined_receive_key
   {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
@@ -6692,61 +7294,61 @@ def ratchet.refined.refined_receive_key
         else ok core.option.Option.None
 
 /-- [beaconcrypt_core::ratchet::SYM_RATCHET_INFO_SIZE]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 56:0-56:44
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 57:0-57:44
     Visibility: public -/
 @[global_simps, irreducible]
 def ratchet.SYM_RATCHET_INFO_SIZE : Std.Usize := 48#usize
 
 /-- [beaconcrypt_core::ratchet::INITIAL_RATCHET_INFO_SIZE]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 61:0-61:48
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 62:0-62:48
     Visibility: public -/
 @[global_simps, irreducible]
 def ratchet.INITIAL_RATCHET_INFO_SIZE : Std.Usize := 45#usize
 
 /-- [beaconcrypt_core::ratchet::_]
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 69:0-69:53 -/
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 70:0-70:53 -/
 @[global_simps, irreducible]
 def ratchet._ : RustM Unit := do
   let i ← ratchet.RATCHET_KDF_OUTPUT_SIZE
   massert (i = 76#usize)
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetChain}::into_bytes]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 86:4-88:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 87:4-89:5
     Visibility: public -/
 def ratchet.RatchetChain.into_bytes
   (self : ratchet.RatchetChain) : RustM (Array Std.U8 32#usize) := do
   ok self.bytes
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetKey}::as_bytes]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 102:4-104:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 103:4-105:5
     Visibility: public -/
 def ratchet.RatchetKey.as_bytes
   (self : ratchet.RatchetKey) : RustM (Array Std.U8 32#usize) := do
   ok self.bytes
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetKey}::into_bytes]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 106:4-108:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 107:4-109:5
     Visibility: public -/
 def ratchet.RatchetKey.into_bytes
   (self : ratchet.RatchetKey) : RustM (Array Std.U8 32#usize) := do
   ok self.bytes
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetNonce}::as_bytes]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 122:4-124:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 123:4-125:5
     Visibility: public -/
 def ratchet.RatchetNonce.as_bytes
   (self : ratchet.RatchetNonce) : RustM (Array Std.U8 12#usize) := do
   ok self.bytes
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetNonce}::into_bytes]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 126:4-128:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 127:4-129:5
     Visibility: public -/
 def ratchet.RatchetNonce.into_bytes
   (self : ratchet.RatchetNonce) : RustM (Array Std.U8 12#usize) := do
   ok self.bytes
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetMaterial}::from_parts]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 139:4-141:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 140:4-142:5
     Visibility: public -/
 def ratchet.RatchetMaterial.from_parts
   (key : ratchet.RatchetKey) (nonce : ratchet.RatchetNonce) :
@@ -6755,7 +7357,7 @@ def ratchet.RatchetMaterial.from_parts
   ok { key, nonce }
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetMaterial}::from_bytes]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 143:4-151:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 144:4-152:5
     Visibility: public -/
 def ratchet.RatchetMaterial.from_bytes
   (key : Array Std.U8 32#usize) (nonce : Array Std.U8 12#usize) :
@@ -6766,21 +7368,21 @@ def ratchet.RatchetMaterial.from_bytes
   ok { key := rk, nonce := rn }
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetMaterial}::key]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 153:4-155:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 154:4-156:5
     Visibility: public -/
 def ratchet.RatchetMaterial.impl.key
   (self : ratchet.RatchetMaterial) : RustM ratchet.RatchetKey := do
   ok self.key
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetMaterial}::nonce]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 157:4-159:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 158:4-160:5
     Visibility: public -/
 def ratchet.RatchetMaterial.impl.nonce
   (self : ratchet.RatchetMaterial) : RustM ratchet.RatchetNonce := do
   ok self.nonce
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::InitialRatchetKdfRequest}::input]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 177:4-179:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 178:4-180:5
     Visibility: public -/
 def ratchet.InitialRatchetKdfRequest.impl.input
   (self : ratchet.InitialRatchetKdfRequest) :
@@ -6789,7 +7391,7 @@ def ratchet.InitialRatchetKdfRequest.impl.input
   ok self.input
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::InitialRatchetKdfRequest}::info]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 181:4-183:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 182:4-184:5
     Visibility: public -/
 def ratchet.InitialRatchetKdfRequest.impl.info
   (self : ratchet.InitialRatchetKdfRequest) :
@@ -6798,7 +7400,7 @@ def ratchet.InitialRatchetKdfRequest.impl.info
   ok self.info
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::SymmetricRatchetKdfRequest}::input]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 204:4-206:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 205:4-207:5
     Visibility: public -/
 def ratchet.SymmetricRatchetKdfRequest.impl.input
   (self : ratchet.SymmetricRatchetKdfRequest) :
@@ -6807,7 +7409,7 @@ def ratchet.SymmetricRatchetKdfRequest.impl.input
   ok self.input
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::SymmetricRatchetKdfRequest}::info]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 208:4-210:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 209:4-211:5
     Visibility: public -/
 def ratchet.SymmetricRatchetKdfRequest.impl.info
   (self : ratchet.SymmetricRatchetKdfRequest) :
@@ -6816,28 +7418,28 @@ def ratchet.SymmetricRatchetKdfRequest.impl.info
   ok self.info
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetKdfResponse}::from_bytes]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 225:4-227:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 226:4-228:5
     Visibility: public -/
 def ratchet.RatchetKdfResponse.from_bytes
   (bytes : Array Std.U8 76#usize) : RustM ratchet.RatchetKdfResponse := do
   ok { bytes }
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetKdfOutput}::key]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 242:4-244:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 243:4-245:5
     Visibility: public -/
 def ratchet.RatchetKdfOutput.impl.key
   (self : ratchet.RatchetKdfOutput) : RustM ratchet.RatchetKey := do
   ok self.key
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetKdfOutput}::next_chain]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 246:4-248:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 247:4-249:5
     Visibility: public -/
 def ratchet.RatchetKdfOutput.impl.next_chain
   (self : ratchet.RatchetKdfOutput) : RustM ratchet.RatchetChain := do
   ok self.next_chain
 
 /-- [beaconcrypt_core::ratchet::{beaconcrypt_core::ratchet::RatchetKdfOutput}::nonce]:
-    Source: 'beaconcrypt-core/src/ratchet.rs', lines 250:4-252:5
+    Source: 'beaconcrypt-core/src/ratchet.rs', lines 251:4-253:5
     Visibility: public -/
 def ratchet.RatchetKdfOutput.impl.nonce
   (self : ratchet.RatchetKdfOutput) : RustM ratchet.RatchetNonce := do
@@ -7423,7 +8025,7 @@ def record_effects.RecordReceiveAead.finish
   record.OpenAead.finish self.pending plaintext
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::InitPacket<'a>}::from_slices]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 50:4-74:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 55:4-79:5
     Visibility: public -/
 def registration.InitPacket.from_slices
   (identity_key : Slice Std.U8) (pre_key : Slice Std.U8)
@@ -7463,7 +8065,7 @@ def registration.InitPacket.from_slices
   | core.result.Result.Err _ => ok core.option.Option.None
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::InitPacket<'a>}::fields]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 76:4-83:5 -/
+    Source: 'beaconcrypt-core/src/registration.rs', lines 81:4-88:5 -/
 def registration.InitPacket.fields
   (self : registration.InitPacket) : RustM authentication.InitFields := do
   ok
@@ -7484,7 +8086,7 @@ def session.ServerAuthenticationPin.new
   ok { binding, public_key }
 
 /-- [beaconcrypt_core::registration::begin_server_pin]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 87:0-92:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 92:0-97:1
     Visibility: public -/
 def registration.begin_server_pin
   (binding : pqxdh.ServerBinding) (public_key : Array Std.U8 1952#usize) :
@@ -7502,7 +8104,7 @@ def session.ServerAuthenticationPin.impl.public_key
   ok self.public_key
 
 /-- [beaconcrypt_core::registration::begin_init_authentication]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 113:0-129:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 118:0-134:1
     Visibility: public -/
 def registration.begin_init_authentication
   (server_pin : session.ServerAuthenticationPin)
@@ -7520,7 +8122,7 @@ def registration.begin_init_authentication
     { fields := oif, server_pin, input })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::InitHash}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 132:4-134:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 137:4-139:5
     Visibility: public -/
 def registration.InitHash.request
   (self : registration.InitHash) : RustM registration.HashRequest := do
@@ -7528,7 +8130,7 @@ def registration.InitHash.request
   ok (registration.HashRequest.Single s)
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::InitHash}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 136:4-155:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 141:4-160:5
     Visibility: public -/
 def registration.InitHash.resume
   (self : registration.InitHash)
@@ -7558,7 +8160,7 @@ def registration.InitHash.resume
         })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::InitEd25519Verification}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 175:4-185:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 180:4-190:5
     Visibility: public -/
 def registration.InitEd25519Verification.request
   (self : registration.InitEd25519Verification) :
@@ -7590,7 +8192,7 @@ def session.RegistrationBinding.new
   ok { server_pin, init_hash, init_fields }
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::InitEd25519Verification}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 187:4-236:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 192:4-241:5
     Visibility: public -/
 def registration.InitEd25519Verification.resume
   (self : registration.InitEd25519Verification)
@@ -7662,7 +8264,7 @@ def registration.InitEd25519Verification.resume
           ok registration.InitAuthentication.Rejected
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ResponsePacket<'a>}::from_slices]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 262:4-292:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 267:4-297:5
     Visibility: public -/
 def registration.ResponsePacket.from_slices
   (identity_key : Slice Std.U8) (ephemeral_key : Slice Std.U8)
@@ -7708,25 +8310,49 @@ def registration.ResponsePacket.from_slices
   | core.result.Result.Err _ => ok core.option.Option.None
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconPending}::server_key_id]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 302:4-304:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 307:4-309:5
     Visibility: public -/
 def registration.BeaconPending.server_key_id
   (self : registration.BeaconPending) : RustM Std.U64 := do
   pqxdh.BeaconInitSent.server_key_id self.control
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconPending}::aborted_state]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 305:4-307:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 310:4-312:5
     Visibility: public -/
 def registration.BeaconPending.aborted_state
   (self : registration.BeaconPending) : RustM pqxdh.BeaconAborted := do
   pqxdh.beacon_abort_init self.control
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconPending}::abort]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 308:4-310:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 313:4-315:5
     Visibility: public -/
 def registration.BeaconPending.abort
   (self : registration.BeaconPending) : RustM pqxdh.BeaconAborted := do
   pqxdh.beacon_abort_init self.control
+
+/-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::RejectedResponse}::into_pending]:
+    Source: 'beaconcrypt-core/src/registration.rs', lines 329:4-331:5
+    Visibility: public -/
+def registration.RejectedResponse.into_pending
+  (self : registration.RejectedResponse) :
+  RustM registration.BeaconPending
+  := do
+  ok self.pending
+
+/-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::RejectedResponse}::abort]:
+    Source: 'beaconcrypt-core/src/registration.rs', lines 332:4-334:5
+    Visibility: public -/
+def registration.RejectedResponse.abort
+  (self : registration.RejectedResponse) : RustM pqxdh.BeaconAborted := do
+  registration.BeaconPending.abort self.pending
+
+/-- [beaconcrypt_core::registration::reject_response]:
+    Source: 'beaconcrypt-core/src/registration.rs', lines 337:0-339:1 -/
+def registration.reject_response
+  (pending : registration.BeaconPending) :
+  RustM registration.RejectedResponse
+  := do
+  ok { pending }
 
 /-- [beaconcrypt_core::session::{beaconcrypt_core::session::RegistrationBinding}::init_hash]:
     Source: 'beaconcrypt-core/src/session.rs', lines 59:4-61:5
@@ -7736,17 +8362,18 @@ def session.RegistrationBinding.impl.init_hash
   ok self.init_hash
 
 /-- [beaconcrypt_core::registration::begin_response_authentication]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 320:0-346:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 348:0-374:1
     Visibility: public -/
 def registration.begin_response_authentication
   (pending : registration.BeaconPending)
   (packet : core.option.Option registration.ResponsePacket) :
-  RustM (core.result.Result registration.ResponseHash pqxdh.BeaconAborted)
+  RustM (core.result.Result registration.ResponseHash
+    registration.RejectedResponse)
   := do
   match packet with
   | core.option.Option.None =>
-    let ba ← registration.BeaconPending.abort pending
-    ok (core.result.Result.Err ba)
+    let rr ← registration.reject_response pending
+    ok (core.result.Result.Err rr)
   | core.option.Option.Some rp =>
     let i ← core.slice.Slice.len rp.application
     let r ← core.U64.Insts.CoreConvertTryFromUsizeTryFromIntError.try_from i
@@ -7760,11 +8387,11 @@ def registration.begin_response_authentication
       ok (core.result.Result.Ok
         { pending, packet := rp, «prefix», assigned_id })
     | core.result.Result.Err _ =>
-      let ba ← registration.BeaconPending.abort pending
-      ok (core.result.Result.Err ba)
+      let rr ← registration.reject_response pending
+      ok (core.result.Result.Err rr)
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ResponseHash<'a>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 349:4-351:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 377:4-379:5
     Visibility: public -/
 def registration.ResponseHash.request
   (self : registration.ResponseHash) : RustM registration.HashRequest := do
@@ -7774,18 +8401,18 @@ def registration.ResponseHash.request
     (Array.make 3#usize [ s, self.packet.application, s1 ]))
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ResponseHash<'a>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 353:4-366:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 381:4-394:5
     Visibility: public -/
 def registration.ResponseHash.resume
   (self : registration.ResponseHash)
   (digest : core.option.Option (Array Std.U8 64#usize)) :
   RustM (core.result.Result registration.ResponseMldsaVerification
-    pqxdh.BeaconAborted)
+    registration.RejectedResponse)
   := do
   match digest with
   | core.option.Option.None =>
-    let ba ← registration.BeaconPending.abort self.pending
-    ok (core.result.Result.Err ba)
+    let rr ← registration.reject_response self.pending
+    ok (core.result.Result.Err rr)
   | core.option.Option.Some digest1 =>
     let a ←
       authentication.build_signature_input authentication.AuthRole.Server
@@ -7794,7 +8421,7 @@ def registration.ResponseHash.resume
       { pending := self.pending, packet := self.packet, input := a })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ResponseMldsaVerification<'a>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 376:4-383:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 404:4-411:5
     Visibility: public -/
 def registration.ResponseMldsaVerification.request
   (self : registration.ResponseMldsaVerification) :
@@ -7811,11 +8438,12 @@ def registration.ResponseMldsaVerification.request
     }
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ResponseMldsaVerification<'a>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 385:4-400:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 413:4-428:5
     Visibility: public -/
 def registration.ResponseMldsaVerification.resume
   (self : registration.ResponseMldsaVerification) (verified : Bool) :
-  RustM (core.result.Result registration.BeaconAdHash pqxdh.BeaconAborted)
+  RustM (core.result.Result registration.BeaconAdHash
+    registration.RejectedResponse)
   := do
   if verified
   then
@@ -7830,11 +8458,11 @@ def registration.ResponseMldsaVerification.resume
     ok (core.result.Result.Ok
       { pending := self.pending, packet := self.packet, input })
   else
-    let ba ← registration.BeaconPending.abort self.pending
-    ok (core.result.Result.Err ba)
+    let rr ← registration.reject_response self.pending
+    ok (core.result.Result.Err rr)
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconAdHash<'a>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 411:4-413:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 439:4-441:5
     Visibility: public -/
 def registration.BeaconAdHash.request
   (self : registration.BeaconAdHash) : RustM registration.HashRequest := do
@@ -7860,7 +8488,7 @@ def session.RegistrationBinding.complete
     }
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconAdHash<'a>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 415:4-428:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 443:4-456:5
     Visibility: public -/
 def registration.BeaconAdHash.resume
   (self : registration.BeaconAdHash)
@@ -7880,7 +8508,7 @@ def registration.BeaconAdHash.resume
       })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconInitState}::fields]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 479:4-486:5 -/
+    Source: 'beaconcrypt-core/src/registration.rs', lines 507:4-514:5 -/
 def registration.BeaconInitState.fields
   (self : registration.BeaconInitState) : RustM authentication.InitFields := do
   let a ← pqxdh.InitKex.impl.identity_key self.started.message
@@ -7893,7 +8521,7 @@ def registration.BeaconInitState.fields
     }
 
 /-- [beaconcrypt_core::registration::begin_beacon_init]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 496:0-523:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 524:0-551:1
     Visibility: public -/
 def registration.begin_beacon_init
   (control : pqxdh.BeaconFresh) (inputs : pqxdh.BeaconStartInputs)
@@ -7932,7 +8560,7 @@ def registration.begin_beacon_init
         })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconEd25519Signing}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 531:4-542:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 559:4-570:5
     Visibility: public -/
 def registration.BeaconEd25519Signing.request
   (self : registration.BeaconEd25519Signing) :
@@ -7968,7 +8596,7 @@ def registration.BeaconEd25519Signing.request
       }
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconEd25519Signing}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 544:4-586:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 572:4-614:5
     Visibility: public -/
 def registration.BeaconEd25519Signing.resume
   (self : registration.BeaconEd25519Signing)
@@ -8048,7 +8676,7 @@ def registration.BeaconEd25519Signing.resume
             self.state.original_control)
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconInitHash}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 595:4-597:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 623:4-625:5
     Visibility: public -/
 def registration.BeaconInitHash.request
   (self : registration.BeaconInitHash) : RustM registration.HashRequest := do
@@ -8056,7 +8684,7 @@ def registration.BeaconInitHash.request
   ok (registration.HashRequest.Single s)
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconInitHash}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 599:4-607:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 627:4-635:5
     Visibility: public -/
 def registration.BeaconInitHash.resume
   (self : registration.BeaconInitHash)
@@ -8070,7 +8698,7 @@ def registration.BeaconInitHash.resume
     ok (registration.BeaconInitEffect.Ready { state := self.state, init_hash })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconInitReady}::message]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 620:4-624:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 648:4-652:5
     Visibility: public -/
 def registration.BeaconInitReady.message
   (self : registration.BeaconInitReady) : RustM registration.InitView := do
@@ -8078,7 +8706,7 @@ def registration.BeaconInitReady.message
   ok { fields := «if» }
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconInitReady}::publish]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 626:4-646:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 654:4-674:5
     Visibility: public -/
 def registration.BeaconInitReady.publish
   {Encoded : Type} (self : registration.BeaconInitReady)
@@ -8101,7 +8729,7 @@ def registration.BeaconInitReady.publish
       })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::PublishedBeaconInit<Encoded>}::into_parts]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 655:4-657:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 683:4-685:5
     Visibility: public -/
 def registration.PublishedBeaconInit.into_parts
   {Encoded : Type} (self : registration.PublishedBeaconInit Encoded) :
@@ -8110,7 +8738,7 @@ def registration.PublishedBeaconInit.into_parts
   ok (self.pending, self.encoded)
 
 /-- [beaconcrypt_core::registration::begin_beacon_completion]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 665:0-673:1
+    Source: 'beaconcrypt-core/src/registration.rs', lines 693:0-701:1
     Visibility: public -/
 def registration.begin_beacon_completion
   (agreement1 : agreement.BeaconAgreement) :
@@ -8122,7 +8750,7 @@ def registration.begin_beacon_completion
   ok { agreement := agreement1, pending }
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconInitialKdf<'a>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 676:4-678:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 704:4-706:5
     Visibility: public -/
 def registration.BeaconInitialKdf.request
   (self : registration.BeaconInitialKdf) :
@@ -8140,7 +8768,7 @@ def session.CompletedRegistrationBinding.impl.associated_data
   ok self.associated_data
 
 /-- [beaconcrypt_core::registration::normalize_beacon_open]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 727:0-751:1 -/
+    Source: 'beaconcrypt-core/src/registration.rs', lines 755:0-779:1 -/
 def registration.normalize_beacon_open
   (agreement1 : agreement.BeaconAgreement)
   (effect : record_effects.RecordReceiveEffect) :
@@ -8162,7 +8790,7 @@ def registration.normalize_beacon_open
       { agreement := agreement1, pending := rra }))
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconInitialKdf<'a>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 680:4-701:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 708:4-729:5
     Visibility: public -/
 def registration.BeaconInitialKdf.resume
   (self : registration.BeaconInitialKdf)
@@ -8187,7 +8815,7 @@ def registration.BeaconInitialKdf.resume
     registration.normalize_beacon_open self.agreement effect
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconRecordKdf<'a>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 754:4-756:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 782:4-784:5
     Visibility: public -/
 def registration.BeaconRecordKdf.request
   (self : registration.BeaconRecordKdf) :
@@ -8196,7 +8824,7 @@ def registration.BeaconRecordKdf.request
   record_effects.RecordReceiveKdf.request self.pending
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconRecordKdf<'a>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 758:4-771:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 786:4-799:5
     Visibility: public -/
 def registration.BeaconRecordKdf.resume
   (self : registration.BeaconRecordKdf)
@@ -8212,7 +8840,7 @@ def registration.BeaconRecordKdf.resume
     registration.normalize_beacon_open self.agreement rre
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconRecordCommitment<'a>}::transcript]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 775:4-777:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 803:4-805:5
     Visibility: public -/
 def registration.BeaconRecordCommitment.transcript
   (self : registration.BeaconRecordCommitment) :
@@ -8221,7 +8849,7 @@ def registration.BeaconRecordCommitment.transcript
   record_effects.RecordReceiveCommitment.transcript self.pending
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconRecordCommitment<'a>}::transcript_mut]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 779:4-781:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 807:4-809:5
     Visibility: public -/
 def registration.BeaconRecordCommitment.transcript_mut
   (self : registration.BeaconRecordCommitment) :
@@ -8239,7 +8867,7 @@ def registration.BeaconRecordCommitment.transcript_mut
   ok (self.pending.pending.transcript, back)
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconRecordCommitment<'a>}::supplied_commitment]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 783:4-785:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 811:4-813:5
     Visibility: public -/
 def registration.BeaconRecordCommitment.supplied_commitment
   (self : registration.BeaconRecordCommitment) :
@@ -8248,7 +8876,7 @@ def registration.BeaconRecordCommitment.supplied_commitment
   record_effects.RecordReceiveCommitment.supplied_commitment self.pending
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconRecordCommitment<'a>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 787:4-792:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 815:4-820:5
     Visibility: public -/
 def registration.BeaconRecordCommitment.resume
   (self : registration.BeaconRecordCommitment) (commitment_matches : Bool) :
@@ -8260,7 +8888,7 @@ def registration.BeaconRecordCommitment.resume
   registration.normalize_beacon_open self.agreement rre
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconRecordAead<'_0>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 796:4-798:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 824:4-826:5
     Visibility: public -/
 def registration.BeaconRecordAead.request
   (self : registration.BeaconRecordAead) :
@@ -8285,7 +8913,7 @@ def session.CompletedRegistrationBinding.finish
     }
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::BeaconRecordAead<'_0>}::finish]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 801:4-839:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 829:4-867:5
     Visibility: public -/
 def registration.BeaconRecordAead.finish
   (self : registration.BeaconRecordAead)
@@ -8329,7 +8957,7 @@ def registration.BeaconRecordAead.finish
       | core.result.Result.Err _ => ok (core.result.Result.Err rejected)
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::CompletedBeacon<'a>}::into_parts]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 850:4-859:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 878:4-887:5
     Visibility: public -/
 def registration.CompletedBeacon.into_parts
   (self : registration.CompletedBeacon) :
@@ -8339,7 +8967,7 @@ def registration.CompletedBeacon.into_parts
   ok (self.control, self.binding, self.kernel, self.application)
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerAdHash<'a>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 914:4-916:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 942:4-944:5
     Visibility: public -/
 def registration.ServerAdHash.request
   (self : registration.ServerAdHash) : RustM registration.HashRequest := do
@@ -8347,7 +8975,7 @@ def registration.ServerAdHash.request
   ok (registration.HashRequest.Single s)
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerAdHash<'a>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 918:4-934:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 946:4-962:5
     Visibility: public -/
 def registration.ServerAdHash.resume
   (self : registration.ServerAdHash)
@@ -8372,7 +9000,7 @@ def registration.ServerAdHash.resume
       })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerInitialKdf<'a>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 944:4-946:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 972:4-974:5
     Visibility: public -/
 def registration.ServerInitialKdf.request
   (self : registration.ServerInitialKdf) :
@@ -8381,7 +9009,7 @@ def registration.ServerInitialKdf.request
   pqxdh.concrete.InitialRatchetKdfPending.impl.request self.pending
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerInitialKdf<'a>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 948:4-976:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 976:4-1004:5
     Visibility: public -/
 def registration.ServerInitialKdf.resume
   (self : registration.ServerInitialKdf)
@@ -8419,7 +9047,7 @@ def registration.ServerInitialKdf.resume
         })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerInitialSeal<'a>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 985:4-987:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1013:4-1015:5
     Visibility: public -/
 def registration.ServerInitialSeal.request
   (self : registration.ServerInitialSeal) :
@@ -8428,7 +9056,7 @@ def registration.ServerInitialSeal.request
   record_effects.RecordSendKdf.request self.pending
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerInitialSeal<'a>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 989:4-1001:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1017:4-1029:5
     Visibility: public -/
 def registration.ServerInitialSeal.resume
   (self : registration.ServerInitialSeal)
@@ -8444,7 +9072,7 @@ def registration.ServerInitialSeal.resume
     ok (core.result.Result.Ok { state := self.state, pending := sa })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerRecordAead<'a>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1010:4-1012:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1038:4-1040:5
     Visibility: public -/
 def registration.ServerRecordAead.request
   (self : registration.ServerRecordAead) :
@@ -8453,7 +9081,7 @@ def registration.ServerRecordAead.request
   record_effects.SealAead.request self.pending
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerRecordAead<'a>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1014:4-1027:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1042:4-1055:5
     Visibility: public -/
 def registration.ServerRecordAead.resume
   (self : registration.ServerRecordAead)
@@ -8470,7 +9098,7 @@ def registration.ServerRecordAead.resume
     ok (core.result.Result.Ok { state := self.state, pending := sc })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerRecordCommitment<'a, 'ciphertext>}::transcript]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1036:4-1038:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1064:4-1066:5
     Visibility: public -/
 def registration.ServerRecordCommitment.transcript
   (self : registration.ServerRecordCommitment) :
@@ -8479,7 +9107,7 @@ def registration.ServerRecordCommitment.transcript
   record_effects.SealCommitment.impl.transcript self.pending
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerRecordCommitment<'a, 'ciphertext>}::transcript_mut]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1040:4-1042:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1068:4-1070:5
     Visibility: public -/
 def registration.ServerRecordCommitment.transcript_mut
   (self : registration.ServerRecordCommitment) :
@@ -8491,7 +9119,7 @@ def registration.ServerRecordCommitment.transcript_mut
   ok (self.pending.transcript, back)
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerRecordCommitment<'a, 'ciphertext>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1044:4-1057:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1072:4-1085:5
     Visibility: public -/
 def registration.ServerRecordCommitment.resume
   (self : registration.ServerRecordCommitment)
@@ -8507,7 +9135,7 @@ def registration.ServerRecordCommitment.resume
     ok (core.result.Result.Ok { state := self.state, pending := sw })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerRecordWrite<'_0, '_1>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1066:4-1068:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1094:4-1096:5
     Visibility: public -/
 def registration.ServerRecordWrite.request
   (self : registration.ServerRecordWrite) :
@@ -8525,7 +9153,7 @@ def session.CompletedRegistrationBinding.impl.init_hash
   ok self.init_hash
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerRecordWrite<'_0, '_1>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1070:4-1110:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1098:4-1138:5
     Visibility: public -/
 def registration.ServerRecordWrite.resume
   (self : registration.ServerRecordWrite)
@@ -8586,7 +9214,7 @@ def registration.ServerRecordWrite.resume
           | core.result.Result.Err _ => ok (core.result.Result.Err rejected)
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerResponseHash<'a>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1123:4-1125:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1151:4-1153:5
     Visibility: public -/
 def registration.ServerResponseHash.request
   (self : registration.ServerResponseHash) :
@@ -8598,7 +9226,7 @@ def registration.ServerResponseHash.request
     (Array.make 3#usize [ s, self.ciphertext, s1 ]))
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerResponseHash<'a>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1127:4-1145:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1155:4-1173:5
     Visibility: public -/
 def registration.ServerResponseHash.resume
   (self : registration.ServerResponseHash)
@@ -8623,7 +9251,7 @@ def registration.ServerResponseHash.resume
       })
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerResponseSigning<'a>}::request]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1157:4-1164:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1185:4-1192:5
     Visibility: public -/
 def registration.ServerResponseSigning.request
   (self : registration.ServerResponseSigning) :
@@ -8640,7 +9268,7 @@ def registration.ServerResponseSigning.request
     }
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerResponseSigning<'a>}::resume]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1166:4-1184:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1194:4-1212:5
     Visibility: public -/
 def registration.ServerResponseSigning.resume
   (self : registration.ServerResponseSigning)
@@ -8667,7 +9295,7 @@ def registration.ServerResponseSigning.resume
     | core.result.Result.Err _ => ok (core.result.Result.Err rejected)
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerResponseReady<'_0>}::message]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1205:4-1214:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1233:4-1242:5
     Visibility: public -/
 def registration.ServerResponseReady.message
   (self : registration.ServerResponseReady) :
@@ -8692,7 +9320,7 @@ def registration.ServerResponseReady.message
     }
 
 /-- [beaconcrypt_core::registration::{beaconcrypt_core::registration::ServerResponseReady<'_0>}::publish]:
-    Source: 'beaconcrypt-core/src/registration.rs', lines 1216:4-1233:5
+    Source: 'beaconcrypt-core/src/registration.rs', lines 1244:4-1261:5
     Visibility: public -/
 def registration.ServerResponseReady.publish
   {Encoded : Type} (self : registration.ServerResponseReady)

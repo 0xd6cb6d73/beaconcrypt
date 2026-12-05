@@ -167,7 +167,7 @@ def ratchet.encrypt_message_with_ratchet
     ratchet1 true
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::encrypt_message]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 192:4-209:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 198:4-215:5
     Visibility: public -/
 def beacon.Beacon.encrypt_message
   (self : beacon.Beacon) (b : Slice Std.U8) :
@@ -251,7 +251,7 @@ def ratchet.decrypt_message_with_ratchet
       ok (o1, ratchet1)
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::decrypt_message]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 220:4-235:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 226:4-241:5
     Visibility: public -/
 def beacon.Beacon.decrypt_message
   (self : beacon.Beacon) (b : Slice Std.U8) :

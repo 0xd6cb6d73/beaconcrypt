@@ -351,6 +351,10 @@ theorem ratchet_control_ReceiveFinish_Insts_CoreCloneClone_clone_total (self : r
 theorem ratchet_control_ReceiveRemoval_Insts_CoreCloneClone_clone_total (self : ratchet.control.ReceiveRemoval) :
     ∃ result, ratchet.control.ReceiveRemoval.Insts.CoreCloneClone.clone self = ok result := ⟨_, rfl⟩
 
+/-- Copying an eviction result returns normally. -/
+theorem ratchet_control_ReceiveEviction_Insts_CoreCloneClone_clone_total (self : ratchet.control.ReceiveEviction) :
+    ∃ result, ratchet.control.ReceiveEviction.Insts.CoreCloneClone.clone self = ok result := ⟨_, rfl⟩
+
 theorem ratchet_control_ReceiveFinishWithRemoval_Insts_CoreCloneClone_clone_total (self : ratchet.control.ReceiveFinishWithRemoval) :
     ∃ result, ratchet.control.ReceiveFinishWithRemoval.Insts.CoreCloneClone.clone self = ok result := ⟨_, rfl⟩
 

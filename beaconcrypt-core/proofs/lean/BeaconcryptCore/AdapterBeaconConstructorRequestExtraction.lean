@@ -37,7 +37,7 @@ variable [BeaconcryptCore.Refinement.AdapterBeaconConstructorRequestMonad.Operat
 variable [BeaconcryptCore.Refinement.AdapterPublicWrapperRequestMonad.CryptoOperations m]
 variable [BeaconcryptCore.Refinement.AdapterPublicWrapperRequestMonad.ChildOperations m]
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 101:4-132:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 107:4-138:5
     Visibility: public -/
 def beacon.Beacon.try_new_with_rng
   {R : Type} {Clause0_Clause0_Error : Type} (rand_coreTryCryptoRngInst :
@@ -149,7 +149,7 @@ def beacon.Beacon.try_new_with_rng
 
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 87:4-98:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 93:4-104:5
     Visibility: public -/
 def beacon.Beacon.try_new
   (server_kid : Std.U64) (server_id_pk : Slice Std.U8)
@@ -164,7 +164,7 @@ def beacon.Beacon.try_new
 
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::new]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 80:4-83:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 86:4-89:5
     Visibility: public -/
 def beacon.Beacon.new
   (server_kid : Std.U64) (server_id_pk : Slice Std.U8)

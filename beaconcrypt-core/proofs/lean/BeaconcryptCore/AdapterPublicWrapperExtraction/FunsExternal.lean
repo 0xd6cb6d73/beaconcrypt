@@ -25,7 +25,19 @@ abbrev wire.encode_response := beaconcrypt_registration_writer.wire.encode_respo
 variable [beaconcrypt.auth.Operations] [beaconcrypt.ratchet.Operations]
 abbrev auth.execute_hash := beaconcrypt.auth.execute_hash
 abbrev auth.authenticate_init := beaconcrypt.auth.authenticate_init
-abbrev auth.authenticate_response := beaconcrypt.auth.authenticate_response
+/-- Map the authentication extraction's failure to the wrapper's own copy of the same two-constructor type. -/
+def auth.ResponseFailure.ofAuthentication : beaconcrypt.auth.ResponseFailure → auth.ResponseFailure
+  | .Rejected rejected => .Rejected rejected
+  | .Aborted aborted => .Aborted aborted
+/-- The wrapper's response authentication is the extracted adapter authentication with its failure re-tagged into the wrapper's identical failure type. -/
+def auth.authenticate_response (pending : beaconcrypt_core.registration.BeaconPending)
+    (packet : core.option.Option beaconcrypt_core.registration.ResponsePacket) :
+    RustM (core.result.Result beaconcrypt_core.registration.AuthenticatedResponse
+      auth.ResponseFailure) := do
+  let result ← beaconcrypt.auth.authenticate_response pending packet
+  match result with
+  | .Ok authenticated => ok (.Ok authenticated)
+  | .Err failure => ok (.Err (auth.ResponseFailure.ofAuthentication failure))
 abbrev ratchet.execute_open_request := beaconcrypt.ratchet.execute_open_request
 abbrev ratchet.execute_commitment_hash := beaconcrypt.ratchet.execute_commitment_hash
 abbrev ratchet.ratchet_hkdf := beaconcrypt.ratchet.ratchet_hkdf

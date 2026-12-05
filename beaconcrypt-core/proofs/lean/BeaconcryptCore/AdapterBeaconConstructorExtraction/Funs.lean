@@ -41,7 +41,7 @@ def error.KeyGenError.Insts.CoreFmtDebug : core.fmt.Debug error.KeyGenError
 }
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::{impl core::ops::function::FnOnce<(beaconcrypt_crypto::CryptoError,), beaconcrypt::error::KeyGenError> for beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::closure#4<R, Clause0_Clause0_Error>}::call_once]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 127:29-127:51 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 133:29-133:51 -/
 def
   beacon.Beacon.try_new_with_rng.closure_4.Insts.CoreOpsFunctionFnOnceTupleCryptoErrorKeyGenError.call_once
   {R : Type} {Clause0_Clause0_Error : Type} (_rand_coreTryCryptoRngInst :
@@ -53,7 +53,7 @@ def
   ok ()
 
 /-- Trait implementation: [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::{impl core::ops::function::FnOnce<(beaconcrypt_crypto::CryptoError,), beaconcrypt::error::KeyGenError> for beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::closure#4<R, Clause0_Clause0_Error>}]
-    Source: 'beaconcrypt/src/beacon.rs', lines 127:29-127:51 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 133:29-133:51 -/
 @[reducible]
 def
   beacon.Beacon.try_new_with_rng.closure_4.Insts.CoreOpsFunctionFnOnceTupleCryptoErrorKeyGenError
@@ -67,7 +67,7 @@ def
 }
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::{impl core::ops::function::FnOnce<(beaconcrypt_crypto::CryptoError,), beaconcrypt::error::KeyGenError> for beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::closure#3<R, Clause0_Clause0_Error>}::call_once]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 125:29-125:51 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 131:29-131:51 -/
 def
   beacon.Beacon.try_new_with_rng.closure_3.Insts.CoreOpsFunctionFnOnceTupleCryptoErrorKeyGenError.call_once
   {R : Type} {Clause0_Clause0_Error : Type} (_rand_coreTryCryptoRngInst :
@@ -79,7 +79,7 @@ def
   ok ()
 
 /-- Trait implementation: [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::{impl core::ops::function::FnOnce<(beaconcrypt_crypto::CryptoError,), beaconcrypt::error::KeyGenError> for beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::closure#3<R, Clause0_Clause0_Error>}]
-    Source: 'beaconcrypt/src/beacon.rs', lines 125:29-125:51 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 131:29-131:51 -/
 @[reducible]
 def
   beacon.Beacon.try_new_with_rng.closure_3.Insts.CoreOpsFunctionFnOnceTupleCryptoErrorKeyGenError
@@ -93,7 +93,7 @@ def
 }
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::{impl core::ops::function::FnOnce<(beaconcrypt_crypto::CryptoError,), beaconcrypt::error::KeyGenError> for beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::closure#2<R, Clause0_Clause0_Error>}::call_once]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 120:25-120:47 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 126:25-126:47 -/
 def
   beacon.Beacon.try_new_with_rng.closure_2.Insts.CoreOpsFunctionFnOnceTupleCryptoErrorKeyGenError.call_once
   {R : Type} {Clause0_Clause0_Error : Type} (_rand_coreTryCryptoRngInst :
@@ -105,7 +105,7 @@ def
   ok ()
 
 /-- Trait implementation: [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::{impl core::ops::function::FnOnce<(beaconcrypt_crypto::CryptoError,), beaconcrypt::error::KeyGenError> for beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::closure#2<R, Clause0_Clause0_Error>}]
-    Source: 'beaconcrypt/src/beacon.rs', lines 120:25-120:47 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 126:25-126:47 -/
 @[reducible]
 def
   beacon.Beacon.try_new_with_rng.closure_2.Insts.CoreOpsFunctionFnOnceTupleCryptoErrorKeyGenError
@@ -119,7 +119,7 @@ def
 }
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::{impl core::ops::function::FnOnce<(core::array::TryFromSliceError,), beaconcrypt::error::KeyGenError> for beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::closure#1<R, Clause0_Clause0_Error>}::call_once]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 109:67-109:89 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 115:67-115:89 -/
 def
   beacon.Beacon.try_new_with_rng.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromSliceErrorKeyGenError.call_once
   {R : Type} {Clause0_Clause0_Error : Type} (_rand_coreTryCryptoRngInst :
@@ -131,7 +131,7 @@ def
   ok ()
 
 /-- Trait implementation: [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::{impl core::ops::function::FnOnce<(core::array::TryFromSliceError,), beaconcrypt::error::KeyGenError> for beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::closure#1<R, Clause0_Clause0_Error>}]
-    Source: 'beaconcrypt/src/beacon.rs', lines 109:67-109:89 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 115:67-115:89 -/
 @[reducible]
 def
   beacon.Beacon.try_new_with_rng.closure_1.Insts.CoreOpsFunctionFnOnceTupleTryFromSliceErrorKeyGenError
@@ -145,7 +145,7 @@ def
 }
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::{impl core::ops::function::FnOnce<(beaconcrypt_crypto::CryptoError,), beaconcrypt::error::KeyGenError> for beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::closure<R, Clause0_Clause0_Error>}::call_once]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 108:69-108:91 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 114:69-114:91 -/
 def
   beacon.Beacon.try_new_with_rng.closure.Insts.CoreOpsFunctionFnOnceTupleCryptoErrorKeyGenError.call_once
   {R : Type} {Clause0_Clause0_Error : Type} (_rand_coreTryCryptoRngInst :
@@ -157,7 +157,7 @@ def
   ok ()
 
 /-- Trait implementation: [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::{impl core::ops::function::FnOnce<(beaconcrypt_crypto::CryptoError,), beaconcrypt::error::KeyGenError> for beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng::closure<R, Clause0_Clause0_Error>}]
-    Source: 'beaconcrypt/src/beacon.rs', lines 108:69-108:91 -/
+    Source: 'beaconcrypt/src/beacon.rs', lines 114:69-114:91 -/
 @[reducible]
 def
   beacon.Beacon.try_new_with_rng.closure.Insts.CoreOpsFunctionFnOnceTupleCryptoErrorKeyGenError
@@ -171,7 +171,7 @@ def
 }
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new_with_rng]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 101:4-132:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 107:4-138:5
     Visibility: public -/
 def beacon.Beacon.try_new_with_rng
   {R : Type} {Clause0_Clause0_Error : Type} (rand_coreTryCryptoRngInst :
@@ -282,7 +282,7 @@ def beacon.Beacon.try_new_with_rng
     ok (r2, rng)
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::try_new]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 87:4-98:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 93:4-104:5
     Visibility: public -/
 def beacon.Beacon.try_new
   (server_kid : Std.U64) (server_id_pk : Slice Std.U8)
@@ -296,7 +296,7 @@ def beacon.Beacon.try_new
   ok r
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::new]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 80:4-83:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 86:4-89:5
     Visibility: public -/
 def beacon.Beacon.new
   (server_kid : Std.U64) (server_id_pk : Slice Std.U8)

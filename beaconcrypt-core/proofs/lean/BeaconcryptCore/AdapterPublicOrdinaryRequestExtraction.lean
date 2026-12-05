@@ -39,7 +39,7 @@ variable [BeaconcryptCore.Refinement.PublicWrapperPlatform.ContainerOperations]
 variable {m : Type → Type} [Monad m]
 variable [BeaconcryptCore.Refinement.AdapterRecordRequestMonad.LiftRust m]
 variable [Operations m]
--- Extracted body SHA-256: 6d8fb198b50cc1b9ec4842e5041ab300e4ed0a642a927ea3c11afb2ffa62ba13
+-- Extracted body SHA-256: 9e581fe748ef2ee4a7c84b7adacb26dd888f6557d8e488986330cd79b185cfc0
 /-- [beaconcrypt::wire::frame_len]:
     Source: 'beaconcrypt/src/wire.rs', lines 46:0-48:1 -/
 def wire.frame_len
@@ -173,7 +173,7 @@ def ratchet.encrypt_message_with_ratchet
     ratchet1 true
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::encrypt_message]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 192:4-209:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 198:4-215:5
     Visibility: public -/
 def beacon.Beacon.encrypt_message
   (self : beacon.Beacon) (b : Slice Std.U8) :
@@ -257,7 +257,7 @@ def ratchet.decrypt_message_with_ratchet
       pure (o1, ratchet1)
 
 /-- [beaconcrypt::beacon::{beaconcrypt::beacon::Beacon}::decrypt_message]:
-    Source: 'beaconcrypt/src/beacon.rs', lines 220:4-235:5
+    Source: 'beaconcrypt/src/beacon.rs', lines 226:4-241:5
     Visibility: public -/
 def beacon.Beacon.decrypt_message
   (self : beacon.Beacon) (b : Slice Std.U8) :

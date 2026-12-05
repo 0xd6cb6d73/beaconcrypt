@@ -53,11 +53,14 @@ class AuthenticationRequestLiftingTests(unittest.TestCase):
 
     def test_discarded_ad_hash_reply(self):
         self.rejected(
-            b"BeaconAdHash.resume val2 digest1", b"BeaconAdHash.resume val2 .None"
+            b"BeaconAdHash.resume pending3 digest1",
+            b"BeaconAdHash.resume pending3 .None",
         )
 
     def test_changed_ad_hash_request(self):
-        self.rejected(b"BeaconAdHash.request val2", b"BeaconAdHash.request val1")
+        self.rejected(
+            b"BeaconAdHash.request pending3", b"BeaconAdHash.request pending2"
+        )
 
     def test_changed_entry_declaration(self):
         self.rejected(b"def auth.authenticate_response", b"def auth.other_response")
@@ -96,26 +99,26 @@ class AuthenticationRequestLiftingTests(unittest.TestCase):
 
     def test_changed_retained_pending(self):
         self.rejected(
-            b"ResponseHash.resume val digest", b"ResponseHash.resume hashStage digest"
+            b"ResponseHash.resume pending1 digest",
+            b"ResponseHash.resume hashStage digest",
         )
 
     def test_discarded_optional_hash_reply(self):
         self.rejected(
-            b"ResponseHash.resume val digest", b"ResponseHash.resume val .None"
+            b"ResponseHash.resume pending1 digest",
+            b"ResponseHash.resume pending1 .None",
         )
 
     def test_discarded_verification_verdict(self):
-        self.rejected(b"        verified\n", b"        true\n")
+        self.rejected(b"pending2\n          verified\n", b"pending2\n          true\n")
 
-    def test_changed_residual_exit(self):
-        self.rejected(b"ControlFlow.Break residual", b"ControlFlow.Continue residual")
-
-    def test_missing_residual_leaf_even_after_fingerprint_update(self):
-        changed = self.source.replace(
-            b"CoreOpsTry_traitFromResidualResultInfallibleE.from_residual",
-            b"CoreOpsTry_traitFromResidualResultInfallibleE.unreviewed_residual",
-            1,
+    def test_changed_rejection_exit(self):
+        self.rejected(
+            b"auth.ResponseFailure.Rejected rejected",
+            b"auth.ResponseFailure.Aborted rejected",
         )
+
+    def transform_with_updated_fingerprint(self, changed):
         text = changed.decode()
         body = (
             lift.START
@@ -125,10 +128,29 @@ class AuthenticationRequestLiftingTests(unittest.TestCase):
         with patch.object(
             lift, "REVIEWED_BODY_SHA256", hashlib.sha256(body.encode()).hexdigest()
         ):
-            with self.assertRaisesRegex(
-                ValueError, "residual return leaf changed multiplicity"
-            ):
-                lift.transform(changed)
+            return lift.transform(changed)
+
+    def test_swapped_failure_exit_even_after_fingerprint_update(self):
+        changed = self.source.replace(
+            b"auth.ResponseFailure.Aborted aborted",
+            b"auth.ResponseFailure.Rejected aborted",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "reviewed failure exit .* changed multiplicity"
+        ):
+            self.transform_with_updated_fingerprint(changed)
+
+    def test_missing_pure_return_even_after_fingerprint_update(self):
+        changed = self.source.replace(
+            b"ok (core.result.Result.Ok authenticated)",
+            b"pure (core.result.Result.Ok authenticated)",
+            1,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "reviewed leaf 'ok \\(' changed multiplicity"
+        ):
+            self.transform_with_updated_fingerprint(changed)
 
     def test_generated_warning_policy_is_strict(self):
         generated = lift.transform(self.source).decode()

@@ -17,19 +17,18 @@ structure `Ratchet.Crypto`:
   authentication failure is modelled by `dec` returning `none`.
 
 The sender keeps a chain key together with the number of messages already sent.
-The receiver keeps a chain key, the index of the next expected message and a store
-of *skipped message keys* for out-of-order delivery.  At most
-`Ratchet.maxSkip = 50` skipped messages may be outstanding on the receive path;
-a message requiring more skips than that is rejected.
+The receiver keeps a chain key, the index of the next expected message and a store of *skipped message keys* for out-of-order delivery.  A fresh message is rejected only when it would skip more than `Ratchet.maxSkip = 50` messages (the gap bound, `RATCHET_MAX_GAP` in the Rust core).  The store holds at most `Ratchet.maxSkip = 50` keys (the receive cache capacity, `RECEIVE_CACHE_CAPACITY`): when the retained keys together with the newly skipped ones would exceed it, a successful fresh receive first evicts exactly the excess number of stored keys with the lowest indices (`Ratchet.evictOldest`).  Eviction happens only on success, so every rejection stays state neutral, and an evicted index is afterwards rejected like a replay.
 
 Main results:
 
 * `Ratchet.recvStep_of_sendStep_inOrder`  – in-order round trip.
-* `Ratchet.recvStep_skip_ahead`           – accepting a message that skips `k ≤ 50` messages.
+* `Ratchet.recvStep_skip_ahead`           – accepting a message that skips `k ≤ 50` messages without eviction.
 * `Ratchet.recvStep_delivers_skipped`     – later delivery of a skipped message.
-* `Ratchet.recvStep_reject_tooManySkipped` – rejection beyond the bound of 50.
-* `Ratchet.recvStep_state_neutral_of_error` – state neutrality on any rejection,
-  in particular on authentication failure,
+* `Ratchet.recvStep_reject_tooManySkipped` – rejection beyond the gap bound of 50.
+* `Ratchet.recvStep_fresh_ok_eviction`    – a fresh receive evicts exactly `|store| + gap - 50` (truncated at zero) keys, the lowest indices, keeping the survivors and their order.
+* `Ratchet.recvStep_fresh_ok_length`      – after a fresh receive the store holds `min (|store| + gap) 50` keys.
+* `Ratchet.recvStep_removed_replay`, `Ratchet.recvStep_evicted_replay` – delivered or evicted keys are afterwards rejected as replays.
+* `Ratchet.recvStep_state_neutral_of_error` – state neutrality on any rejection, in particular on authentication failure, so nothing is evicted then,
 * `Ratchet.recvStep_authFail_no_new_skipped` – no skipped keys are stored on
   authentication failure.
 * `Ratchet.recvStep_replay_rejected`       – replays are rejected.
@@ -43,7 +42,7 @@ set_option autoImplicit false
 
 namespace Ratchet
 
-/-- The maximum number of skipped messages the receive path tolerates. -/
+/-- The maximum number of messages a single fresh receive may skip, which is also the capacity of the skipped-key store.  It stands for both `RATCHET_MAX_GAP` and `RECEIVE_CACHE_CAPACITY` of the Rust core, which are both 50. -/
 def maxSkip : ℕ := 50
 
 /-- The cryptographic primitives the ratchet is built from.
@@ -109,18 +108,28 @@ def skipKeys (c : Crypto CK MK AD PT CT) (ck : CK) (base : ℕ) : ℕ → List (
   | 0 => []
   | cnt + 1 => (base, c.kdfMsg ck) :: skipKeys c (c.kdfChain ck) (base + 1) cnt
 
+/-- The number of stored keys whose index lies strictly below `i`, that is, the rank of index `i` among the stored keys.  This mirrors `count_older_receive_keys` in the Rust core. -/
+def olderCount (l : List (ℕ × MK)) (i : ℕ) : ℕ :=
+  l.countP (fun q => decide (q.1 < i))
+
+/-- Evict the `count` stored keys with the lowest indices: a key survives exactly when at least `count` stored keys have a smaller index.  The survivors keep their keys and their relative order.  This mirrors `evict_oldest_receive_keys` in the Rust core, which keeps a cached sequence exactly when `count_older_receive_keys` is at least `count`. -/
+def evictOldest (count : ℕ) (l : List (ℕ × MK)) : List (ℕ × MK) :=
+  l.filter (fun p => decide (count ≤ olderCount l p.1))
+
+/-- The number of stored keys that a fresh receive skipping `gap` messages evicts from a store of `stored` keys: the excess `stored + gap - maxSkip` (truncated at zero) over the store capacity.  This mirrors the `evictions` field of `plan_receive_until`. -/
+def evictCount (stored gap : ℕ) : ℕ := stored + gap - maxSkip
+
 /-- Why an incoming message was rejected. -/
 inductive RecvError
   /-- The message index lies before the next expected one and is not a stored skip. -/
   | replay
-  /-- Accepting the message would require more than `maxSkip` outstanding skips. -/
+  /-- Accepting the message would require skipping more than `maxSkip` messages. -/
   | tooManySkipped
   /-- The ciphertext failed authentication. -/
   | authFail
 deriving DecidableEq, Repr
 
-/-- Receive one message.  Returns the outcome together with the new receiving state;
-on every rejection the returned state is the unchanged input state. -/
+/-- Receive one message.  Returns the outcome together with the new receiving state; on every rejection the returned state is the unchanged input state.  A fresh message is rejected only when its gap exceeds `maxSkip`; when it authenticates, the `evictCount` oldest stored keys are evicted before the newly skipped keys are stored. -/
 def recvStep (c : Crypto CK MK AD PT CT) (s : RecvState CK MK) (ad : AD) (m : Msg CT) :
     Except RecvError PT × RecvState CK MK :=
   match List.lookup m.idx s.skipped with
@@ -130,14 +139,15 @@ def recvStep (c : Crypto CK MK AD PT CT) (s : RecvState CK MK) (ad : AD) (m : Ms
       | none => (.error .authFail, s)
   | none =>
       if m.idx < s.n then (.error .replay, s)
-      else if maxSkip < (m.idx - s.n) + s.skipped.length then (.error .tooManySkipped, s)
+      else if maxSkip < m.idx - s.n then (.error .tooManySkipped, s)
       else
         match c.dec (msgKeyAt c s.ck (m.idx - s.n)) ad m.ct with
         | some pt =>
             (.ok pt,
               { ck := chainAt c s.ck (m.idx - s.n + 1),
                 n := m.idx + 1,
-                skipped := s.skipped ++ skipKeys c s.ck s.n (m.idx - s.n) })
+                skipped := evictOldest (evictCount s.skipped.length (m.idx - s.n)) s.skipped
+                  ++ skipKeys c s.ck s.n (m.idx - s.n) })
         | none => (.error .authFail, s)
 
 /-- Well-formedness of a receiving state: at most `maxSkip` stored skipped keys,
@@ -208,6 +218,119 @@ theorem lookup_eq_none_of_keys_lt {l : List (ℕ × MK)} {base i : ℕ}
       show (i == a.1) = false from by simp [hne]]
     exact ih (fun p hp => h p (by simp [hp]))
 
+/-- If no stored index equals `i`, looking up `i` finds nothing. -/
+theorem lookup_eq_none_of_forall_ne {l : List (ℕ × MK)} {i : ℕ} (h : ∀ q ∈ l, q.1 ≠ i) :
+    List.lookup i l = none := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    have ha : ¬ (i = a.1) := fun he => h a (by simp) he.symm
+    rw [show a = (a.1, a.2) from rfl, List.lookup_cons,
+      show (i == a.1) = false from by simp [ha]]
+    exact ih (fun q hq => h q (by simp [hq]))
+
+/-! ### Eviction of the oldest stored keys -/
+
+/-- Evicting zero keys leaves the store unchanged. -/
+theorem evictOldest_zero (l : List (ℕ × MK)) : evictOldest 0 l = l := by
+  unfold evictOldest
+  exact List.filter_eq_self.2 (fun p _ => by simp)
+
+/-- A stored key survives the eviction of `count` keys exactly when at least `count` stored keys have a smaller index. -/
+theorem mem_evictOldest {count : ℕ} {l : List (ℕ × MK)} {p : ℕ × MK} :
+    p ∈ evictOldest count l ↔ p ∈ l ∧ count ≤ olderCount l p.1 := by
+  simp [evictOldest]
+
+/-- The survivors of an eviction form a sublist of the store: each keeps its index and key, and they keep their relative order. -/
+theorem evictOldest_sublist (count : ℕ) (l : List (ℕ × MK)) : (evictOldest count l).Sublist l :=
+  List.filter_sublist
+
+/-- Every evicted key has a smaller index than every surviving key, so the eviction removes the lowest indices of the store. -/
+theorem evicted_lt_survivor {count : ℕ} {l : List (ℕ × MK)} {p q : ℕ × MK} (hp : p ∈ l)
+    (hpe : p ∉ evictOldest count l) (hq : q ∈ evictOldest count l) : p.1 < q.1 := by
+  rw [mem_evictOldest] at hpe hq
+  have hp' : olderCount l p.1 < count := by
+    by_contra h
+    exact hpe ⟨hp, by omega⟩
+  by_contra hlt
+  have hmono : olderCount l q.1 ≤ olderCount l p.1 := by
+    unfold olderCount
+    refine List.countP_mono_left (fun x _ hx => ?_)
+    simp only [decide_eq_true_eq] at hx ⊢
+    omega
+  omega
+
+/-- The rank of an index among the stored keys does not depend on the order of the store. -/
+theorem olderCount_perm {l l' : List (ℕ × MK)} (h : l.Perm l') (i : ℕ) :
+    olderCount l i = olderCount l' i :=
+  h.countP_eq _
+
+/-- Eviction commutes with reordering the store: the survivors of two permuted stores are permutations of each other. -/
+theorem evictOldest_perm {l l' : List (ℕ × MK)} (h : l.Perm l') (count : ℕ) :
+    (evictOldest count l).Perm (evictOldest count l') := by
+  unfold evictOldest
+  have hf : (fun p : ℕ × MK => decide (count ≤ olderCount l p.1))
+      = (fun p => decide (count ≤ olderCount l' p.1)) := by
+    funext p
+    rw [olderCount_perm h]
+  rw [hf]
+  exact h.filter _
+
+/-- On a store sorted by strictly increasing index, evicting `count` keys drops the first `count` keys. -/
+theorem evictOldest_eq_drop {l : List (ℕ × MK)} (hl : l.Pairwise (fun a b => a.1 < b.1))
+    (count : ℕ) : evictOldest count l = l.drop count := by
+  induction l generalizing count with
+  | nil => simp [evictOldest]
+  | cons a t ih =>
+    rw [List.pairwise_cons] at hl
+    have hcnt : ∀ x ∈ t, olderCount (a :: t) x.1 = olderCount t x.1 + 1 := by
+      intro x hx
+      unfold olderCount
+      rw [List.countP_cons_of_pos (by simpa using hl.1 x hx)]
+    have ha : olderCount (a :: t) a.1 = 0 := by
+      unfold olderCount
+      rw [List.countP_eq_zero]
+      intro x hx
+      rcases List.mem_cons.1 hx with rfl | hx
+      · simp
+      · have := hl.1 x hx
+        simp only [decide_eq_true_eq]
+        omega
+    cases count with
+    | zero => rw [evictOldest_zero]; rfl
+    | succ k =>
+      rw [List.drop_succ_cons, ← ih hl.2 k]
+      unfold evictOldest
+      rw [List.filter_cons_of_neg (by simp [ha])]
+      apply List.filter_congr
+      intro x hx
+      rw [hcnt x hx]
+      simp
+
+/-- A store with pairwise distinct indices is a reordering of a store sorted by strictly increasing index. -/
+theorem exists_perm_sorted {l : List (ℕ × MK)} (hl : (l.map Prod.fst).Nodup) :
+    ∃ l' : List (ℕ × MK), l'.Perm l ∧ l'.Pairwise (fun a b => a.1 < b.1) := by
+  have hp := List.mergeSort_perm l (fun a b => decide (a.1 ≤ b.1))
+  have hsort := List.pairwise_mergeSort (le := fun a b : ℕ × MK => decide (a.1 ≤ b.1))
+    (fun a b c hab hbc => by simp only [decide_eq_true_eq] at hab hbc ⊢; omega)
+    (fun a b => by simp only [Bool.or_eq_true, decide_eq_true_eq]; omega) l
+  have hnd : ((l.mergeSort (fun a b => decide (a.1 ≤ b.1))).map Prod.fst).Nodup :=
+    ((hp.map Prod.fst).nodup_iff).2 hl
+  have hne := List.pairwise_map.1 (List.nodup_iff_pairwise_ne.1 hnd)
+  refine ⟨_, hp, (hsort.and hne).imp ?_⟩
+  intro a b hab
+  have h1 := hab.1
+  simp only [decide_eq_true_eq] at h1
+  have h2 := hab.2
+  omega
+
+/-- With pairwise distinct stored indices, evicting `count` keys removes exactly `min count l.length` of them. -/
+theorem length_evictOldest {l : List (ℕ × MK)} (hl : (l.map Prod.fst).Nodup) (count : ℕ) :
+    (evictOldest count l).length = l.length - count := by
+  obtain ⟨l', hp, hs⟩ := exists_perm_sorted hl
+  rw [← (evictOldest_perm hp count).length_eq, evictOldest_eq_drop hs, List.length_drop,
+    hp.length_eq]
+
 /-! ### Case analysis for `recvStep` -/
 
 /-- A message whose key is in the skipped store and which authenticates is delivered,
@@ -236,11 +359,10 @@ theorem recvStep_replay_rejected (c : Crypto CK MK AD PT CT) (s : RecvState CK M
   simp only [recvStep, hnew]
   rw [if_pos hidx]
 
-/-- A message needing more skips than the store can hold is rejected, and the state is
-left unchanged. -/
+/-- A fresh message that would skip more than `maxSkip = 50` messages is rejected, and the state is left unchanged. -/
 theorem recvStep_reject_tooManySkipped (c : Crypto CK MK AD PT CT) (s : RecvState CK MK)
     (ad : AD) (m : Msg CT) (hnew : List.lookup m.idx s.skipped = none)
-    (hge : s.n ≤ m.idx) (hk : maxSkip < (m.idx - s.n) + s.skipped.length) :
+    (hge : s.n ≤ m.idx) (hk : maxSkip < m.idx - s.n) :
     recvStep c s ad m = (.error .tooManySkipped, s) := by
   simp only [recvStep, hnew]
   rw [if_neg (by omega : ¬ m.idx < s.n), if_pos hk]
@@ -252,25 +374,23 @@ theorem recvStep_reject_51 (c : Crypto CK MK AD PT CT) (ck : CK) (n : ℕ) (ad :
   recvStep_reject_tooManySkipped c ⟨ck, n, []⟩ ad ⟨n + 51, ct⟩ rfl (by simp)
     (by simp [maxSkip])
 
-/-- A fresh message within the skip budget that authenticates is delivered: the chain
-is ratcheted forward and the intervening message keys are stored. -/
+/-- A fresh message within the gap bound that authenticates is delivered: the chain is ratcheted forward, the `evictCount` oldest stored keys are evicted and the intervening message keys are stored. -/
 theorem recvStep_chain_ok (c : Crypto CK MK AD PT CT) (s : RecvState CK MK) (ad : AD)
     (m : Msg CT) (pt : PT) (hnew : List.lookup m.idx s.skipped = none)
-    (hge : s.n ≤ m.idx) (hk : ¬ maxSkip < (m.idx - s.n) + s.skipped.length)
+    (hge : s.n ≤ m.idx) (hk : ¬ maxSkip < m.idx - s.n)
     (hd : c.dec (msgKeyAt c s.ck (m.idx - s.n)) ad m.ct = some pt) :
     recvStep c s ad m
       = (.ok pt, ⟨chainAt c s.ck (m.idx - s.n + 1), m.idx + 1,
-          s.skipped ++ skipKeys c s.ck s.n (m.idx - s.n)⟩) := by
+          evictOldest (evictCount s.skipped.length (m.idx - s.n)) s.skipped
+            ++ skipKeys c s.ck s.n (m.idx - s.n)⟩) := by
   simp only [recvStep, hnew]
   rw [if_neg (by omega : ¬ m.idx < s.n), if_neg hk]
   simp only [hd]
 
-/-- A fresh message within the skip budget that fails authentication is rejected
-without any change of state: in particular the chain is *not* ratcheted forward and no
-skipped keys are stored. -/
+/-- A fresh message within the gap bound that fails authentication is rejected without any change of state: in particular the chain is *not* ratcheted forward, no stored key is evicted and no skipped keys are stored. -/
 theorem recvStep_chain_authFail (c : Crypto CK MK AD PT CT) (s : RecvState CK MK)
     (ad : AD) (m : Msg CT) (hnew : List.lookup m.idx s.skipped = none)
-    (hge : s.n ≤ m.idx) (hk : ¬ maxSkip < (m.idx - s.n) + s.skipped.length)
+    (hge : s.n ≤ m.idx) (hk : ¬ maxSkip < m.idx - s.n)
     (hd : c.dec (msgKeyAt c s.ck (m.idx - s.n)) ad m.ct = none) :
     recvStep c s ad m = (.error .authFail, s) := by
   simp only [recvStep, hnew]
@@ -286,12 +406,13 @@ theorem recvStep_cases (c : Crypto CK MK AD PT CT) (s : RecvState CK MK) (ad : A
       (∃ pt, List.lookup m.idx s.skipped = none ∧ s.n ≤ m.idx ∧
         recvStep c s ad m
           = (.ok pt, ⟨chainAt c s.ck (m.idx - s.n + 1), m.idx + 1,
-              s.skipped ++ skipKeys c s.ck s.n (m.idx - s.n)⟩)) ∨
+              evictOldest (evictCount s.skipped.length (m.idx - s.n)) s.skipped
+                ++ skipKeys c s.ck s.n (m.idx - s.n)⟩)) ∨
       (∃ e, recvStep c s ad m = (.error e, s)) := by
   rcases Option.eq_none_or_eq_some (List.lookup m.idx s.skipped) with hl | ⟨mk, hl⟩
   · by_cases h1 : m.idx < s.n
     · exact Or.inr (Or.inr ⟨.replay, recvStep_replay_rejected c s ad m h1 hl⟩)
-    · by_cases h2 : maxSkip < (m.idx - s.n) + s.skipped.length
+    · by_cases h2 : maxSkip < m.idx - s.n
       · exact Or.inr (Or.inr
           ⟨.tooManySkipped, recvStep_reject_tooManySkipped c s ad m hl (by omega) h2⟩)
       · rcases Option.eq_none_or_eq_some (c.dec (msgKeyAt c s.ck (m.idx - s.n)) ad m.ct)
@@ -322,6 +443,12 @@ theorem recvStep_authFail_no_new_skipped (c : Crypto CK MK AD PT CT) (s : RecvSt
     (recvStep c s ad m).2.skipped = s.skipped := by
   rw [recvStep_state_neutral_of_error c s ad m .authFail h]
 
+/-- Eviction is published only after authentication: a receive that is rejected for any reason, including an authentication failure, evicts no stored key and leaves the skipped-key store exactly as it was. -/
+theorem recvStep_no_eviction_of_error (c : Crypto CK MK AD PT CT) (s : RecvState CK MK)
+    (ad : AD) (m : Msg CT) (e : RecvError) (h : (recvStep c s ad m).1 = .error e) :
+    (recvStep c s ad m).2.skipped = s.skipped := by
+  rw [recvStep_state_neutral_of_error c s ad m e h]
+
 /-! ### Well-formedness is preserved -/
 
 theorem RecvWf.recvStep {c : Crypto CK MK AD PT CT} {s : RecvState CK MK}
@@ -334,26 +461,32 @@ theorem RecvWf.recvStep {c : Crypto CK MK AD PT CT} {s : RecvState CK MK}
     · exact Nat.le_trans (List.length_filter_le _ _) hs.bound
     · exact fun p hp => hs.keys_lt p (List.mem_filter.1 hp).1
     · exact List.Nodup.sublist (List.Sublist.map Prod.fst List.filter_sublist) hs.nodup
-  · have hk : ¬ maxSkip < (m.idx - s.n) + s.skipped.length := by
+  · have hk : ¬ maxSkip < m.idx - s.n := by
       intro hcon
       rw [recvStep_reject_tooManySkipped c s ad m hl hge hcon] at hr
       simp at hr
+    have hsub := evictOldest_sublist (evictCount s.skipped.length (m.idx - s.n)) s.skipped
+    have hlen := length_evictOldest hs.nodup (evictCount s.skipped.length (m.idx - s.n))
     rw [hr]
     dsimp only
     refine ⟨?_, ?_, ?_⟩
-    · simp only [List.length_append, length_skipKeys]
+    · rw [List.length_append, length_skipKeys, hlen]
+      unfold evictCount
+      have := hs.bound
       omega
     · intro p hp
       show p.1 < m.idx + 1
       rcases List.mem_append.1 hp with hp | hp
-      · have := hs.keys_lt p hp; omega
+      · have := hs.keys_lt p (hsub.subset hp); omega
       · have := mem_skipKeys_index c s.ck s.n (m.idx - s.n) hp; omega
     · simp only [List.map_append]
-      refine List.nodup_append.2 ⟨hs.nodup, nodup_skipKeys _ _ _ _, ?_⟩
+      refine List.nodup_append.2
+        ⟨List.Nodup.sublist (List.Sublist.map Prod.fst hsub) hs.nodup,
+          nodup_skipKeys _ _ _ _, ?_⟩
       rintro a ha b hb rfl
       obtain ⟨p, hp, rfl⟩ := List.mem_map.1 ha
       obtain ⟨q, hq, hq2⟩ := List.mem_map.1 hb
-      have h3 := hs.keys_lt p hp
+      have h3 := hs.keys_lt p (hsub.subset hp)
       have h4 := mem_skipKeys_index c s.ck s.n (m.idx - s.n) hq
       omega
   · rw [hr]; exact hs
@@ -363,6 +496,98 @@ theorem recvStep_skipped_length_le {c : Crypto CK MK AD PT CT} {s : RecvState CK
     (hs : RecvWf s) (ad : AD) (m : Msg CT) :
     (recvStep c s ad m).2.skipped.length ≤ maxSkip :=
   (hs.recvStep ad m).bound
+
+/-! ### Eviction on a fresh receive -/
+
+/-- Eviction on a fresh receive: when a fresh message within the gap bound authenticates from a well-formed state, the new store is the list of surviving old keys followed by the newly skipped keys. The survivors form a sublist of the old store (same indices, same keys, same order), exactly `|store| + gap - 50` old keys (truncated at zero) are removed, and every removed key has a smaller index than every survivor. -/
+theorem recvStep_fresh_ok_eviction (c : Crypto CK MK AD PT CT) (s : RecvState CK MK)
+    (hwf : RecvWf s) (ad : AD) (m : Msg CT) (pt : PT)
+    (hnew : List.lookup m.idx s.skipped = none) (hge : s.n ≤ m.idx)
+    (hk : ¬ maxSkip < m.idx - s.n)
+    (hd : c.dec (msgKeyAt c s.ck (m.idx - s.n)) ad m.ct = some pt) :
+    ∃ kept : List (ℕ × MK),
+      recvStep c s ad m
+        = (.ok pt, ⟨chainAt c s.ck (m.idx - s.n + 1), m.idx + 1,
+            kept ++ skipKeys c s.ck s.n (m.idx - s.n)⟩) ∧
+      kept.Sublist s.skipped ∧
+      kept.length + (s.skipped.length + (m.idx - s.n) - maxSkip) = s.skipped.length ∧
+      (∀ p ∈ s.skipped, p ∉ kept → ∀ q ∈ kept, p.1 < q.1) := by
+  refine ⟨evictOldest (evictCount s.skipped.length (m.idx - s.n)) s.skipped,
+    recvStep_chain_ok c s ad m pt hnew hge hk hd, evictOldest_sublist _ _, ?_,
+    fun p hp hpe q hq => evicted_lt_survivor hp hpe hq⟩
+  rw [length_evictOldest hwf.nodup]
+  unfold evictCount
+  omega
+
+/-- After a fresh receive that authenticates, the store holds exactly `min (|store| + gap) 50` keys: an eviction fills the store to its capacity of 50 and never beyond, and without eviction every old key is kept. -/
+theorem recvStep_fresh_ok_length (c : Crypto CK MK AD PT CT) (s : RecvState CK MK)
+    (hwf : RecvWf s) (ad : AD) (m : Msg CT) (pt : PT)
+    (hnew : List.lookup m.idx s.skipped = none) (hge : s.n ≤ m.idx)
+    (hk : ¬ maxSkip < m.idx - s.n)
+    (hd : c.dec (msgKeyAt c s.ck (m.idx - s.n)) ad m.ct = some pt) :
+    (recvStep c s ad m).2.skipped.length = min (s.skipped.length + (m.idx - s.n)) maxSkip := by
+  rw [recvStep_chain_ok c s ad m pt hnew hge hk hd]
+  simp only [List.length_append, length_skipKeys, length_evictOldest hwf.nodup, evictCount]
+  have := hwf.bound
+  rw [Nat.min_def]
+  split <;> omega
+
+/-- Removed keys are rejected as replays: if a step from a well-formed state removes a stored key, because its message was delivered or because the key was evicted, then any later message with that index is rejected as a replay, with the state unchanged. -/
+theorem recvStep_removed_replay (c : Crypto CK MK AD PT CT) (s : RecvState CK MK)
+    (hwf : RecvWf s) (ad : AD) (m : Msg CT) (p : ℕ × MK) (hp : p ∈ s.skipped)
+    (hgone : p ∉ (recvStep c s ad m).2.skipped) (ad' : AD) (ct' : CT) :
+    recvStep c (recvStep c s ad m).2 ad' ⟨p.1, ct'⟩ = (.error .replay, (recvStep c s ad m).2) := by
+  have hlt := hwf.keys_lt p hp
+  rcases recvStep_cases c s ad m with ⟨pt, mk, _, _, hr⟩ | ⟨pt, _, hge, hr⟩ | ⟨e, hr⟩
+  · rw [hr] at hgone ⊢
+    dsimp only at hgone ⊢
+    have hidx : p.1 = m.idx := by
+      by_contra hne
+      exact hgone (List.mem_filter.2 ⟨hp, by simp [hne]⟩)
+    refine recvStep_replay_rejected c _ ad' ⟨p.1, ct'⟩ hlt ?_
+    refine lookup_eq_none_of_forall_ne (fun q hq => ?_)
+    show q.1 ≠ p.1
+    have hq2 := (List.mem_filter.1 hq).2
+    simp only [Bool.not_eq_true', beq_eq_false_iff_ne] at hq2
+    omega
+  · rw [hr] at hgone ⊢
+    dsimp only at hgone ⊢
+    refine recvStep_replay_rejected c _ ad' ⟨p.1, ct'⟩ (show p.1 < m.idx + 1 by omega) ?_
+    refine lookup_eq_none_of_forall_ne (fun q hq => ?_)
+    show q.1 ≠ p.1
+    rcases List.mem_append.1 hq with hq | hq
+    · have hpe : p ∉ evictOldest (evictCount s.skipped.length (m.idx - s.n)) s.skipped :=
+        fun h => hgone (List.mem_append.2 (Or.inl h))
+      have := evicted_lt_survivor hp hpe hq
+      omega
+    · have := mem_skipKeys_index c s.ck s.n (m.idx - s.n) hq
+      omega
+  · rw [hr] at hgone
+    exact absurd hp hgone
+
+/-- An evicted key is rejected as a replay afterwards: after a fresh receive that authenticates, a stored key with fewer than `evictCount` smaller stored indices is no longer stored, and a later message with its index is rejected like a replay, with the state unchanged. -/
+theorem recvStep_evicted_replay (c : Crypto CK MK AD PT CT) (s : RecvState CK MK)
+    (hwf : RecvWf s) (ad : AD) (m : Msg CT) (pt : PT)
+    (hnew : List.lookup m.idx s.skipped = none) (hge : s.n ≤ m.idx)
+    (hk : ¬ maxSkip < m.idx - s.n)
+    (hd : c.dec (msgKeyAt c s.ck (m.idx - s.n)) ad m.ct = some pt)
+    (p : ℕ × MK) (hp : p ∈ s.skipped)
+    (hev : olderCount s.skipped p.1 < evictCount s.skipped.length (m.idx - s.n))
+    (ad' : AD) (ct' : CT) :
+    p ∉ (recvStep c s ad m).2.skipped ∧
+      recvStep c (recvStep c s ad m).2 ad' ⟨p.1, ct'⟩
+        = (.error .replay, (recvStep c s ad m).2) := by
+  have hgone : p ∉ (recvStep c s ad m).2.skipped := by
+    rw [recvStep_chain_ok c s ad m pt hnew hge hk hd]
+    dsimp only
+    intro hmem
+    rcases List.mem_append.1 hmem with h | h
+    · have := (mem_evictOldest.1 h).2
+      omega
+    · have h1 := mem_skipKeys_index c s.ck s.n (m.idx - s.n) h
+      have h2 := hwf.keys_lt p hp
+      omega
+  exact ⟨hgone, recvStep_removed_replay c s hwf ad m p hp hgone ad' ct'⟩
 
 /-! ### Correctness -/
 
@@ -382,7 +607,10 @@ theorem recvStep_skip_ahead (c : Crypto CK MK AD PT CT) (s : RecvState CK MK)
   have h := recvStep_chain_ok c s ad ⟨s.n + k, c.enc (msgKeyAt c s.ck k) ad pt⟩ pt
     (by simpa using hlk) (by simp) (by rw [hsub]; omega)
     (by rw [hsub]; exact c.dec_enc _ _ _)
-  rw [h, hsub]
+  have h0 : evictCount s.skipped.length k = 0 := by
+    unfold evictCount
+    omega
+  rw [h, hsub, h0, evictOldest_zero]
 
 /-- The next expected message, if it authenticates, is delivered: the chain advances
 by one link and the skipped-key store is untouched. -/
@@ -496,9 +724,7 @@ theorem recvRun_inOrder_ok (c : Crypto CK MK AD PT CT) (s0 : SendState CK) (ad :
 
 /-! ### A concrete instance
 
-A toy instantiation of the primitives, showing that the model is non-vacuous: every
-branch of `recvStep` — in-order delivery, skipping, delivery of a skipped message,
-rejection past the bound of 50, and authentication failure — is actually reachable. -/
+A toy instantiation of the primitives, showing that the model is non-vacuous: every branch of `recvStep` — in-order delivery, skipping, delivery of a skipped message, rejection past the gap bound of 50, eviction of the oldest stored keys, and authentication failure — is actually reachable. -/
 
 namespace Example
 
@@ -529,6 +755,28 @@ example :
 example :
     recvStep testCrypto ⟨0, 0, []⟩ () ⟨51, (102, 42)⟩
       = (.error .tooManySkipped, ⟨0, 0, []⟩) := rfl
+
+/-- Skipping 50 messages is accepted even with a non-empty store: the oldest stored key is evicted to make room. -/
+example :
+    recvStep testCrypto ⟨1, 1, [(0, 0)]⟩ () ⟨51, (102, 42)⟩
+      = (.ok 42, ⟨52, 52, skipKeys testCrypto 1 1 50⟩) := rfl
+
+/-- With a full store of fifty keys, a message skipping two messages evicts the two oldest keys, for messages 0 and 1, and stores the keys of messages 50 and 51, so the store stays at fifty keys. -/
+example :
+    recvStep testCrypto ⟨50, 50, skipKeys testCrypto 0 0 50⟩ () ⟨52, (104, 42)⟩
+      = (.ok 42, ⟨53, 53, skipKeys testCrypto 2 2 48 ++ skipKeys testCrypto 50 50 2⟩) := rfl
+
+/-- The evicted message 1 is afterwards rejected like a replay, with the state unchanged. -/
+example :
+    recvStep testCrypto ⟨53, 53, skipKeys testCrypto 2 2 48 ++ skipKeys testCrypto 50 50 2⟩ ()
+        ⟨1, (2, 7)⟩
+      = (.error .replay,
+          ⟨53, 53, skipKeys testCrypto 2 2 48 ++ skipKeys testCrypto 50 50 2⟩) := rfl
+
+/-- A forged message that would trigger an eviction fails authentication and evicts nothing. -/
+example :
+    recvStep testCrypto ⟨50, 50, skipKeys testCrypto 0 0 50⟩ () ⟨52, (105, 42)⟩
+      = (.error .authFail, ⟨50, 50, skipKeys testCrypto 0 0 50⟩) := rfl
 
 /-- A forged ciphertext fails authentication and leaves the state untouched. -/
 example :

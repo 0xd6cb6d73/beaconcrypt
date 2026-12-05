@@ -15,42 +15,47 @@ open AdapterAuthenticationRequestMonad
 open AdapterRecordRequestMonad (LiftRust)
 variable {m : Type → Type} [Monad m] [LiftRust m] [Operations m]
 
--- Extracted input SHA-256: b8fa8c9f866d96fbbc92e8e951dd8d1356f7049afe0dedc394adab5995034c2a
--- Transformation SHA-256: dd0cf1e9e1aef93c8e4288cffdba0115729812b1cace2ebf6c5f58ddcabcbeac
+-- Extracted input SHA-256: 9ec22f85880e358b78a528513fb9b2fc7d73fd1ec75d23685dd001da6d1ab957
+-- Transformation SHA-256: 5bdb19fb3c3ad3bc15dffe6b50f49dfe993d0271adde66a869e9060cd2dced78
 def authenticate
   (pending : beaconcrypt_core.registration.BeaconPending)
   (packet : core.option.Option beaconcrypt_core.registration.ResponsePacket) :
   m (core.result.Result beaconcrypt_core.registration.AuthenticatedResponse
-    beaconcrypt_core.pqxdh.BeaconAborted)
+    auth.ResponseFailure)
   := do
   let r ←
     Lifted.begin pending packet
-  let cf ← Lifted.branch r
-  match cf with
-  | core.ops.control_flow.ControlFlow.Continue val =>
-    let hr ← Lifted.hashRequest val
+  match r with
+  | core.result.Result.Ok pending1 =>
+    let hr ← Lifted.hashRequest pending1
     let digest ← Operations.hash hr
-    let r1 ← Lifted.hashResume val digest
-    let cf1 ← Lifted.branch r1
-    match cf1 with
-    | core.ops.control_flow.ControlFlow.Continue val1 =>
+    let r1 ←
+      Lifted.hashResume pending1 digest
+    match r1 with
+    | core.result.Result.Ok pending2 =>
       let mvr ←
-        Lifted.verifyRequest val1
+        Lifted.verifyRequest
+          pending2
       let verified ← Operations.verify mvr
       let r2 ←
-        Lifted.verifyResume val1
+        Lifted.verifyResume pending2
           verified
-      let cf2 ← Lifted.branch r2
-      match cf2 with
-      | core.ops.control_flow.ControlFlow.Continue val2 =>
-        let hr1 ← Lifted.adHashRequest val2
+      match r2 with
+      | core.result.Result.Ok pending3 =>
+        let hr1 ← Lifted.adHashRequest pending3
         let digest1 ← Operations.hash hr1
-        Lifted.adHashResume val2 digest1
-      | core.ops.control_flow.ControlFlow.Break residual =>
-        Lifted.fromResidual residual
-    | core.ops.control_flow.ControlFlow.Break residual =>
-      Lifted.fromResidual residual
-  | core.ops.control_flow.ControlFlow.Break residual =>
-    Lifted.fromResidual residual
+        let r3 ←
+          Lifted.adHashResume pending3 digest1
+        match r3 with
+        | core.result.Result.Ok authenticated =>
+          pure (core.result.Result.Ok authenticated)
+        | core.result.Result.Err aborted =>
+          pure (core.result.Result.Err (auth.ResponseFailure.Aborted aborted))
+      | core.result.Result.Err rejected =>
+        pure (core.result.Result.Err (auth.ResponseFailure.Rejected rejected))
+    | core.result.Result.Err rejected =>
+      pure (core.result.Result.Err (auth.ResponseFailure.Rejected rejected))
+  | core.result.Result.Err rejected =>
+    pure (core.result.Result.Err (auth.ResponseFailure.Rejected rejected))
 
 end BeaconcryptCore.Refinement.AdapterAuthenticationRequestExtraction

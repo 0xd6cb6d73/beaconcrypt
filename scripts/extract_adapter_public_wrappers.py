@@ -66,6 +66,7 @@ CHARON_FLAGS = [
     "--include=beaconcrypt::server::_::mldsa_public_key",
     "--include=beaconcrypt::server::_::authentication_pin",
     "--include=beaconcrypt::auth::server_pin",
+    "--include=beaconcrypt::auth::ResponseFailure",
     "--include=beaconcrypt::beacon::_::finish_registration::closure::_::call_once",
     "--include=beaconcrypt::server::_::build_registration_response::closure::_::call_once",
     "--include=beaconcrypt::ratchet::RatchetManager",
@@ -177,10 +178,10 @@ CHARON_FLAGS = [
     "--include=beaconcrypt_parse::transport::kexresponse",
 ]
 RAW_SHA256 = {
-    "Types.lean": "e45665ee6898871ae5506e757eb9e88d95058010bb4a624662a9fb03560d5814",
-    "Funs.lean": "eb29b84827855cb39823d42e5b7fb079b3f9b5c4f83b0a4b56a57de44c61bf34",
+    "Types.lean": "34837bad534b674745f72c3d902c290d6b9d82b8830d28feb946debe5362cdf8",
+    "Funs.lean": "f3cdc209fe5177b5dd4d5eaaf7668b03c8a5d6c91ecb7e875667841a7edd1930",
     "TypesExternal_Template.lean": "9d20f7f0ad6038ace8d9a8e9606fa518c7acf12ca665c2306824ecd6ade04098",
-    "FunsExternal_Template.lean": "82ebd1df189df86f25f0631617a603c52f78f7c1d408e585d0dc53dd25f504b3",
+    "FunsExternal_Template.lean": "d012a44530b35c9096aa4887ef6246f53cdcbdb7d0752b6ce4816d9b1f96b2de",
 }
 ALPHA = {
     "Types.lean": [
@@ -347,7 +348,10 @@ SUPPORT = (
 
 # Refreshed after the security-review fixes added adapter types: the certificate equals its
 # predecessor up to a monotone bijective renumbering of 350 interned type ids.
-CONTROL_SHA256 = "3df9e741f9041ee3c141a5fffa474c352bdac3c1575818e9e2a44dcf6a23b564"
+# Refreshed for the registration retry: outside finish_registration the certificate equals its
+# predecessor up to a consistent renumbering of interned ids and source positions; inside it, the
+# rejected-response arm adds one ResponseFailure switch and restores InitSent in its terminal tail.
+CONTROL_SHA256 = "7c94b5834aceffd55b24fbd80385d0102c0d4e4bb0cf72d00b52c448df2c8261"
 
 
 def digest(contents: bytes) -> str:

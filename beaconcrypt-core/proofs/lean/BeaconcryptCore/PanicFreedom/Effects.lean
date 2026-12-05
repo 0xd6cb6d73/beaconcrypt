@@ -80,7 +80,7 @@ theorem SendSeal.finish_total {Context Output : Type} (pending : SendSeal Contex
     ∃ result, pending.finish sealed = ok result :=
   ⟨_, SendSeal.finish_returns_interpreter_result pending sealed⟩
 
-/-- Receive admission returns normally for arbitrary persisted counters, slots, and targets. -/
+/-- Receive admission returns normally for arbitrary persisted counters, slots, targets and eviction plans. -/
 theorem begin_receive_total {Context : Type} (kernel : ConcreteRatchetKernel)
     (target : Std.U64) (context : Context) :
     ∃ result, begin_receive kernel target context = ok result := by
@@ -92,12 +92,21 @@ theorem begin_receive_total {Context : Type} (kernel : ConcreteRatchetKernel)
   · obtain ⟨prepared, hprepared⟩ := refined.prepare_cached_receive_total kernel.refined sequence
     cases prepared <;> simp [hprepared]
   · obtain ⟨skipped, hskipped, _⟩ := control.uscalar_sub_eq_ok plan.derivations 1#u64 (by scalar_tac)
-    obtain ⟨empty, hempty⟩ := refined.refined_receive_slots_are_empty_ok kernel.refined
-      kernel.refined.control.receive_cache.len (UScalar.cast UScalarTy.U8 skipped)
-    cases empty <;> by_cases hgap : skipped > control.RATCHET_MAX_GAP <;>
-      simp only [hskipped, lift, control.RatchetState.receive_cache_len, hempty, hgap,
-        RatchetChain.as_bytes, SymmetricRatchetKdfRequest.new, refined.empty_material_slots,
-        bind_tc_ok, Bool.false_eq_true, ite_false, ite_true, RustM.ok.injEq, exists_eq']
+    simp only [hskipped, lift, control.capacity_eq_ok, bind_tc_ok]
+    by_cases hgap : skipped > control.RATCHET_MAX_GAP
+    · simp only [ite_eq_left hgap, RustM.ok.injEq, exists_eq']
+    · rw [ite_eq_right hgap]
+      by_cases hevictions : plan.evictions > UScalar.cast UScalarTy.U64 (UScalar.cast UScalarTy.Usize 50#u64)
+      · simp only [ite_eq_left hevictions, RustM.ok.injEq, exists_eq']
+      · rw [ite_eq_right hevictions]
+        obtain ⟨eviction, heviction⟩ := control.evict_oldest_receive_keys_ok kernel.refined.control (UScalar.cast UScalarTy.U8 plan.evictions)
+        simp only [heviction, bind_tc_ok]
+        cases eviction with
+        | none => exact ⟨_, rfl⟩
+        | some eviction =>
+          obtain ⟨vacant, hvacant⟩ := refined.future_receive_destinations_are_vacant_ok kernel.refined eviction.kept (UScalar.cast UScalarTy.U8 skipped)
+          cases vacant <;> simp only [hvacant, RatchetChain.as_bytes, SymmetricRatchetKdfRequest.new, refined.empty_material_slots,
+            bind_tc_ok, Bool.false_eq_true, ite_false, ite_true, RustM.ok.injEq, exists_eq']
 
 /-- Receive completion always returns normally, including interpreter rejection and malformed prepared states. -/
 theorem ReceiveOpen.finish_total {Context Plaintext : Type} (pending : ReceiveOpen Context)
@@ -130,7 +139,8 @@ theorem ReceiveKdf.resume_total {Context : Type} (pending : ReceiveKdf Context)
       obtain ⟨valid, hvalid⟩ := refined.pending_receive_is_valid_ok pending.entry.refined
         { committed_control := advanced.state, final_receive_chain := stepped.chain,
           staged_slots := pending.staged_slots, target_sequence := sequence,
-          target_material := stepped.material, first_slot := pending.first_slot, skipped := pending.skipped }
+          target_material := stepped.material, first_slot := pending.first_slot, skipped := pending.skipped,
+          evicted := pending.evicted }
         pending.target
       simp only [hstepped, hvalid, bind_tc_ok]
       repeat' first | exact ⟨_, rfl⟩ | split

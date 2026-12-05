@@ -219,7 +219,7 @@
           }
         ],
         "switch": 336,
-        "tail_sha256": "d46e5dc5ead5f368ea997e5b46d03ddf646f901398e951a4f9652b7113a73ec3"
+        "tail_sha256": "936e4fb4971c266339cca9b6a6733b8c84c10b00c27630bf2150b39962a1ef83"
       },
       {
         "branches": 2,
@@ -841,7 +841,7 @@
           }
         ],
         "switch": 11767,
-        "tail_sha256": "a51ac106925dc1926eea2bde36dee8164ce89de6929ee0c163645869a06bda25"
+        "tail_sha256": "1600523c0cd14ebddfa73354add84da5ec82f4567a77189eafd83a0c3eeeb8cf"
       },
       {
         "branches": 2,
@@ -871,7 +871,7 @@
           }
         ],
         "switch": 11707,
-        "tail_sha256": "0b3f1383a5ae6f347762c09f1950f5519df04363d3332d8fb2824edfc58123c3"
+        "tail_sha256": "4fa350216189f33a1af3cabe0660c8e25d1565b7cabf258924d6bab089f0f095"
       },
       {
         "branches": 2,
@@ -901,7 +901,7 @@
           }
         ],
         "switch": 11601,
-        "tail_sha256": "790aca5c16b7ba228a881583202c99c769137892aac22590d9fddf6473ea11f2"
+        "tail_sha256": "77b99f41c9204b8010b3631912d295b89d4b4e21f870b2d42be8d41a8232f203"
       },
       {
         "branches": 2,
@@ -931,7 +931,7 @@
           }
         ],
         "switch": 11518,
-        "tail_sha256": "2716da9f1bfea121e58e032df94aa18a99c6b1557e124b12313af2bec5dbeb07"
+        "tail_sha256": "c2ff780fba1dff0a1a60ca3b097b8ad4235b4b4b0bbd0c06ba770105d599b1c0"
       },
       {
         "branches": 2,
@@ -961,7 +961,7 @@
           }
         ],
         "switch": 11366,
-        "tail_sha256": "d314773c186f5a84dcae1550f841b8b4f698bae92ef777aeb625e7f450c8d80d"
+        "tail_sha256": "05c2f82f1ef401c8200c6e9c47b644ec53873b11a086bef8414ebea3b21da380"
       },
       {
         "branches": 2,
@@ -991,7 +991,7 @@
           }
         ],
         "switch": 11167,
-        "tail_sha256": "21b0d877a1255f599ec0f25c9aee3d347d0391b99ea0205334acbaae1ae831ec"
+        "tail_sha256": "1378e641317f5fbed19481f0ca013210df91dfeae47c113b20d5c967eaf46ea7"
       },
       {
         "branches": 2,
@@ -1021,7 +1021,7 @@
           }
         ],
         "switch": 10898,
-        "tail_sha256": "21b0d877a1255f599ec0f25c9aee3d347d0391b99ea0205334acbaae1ae831ec"
+        "tail_sha256": "1378e641317f5fbed19481f0ca013210df91dfeae47c113b20d5c967eaf46ea7"
       },
       {
         "branches": 2,
@@ -1051,7 +1051,7 @@
           }
         ],
         "switch": 10214,
-        "tail_sha256": "aea19ed614f9f2f76622f2c35aa70fcc5c6ddcee860b90df9d4b83bd64fa8200"
+        "tail_sha256": "fa9afb51d3f1e6efdbb231204a24553d03861feda9b1dac865362b232d034988"
       },
       {
         "branches": 2,
@@ -1081,7 +1081,7 @@
           }
         ],
         "switch": 7212,
-        "tail_sha256": "d40b6373a8048690463d0f41911c85a8c187e69eda13299a4fd3f393b1b36d38"
+        "tail_sha256": "895751f56b43b530184cf342bd867ea34d110313d66f7b9806e117aced87d613"
       },
       {
         "branches": 2,
@@ -1111,7 +1111,7 @@
           }
         ],
         "switch": 10040,
-        "tail_sha256": "aea19ed614f9f2f76622f2c35aa70fcc5c6ddcee860b90df9d4b83bd64fa8200"
+        "tail_sha256": "fa9afb51d3f1e6efdbb231204a24553d03861feda9b1dac865362b232d034988"
       },
       {
         "branches": 2,
@@ -1141,7 +1141,7 @@
           }
         ],
         "switch": 10040,
-        "tail_sha256": "aea19ed614f9f2f76622f2c35aa70fcc5c6ddcee860b90df9d4b83bd64fa8200"
+        "tail_sha256": "fa9afb51d3f1e6efdbb231204a24553d03861feda9b1dac865362b232d034988"
       },
       {
         "branches": 2,
@@ -1185,7 +1185,7 @@
           }
         ],
         "switch": 12134,
-        "tail_sha256": "bfe720a93a9f136fb9bc4376582043ebcb023f8f9d3b9f403293eac1c8170706"
+        "tail_sha256": "c0f93bded0316c482bc98cd409c30f112dc2084ca5269bb1e0d22b3aedb2f240"
       },
       {
         "branches": 2,
@@ -1229,7 +1229,7 @@
           }
         ],
         "switch": 12337,
-        "tail_sha256": "9d9325203711178abdd3315084aba88dcaa1ae5091d669449fa218cea47e41bc"
+        "tail_sha256": "137719f9dc8fe7b96dca615d50cc52fb3e1cdaf58312bdc458542411c6fa48c0"
       },
       {
         "branches": 2,
@@ -1273,7 +1273,7 @@
           }
         ],
         "switch": 12333,
-        "tail_sha256": "9d9325203711178abdd3315084aba88dcaa1ae5091d669449fa218cea47e41bc"
+        "tail_sha256": "137719f9dc8fe7b96dca615d50cc52fb3e1cdaf58312bdc458542411c6fa48c0"
       },
       {
         "branches": 3,
@@ -1317,7 +1317,7 @@
           }
         ],
         "switch": 22280,
-        "tail_sha256": "5095661c6e1f643e39ed6187f7210ca5bb8cf7f6afecd139e5e9426a23762bd7"
+        "tail_sha256": "afaf16dc83a22c6c156e328785896b134622d460a105f921d69031608b57adf9"
       },
       {
         "branches": 2,
@@ -1361,7 +1361,7 @@
           }
         ],
         "switch": 17363,
-        "tail_sha256": "5095661c6e1f643e39ed6187f7210ca5bb8cf7f6afecd139e5e9426a23762bd7"
+        "tail_sha256": "afaf16dc83a22c6c156e328785896b134622d460a105f921d69031608b57adf9"
       },
       {
         "branches": 2,
@@ -1405,7 +1405,7 @@
           }
         ],
         "switch": 17307,
-        "tail_sha256": "2a828b957e2a0552240b1690333e68608f0d824cb4d71aed38b353ca9f256bd5"
+        "tail_sha256": "20135a43bc697bd0e45ebae2174411336aaea8b9c078f0e420be26c10c109e3e"
       },
       {
         "branches": 2,
@@ -1449,7 +1449,7 @@
           }
         ],
         "switch": 17245,
-        "tail_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d"
+        "tail_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442"
       },
       {
         "branches": 3,
@@ -1493,7 +1493,7 @@
           }
         ],
         "switch": 17148,
-        "tail_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d"
+        "tail_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442"
       },
       {
         "branches": 2,
@@ -1537,7 +1537,7 @@
           }
         ],
         "switch": 15552,
-        "tail_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d"
+        "tail_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442"
       },
       {
         "branches": 2,
@@ -1581,7 +1581,7 @@
           }
         ],
         "switch": 22268,
-        "tail_sha256": "f43e4d3e9b0d24a9a178d8e23ea638d968141edf031fb800c8a382a7e9c65ae8"
+        "tail_sha256": "dbfe3ed5ccc1bb811ffac40dbbe0d37e7bbd95bee9d0da216dbcd38fc926f4c1"
       },
       {
         "branches": 2,
@@ -1625,7 +1625,7 @@
           }
         ],
         "switch": 22206,
-        "tail_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a"
+        "tail_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66"
       },
       {
         "branches": 3,
@@ -1669,7 +1669,7 @@
           }
         ],
         "switch": 22109,
-        "tail_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a"
+        "tail_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66"
       },
       {
         "branches": 2,
@@ -1713,7 +1713,7 @@
           }
         ],
         "switch": 20513,
-        "tail_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a"
+        "tail_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66"
       },
       {
         "branches": 3,
@@ -1757,7 +1757,7 @@
           }
         ],
         "switch": 22280,
-        "tail_sha256": "5095661c6e1f643e39ed6187f7210ca5bb8cf7f6afecd139e5e9426a23762bd7"
+        "tail_sha256": "afaf16dc83a22c6c156e328785896b134622d460a105f921d69031608b57adf9"
       },
       {
         "branches": 2,
@@ -1801,7 +1801,7 @@
           }
         ],
         "switch": 17363,
-        "tail_sha256": "5095661c6e1f643e39ed6187f7210ca5bb8cf7f6afecd139e5e9426a23762bd7"
+        "tail_sha256": "afaf16dc83a22c6c156e328785896b134622d460a105f921d69031608b57adf9"
       },
       {
         "branches": 2,
@@ -1845,7 +1845,7 @@
           }
         ],
         "switch": 17307,
-        "tail_sha256": "2a828b957e2a0552240b1690333e68608f0d824cb4d71aed38b353ca9f256bd5"
+        "tail_sha256": "20135a43bc697bd0e45ebae2174411336aaea8b9c078f0e420be26c10c109e3e"
       },
       {
         "branches": 2,
@@ -1889,7 +1889,7 @@
           }
         ],
         "switch": 17245,
-        "tail_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d"
+        "tail_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442"
       },
       {
         "branches": 3,
@@ -1933,7 +1933,7 @@
           }
         ],
         "switch": 17148,
-        "tail_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d"
+        "tail_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442"
       },
       {
         "branches": 2,
@@ -1977,7 +1977,7 @@
           }
         ],
         "switch": 15552,
-        "tail_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d"
+        "tail_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442"
       },
       {
         "branches": 2,
@@ -2021,7 +2021,7 @@
           }
         ],
         "switch": 22268,
-        "tail_sha256": "f43e4d3e9b0d24a9a178d8e23ea638d968141edf031fb800c8a382a7e9c65ae8"
+        "tail_sha256": "dbfe3ed5ccc1bb811ffac40dbbe0d37e7bbd95bee9d0da216dbcd38fc926f4c1"
       },
       {
         "branches": 2,
@@ -2065,7 +2065,7 @@
           }
         ],
         "switch": 22206,
-        "tail_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a"
+        "tail_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66"
       },
       {
         "branches": 3,
@@ -2109,7 +2109,7 @@
           }
         ],
         "switch": 22109,
-        "tail_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a"
+        "tail_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66"
       },
       {
         "branches": 2,
@@ -2153,7 +2153,7 @@
           }
         ],
         "switch": 20513,
-        "tail_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a"
+        "tail_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66"
       },
       {
         "branches": 2,
@@ -2197,7 +2197,7 @@
           }
         ],
         "switch": 12337,
-        "tail_sha256": "9d9325203711178abdd3315084aba88dcaa1ae5091d669449fa218cea47e41bc"
+        "tail_sha256": "137719f9dc8fe7b96dca615d50cc52fb3e1cdaf58312bdc458542411c6fa48c0"
       },
       {
         "branches": 2,
@@ -2241,7 +2241,7 @@
           }
         ],
         "switch": 12333,
-        "tail_sha256": "9d9325203711178abdd3315084aba88dcaa1ae5091d669449fa218cea47e41bc"
+        "tail_sha256": "137719f9dc8fe7b96dca615d50cc52fb3e1cdaf58312bdc458542411c6fa48c0"
       },
       {
         "branches": 3,
@@ -2285,7 +2285,7 @@
           }
         ],
         "switch": 22280,
-        "tail_sha256": "5095661c6e1f643e39ed6187f7210ca5bb8cf7f6afecd139e5e9426a23762bd7"
+        "tail_sha256": "afaf16dc83a22c6c156e328785896b134622d460a105f921d69031608b57adf9"
       },
       {
         "branches": 2,
@@ -2329,7 +2329,7 @@
           }
         ],
         "switch": 17363,
-        "tail_sha256": "5095661c6e1f643e39ed6187f7210ca5bb8cf7f6afecd139e5e9426a23762bd7"
+        "tail_sha256": "afaf16dc83a22c6c156e328785896b134622d460a105f921d69031608b57adf9"
       },
       {
         "branches": 2,
@@ -2373,7 +2373,7 @@
           }
         ],
         "switch": 17307,
-        "tail_sha256": "2a828b957e2a0552240b1690333e68608f0d824cb4d71aed38b353ca9f256bd5"
+        "tail_sha256": "20135a43bc697bd0e45ebae2174411336aaea8b9c078f0e420be26c10c109e3e"
       },
       {
         "branches": 2,
@@ -2417,7 +2417,7 @@
           }
         ],
         "switch": 17245,
-        "tail_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d"
+        "tail_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442"
       },
       {
         "branches": 3,
@@ -2461,7 +2461,7 @@
           }
         ],
         "switch": 17148,
-        "tail_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d"
+        "tail_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442"
       },
       {
         "branches": 2,
@@ -2505,7 +2505,7 @@
           }
         ],
         "switch": 15552,
-        "tail_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d"
+        "tail_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442"
       },
       {
         "branches": 2,
@@ -2549,7 +2549,7 @@
           }
         ],
         "switch": 22268,
-        "tail_sha256": "f43e4d3e9b0d24a9a178d8e23ea638d968141edf031fb800c8a382a7e9c65ae8"
+        "tail_sha256": "dbfe3ed5ccc1bb811ffac40dbbe0d37e7bbd95bee9d0da216dbcd38fc926f4c1"
       },
       {
         "branches": 2,
@@ -2593,7 +2593,7 @@
           }
         ],
         "switch": 22206,
-        "tail_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a"
+        "tail_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66"
       },
       {
         "branches": 3,
@@ -2637,7 +2637,7 @@
           }
         ],
         "switch": 22109,
-        "tail_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a"
+        "tail_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66"
       },
       {
         "branches": 2,
@@ -2681,7 +2681,7 @@
           }
         ],
         "switch": 20513,
-        "tail_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a"
+        "tail_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66"
       },
       {
         "branches": 3,
@@ -2725,7 +2725,7 @@
           }
         ],
         "switch": 22280,
-        "tail_sha256": "5095661c6e1f643e39ed6187f7210ca5bb8cf7f6afecd139e5e9426a23762bd7"
+        "tail_sha256": "afaf16dc83a22c6c156e328785896b134622d460a105f921d69031608b57adf9"
       },
       {
         "branches": 2,
@@ -2769,7 +2769,7 @@
           }
         ],
         "switch": 17363,
-        "tail_sha256": "5095661c6e1f643e39ed6187f7210ca5bb8cf7f6afecd139e5e9426a23762bd7"
+        "tail_sha256": "afaf16dc83a22c6c156e328785896b134622d460a105f921d69031608b57adf9"
       },
       {
         "branches": 2,
@@ -2813,7 +2813,7 @@
           }
         ],
         "switch": 17307,
-        "tail_sha256": "2a828b957e2a0552240b1690333e68608f0d824cb4d71aed38b353ca9f256bd5"
+        "tail_sha256": "20135a43bc697bd0e45ebae2174411336aaea8b9c078f0e420be26c10c109e3e"
       },
       {
         "branches": 2,
@@ -2857,7 +2857,7 @@
           }
         ],
         "switch": 17245,
-        "tail_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d"
+        "tail_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442"
       },
       {
         "branches": 3,
@@ -2901,7 +2901,7 @@
           }
         ],
         "switch": 17148,
-        "tail_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d"
+        "tail_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442"
       },
       {
         "branches": 2,
@@ -2945,7 +2945,7 @@
           }
         ],
         "switch": 15552,
-        "tail_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d"
+        "tail_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442"
       },
       {
         "branches": 2,
@@ -2989,7 +2989,7 @@
           }
         ],
         "switch": 22268,
-        "tail_sha256": "f43e4d3e9b0d24a9a178d8e23ea638d968141edf031fb800c8a382a7e9c65ae8"
+        "tail_sha256": "dbfe3ed5ccc1bb811ffac40dbbe0d37e7bbd95bee9d0da216dbcd38fc926f4c1"
       },
       {
         "branches": 2,
@@ -3033,7 +3033,7 @@
           }
         ],
         "switch": 22206,
-        "tail_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a"
+        "tail_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66"
       },
       {
         "branches": 3,
@@ -3077,7 +3077,7 @@
           }
         ],
         "switch": 22109,
-        "tail_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a"
+        "tail_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66"
       },
       {
         "branches": 2,
@@ -3121,7 +3121,7 @@
           }
         ],
         "switch": 20513,
-        "tail_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a"
+        "tail_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66"
       },
       {
         "branches": 2,
@@ -3150,8 +3150,8 @@
             ]
           }
         ],
-        "switch": 22339,
-        "tail_sha256": "84d4049dbf9fbd6690a6f3e8bfdce23e064f33324f1fd04de4d8839cf526c492"
+        "switch": 22341,
+        "tail_sha256": "5fc0a8c6c25303de8ef7b05c69bc7902d09af1048eb6b4558df7da18f79312fb"
       },
       {
         "branches": 2,
@@ -3180,8 +3180,8 @@
             ]
           }
         ],
-        "switch": 26634,
-        "tail_sha256": "b298bbfb45d304a2877b81e6cb7998380230b17b38c355d96acd605edf34dba4"
+        "switch": 27513,
+        "tail_sha256": "83c8ae7fa02f5d282c516f670fe5ca5c440008dd4dea168f287e46591c527cce"
       },
       {
         "branches": 2,
@@ -3210,8 +3210,8 @@
             ]
           }
         ],
-        "switch": 26489,
-        "tail_sha256": "4d3c1877dcfad7642b20041d28739a81c2130eb871dbd10ed4b0a7c2e689e55e"
+        "switch": 27359,
+        "tail_sha256": "deb6b045165c5a7c5c9190a7f3bf4aa41139d482886381d13dad30773a296c9c"
       },
       {
         "branches": 3,
@@ -3240,8 +3240,8 @@
             ]
           }
         ],
-        "switch": 26304,
-        "tail_sha256": "cfda71c4e106b77b0f454d7da6e4549a7542084324be217e1702b2aadb6d6549"
+        "switch": 26542,
+        "tail_sha256": "791be62bca1c5675ca0d5165ed765b6478d5f9514729832ebfd94e9019c9f908"
       },
       {
         "branches": 2,
@@ -3270,8 +3270,8 @@
             ]
           }
         ],
-        "switch": 23119,
-        "tail_sha256": "cfda71c4e106b77b0f454d7da6e4549a7542084324be217e1702b2aadb6d6549"
+        "switch": 23165,
+        "tail_sha256": "791be62bca1c5675ca0d5165ed765b6478d5f9514729832ebfd94e9019c9f908"
       },
       {
         "branches": 2,
@@ -3300,8 +3300,8 @@
             ]
           }
         ],
-        "switch": 26297,
-        "tail_sha256": "4bbd5cbf68058e556b3183e4679adfa0f343acd48bc103f2d581c6198d37d135"
+        "switch": 26535,
+        "tail_sha256": "6c8ee58d85e6bd950e074bb5bbe8e0e9e56e6a8154ec503ead06ed4d65714537"
       },
       {
         "branches": 2,
@@ -3330,8 +3330,8 @@
             ]
           }
         ],
-        "switch": 24322,
-        "tail_sha256": "56f4574aaff1404653223bc09ad98c632d717b74eadacee5583b1d4b8d3f32f2"
+        "switch": 24439,
+        "tail_sha256": "7eb4812df92651313ca65b5ad71c3e673c3f7824d98dcb78145606c7e8e26dce"
       },
       {
         "branches": 2,
@@ -3360,8 +3360,38 @@
             ]
           }
         ],
-        "switch": 26029,
-        "tail_sha256": "080307eee370c7b4284b40ff2173d6219463e8eec64dc1b7094b3587aa0de3dc"
+        "switch": 26251,
+        "tail_sha256": "1314a12d47b343390e0d1c5eca0537186639522fd6f461a461994589a188769e"
+      },
+      {
+        "branches": 2,
+        "function": [
+          {
+            "Ident": [
+              "beaconcrypt",
+              0
+            ]
+          },
+          {
+            "Ident": [
+              "beacon",
+              0
+            ]
+          },
+          {
+            "Impl": {
+              "Trait": 1
+            }
+          },
+          {
+            "Ident": [
+              "finish_registration",
+              0
+            ]
+          }
+        ],
+        "switch": 27354,
+        "tail_sha256": "afe83d9b16b30e2273bb067d4b7a93fa6ee383554ebe81842c4149fecb584837"
       },
       {
         "branches": 4,
@@ -3385,8 +3415,8 @@
             ]
           }
         ],
-        "switch": 27696,
-        "tail_sha256": "fa9c988b159bb3e1ca400bd7a6fb22ea0890e4cc7d55b1a2c2f6c37d04ff4058"
+        "switch": 28577,
+        "tail_sha256": "8753e7578f37a36a9391b8b8a58698a733faf2b431f91b1056a3283e3746ecd3"
       },
       {
         "branches": 2,
@@ -3410,8 +3440,8 @@
             ]
           }
         ],
-        "switch": 28016,
-        "tail_sha256": "d6c121083ff739ad9d86211b02b1157888ab9a7bd99a4347b88936d773d8128d"
+        "switch": 28897,
+        "tail_sha256": "f7d513b030aad28db69bd32a6a320a80612a1cc2adbda6ddda22926574ab6f89"
       },
       {
         "branches": 2,
@@ -3446,8 +3476,8 @@
             ]
           }
         ],
-        "switch": 28242,
-        "tail_sha256": "dd4e93b80414ec465d634864f1ff91f925f52da10419888e07312e8c5f8400f9"
+        "switch": 29123,
+        "tail_sha256": "44f6182783bca49b62c3a8653b72b7962ffb06b788744d780c55c0250345a477"
       },
       {
         "branches": 2,
@@ -3482,8 +3512,8 @@
             ]
           }
         ],
-        "switch": 28258,
-        "tail_sha256": "58d10db0ffb36f72319d22dbff3092c40b901c466de51c9e37575b23ffd7aad4"
+        "switch": 29139,
+        "tail_sha256": "bdb8c154bf3efe6ba40d8872bb49c08b005be34b5b6a909447ad87b7a74904bd"
       },
       {
         "branches": 2,
@@ -3524,8 +3554,8 @@
             ]
           }
         ],
-        "switch": 28278,
-        "tail_sha256": "46f9f5955958c49617ba8c1deb7e2cd82ff0549545176c4cb068fe9b7ad917fb"
+        "switch": 29159,
+        "tail_sha256": "84496f05767b4bf36dbb1e9b8b82b5564d4060bcd5559ae4b62f00435b1a0002"
       },
       {
         "branches": 4,
@@ -3560,8 +3590,8 @@
             ]
           }
         ],
-        "switch": 28428,
-        "tail_sha256": "906ed56d0e0fe36248fc39eadbab917c3139593401799a1ef2197a13f281492d"
+        "switch": 29309,
+        "tail_sha256": "603b85616d8a1658847270bb7e92b85edba4985d27aea6c821ac0870a533a7a5"
       },
       {
         "branches": 2,
@@ -3596,8 +3626,8 @@
             ]
           }
         ],
-        "switch": 28848,
-        "tail_sha256": "7595bb2069d5e337a5f386fb09e47b4fc72b78ab9329ca0adedeffb48a1e42b3"
+        "switch": 29729,
+        "tail_sha256": "9ebebe4c4e2b17c225c9e91349d4b9cbf8de5662e84f1da3566765d09d63a120"
       },
       {
         "branches": 2,
@@ -3632,8 +3662,8 @@
             ]
           }
         ],
-        "switch": 28825,
-        "tail_sha256": "7595bb2069d5e337a5f386fb09e47b4fc72b78ab9329ca0adedeffb48a1e42b3"
+        "switch": 29706,
+        "tail_sha256": "9ebebe4c4e2b17c225c9e91349d4b9cbf8de5662e84f1da3566765d09d63a120"
       },
       {
         "branches": 2,
@@ -3668,8 +3698,8 @@
             ]
           }
         ],
-        "switch": 28805,
-        "tail_sha256": "7595bb2069d5e337a5f386fb09e47b4fc72b78ab9329ca0adedeffb48a1e42b3"
+        "switch": 29686,
+        "tail_sha256": "9ebebe4c4e2b17c225c9e91349d4b9cbf8de5662e84f1da3566765d09d63a120"
       },
       {
         "branches": 2,
@@ -3704,8 +3734,8 @@
             ]
           }
         ],
-        "switch": 29230,
-        "tail_sha256": "ce345c590e5ba75d31b620804150d65b13137fe8c0c1f8998b7e10b2eb4c1137"
+        "switch": 30111,
+        "tail_sha256": "8cab991d10e3d3fbe672286d352a1106693ce8023fb2283fe8f8d8ad45744e99"
       },
       {
         "branches": 2,
@@ -3740,8 +3770,8 @@
             ]
           }
         ],
-        "switch": 29206,
-        "tail_sha256": "ce345c590e5ba75d31b620804150d65b13137fe8c0c1f8998b7e10b2eb4c1137"
+        "switch": 30087,
+        "tail_sha256": "8cab991d10e3d3fbe672286d352a1106693ce8023fb2283fe8f8d8ad45744e99"
       },
       {
         "branches": 2,
@@ -3776,8 +3806,8 @@
             ]
           }
         ],
-        "switch": 29179,
-        "tail_sha256": "e2d23d2939aa0085c648249a20bc5355b02808f97590e92f86e81ab55d5efc55"
+        "switch": 30060,
+        "tail_sha256": "e58d1e7b312cf7c308b147680af7bedf4e43cac8be3883966ef28d8512b98e28"
       },
       {
         "branches": 2,
@@ -3812,8 +3842,8 @@
             ]
           }
         ],
-        "switch": 29157,
-        "tail_sha256": "e2d23d2939aa0085c648249a20bc5355b02808f97590e92f86e81ab55d5efc55"
+        "switch": 30038,
+        "tail_sha256": "e58d1e7b312cf7c308b147680af7bedf4e43cac8be3883966ef28d8512b98e28"
       },
       {
         "branches": 2,
@@ -3848,8 +3878,8 @@
             ]
           }
         ],
-        "switch": 29884,
-        "tail_sha256": "0f548902c6da817a37dbe3d05c21548b87917bc1581a5d36f77d8f514c87b640"
+        "switch": 30765,
+        "tail_sha256": "dc2d3e934750ba4ad176e36097bfe29e00767b65d412bb85d0fbec0b5e750428"
       },
       {
         "branches": 2,
@@ -3884,8 +3914,8 @@
             ]
           }
         ],
-        "switch": 29855,
-        "tail_sha256": "0f548902c6da817a37dbe3d05c21548b87917bc1581a5d36f77d8f514c87b640"
+        "switch": 30736,
+        "tail_sha256": "dc2d3e934750ba4ad176e36097bfe29e00767b65d412bb85d0fbec0b5e750428"
       }
     ],
     "functions": [
@@ -4222,7 +4252,7 @@
                           "trait_refs": [],
                           "types": [
                             {
-                              "Deduplicated": 2202
+                              "Deduplicated": 2205
                             }
                           ]
                         },
@@ -4243,7 +4273,7 @@
               },
               "skip_binder": {
                 "HashConsedValue": [
-                  23357,
+                  23407,
                   {
                     "Adt": {
                       "builtin": null,
@@ -4253,7 +4283,7 @@
                         "trait_refs": [],
                         "types": [
                           {
-                            "Deduplicated": 2204
+                            "Deduplicated": 2207
                           }
                         ]
                       },
@@ -4417,7 +4447,7 @@
                 "types_outlive": []
               },
               "skip_binder": {
-                "Deduplicated": 13673
+                "Deduplicated": 13693
               }
             }
           }
@@ -4878,7 +4908,7 @@
                 "types_outlive": []
               },
               "skip_binder": {
-                "Deduplicated": 16846
+                "Deduplicated": 16886
               }
             }
           }
@@ -5709,7 +5739,7 @@
       "AdapterPublicControlNormalization.terminal_tail",
       "AdapterPublicControlNormalization.loop_congr"
     ],
-    "refreshed_labels": 30598,
+    "refreshed_labels": 30871,
     "terminal_tails": [
       {
         "discarded_sha256": "780614565bbf661e950a222515469a007a442ad880bfb79b15178e14d875e270",
@@ -5841,7 +5871,7 @@
         ]
       },
       {
-        "discarded_sha256": "aea19ed614f9f2f76622f2c35aa70fcc5c6ddcee860b90df9d4b83bd64fa8200",
+        "discarded_sha256": "fa9afb51d3f1e6efdbb231204a24553d03861feda9b1dac865362b232d034988",
         "exit": 9681,
         "function": [
           {
@@ -5870,7 +5900,7 @@
         ]
       },
       {
-        "discarded_sha256": "aea19ed614f9f2f76622f2c35aa70fcc5c6ddcee860b90df9d4b83bd64fa8200",
+        "discarded_sha256": "fa9afb51d3f1e6efdbb231204a24553d03861feda9b1dac865362b232d034988",
         "exit": 9681,
         "function": [
           {
@@ -5899,7 +5929,7 @@
         ]
       },
       {
-        "discarded_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d",
+        "discarded_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442",
         "exit": 14699,
         "function": [
           {
@@ -5942,7 +5972,7 @@
         ]
       },
       {
-        "discarded_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d",
+        "discarded_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442",
         "exit": 16736,
         "function": [
           {
@@ -5985,7 +6015,7 @@
         ]
       },
       {
-        "discarded_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a",
+        "discarded_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66",
         "exit": 19660,
         "function": [
           {
@@ -6028,7 +6058,7 @@
         ]
       },
       {
-        "discarded_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a",
+        "discarded_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66",
         "exit": 21697,
         "function": [
           {
@@ -6071,7 +6101,7 @@
         ]
       },
       {
-        "discarded_sha256": "9d9325203711178abdd3315084aba88dcaa1ae5091d669449fa218cea47e41bc",
+        "discarded_sha256": "137719f9dc8fe7b96dca615d50cc52fb3e1cdaf58312bdc458542411c6fa48c0",
         "exit": 12330,
         "function": [
           {
@@ -6114,7 +6144,7 @@
         ]
       },
       {
-        "discarded_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d",
+        "discarded_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442",
         "exit": 14699,
         "function": [
           {
@@ -6157,7 +6187,7 @@
         ]
       },
       {
-        "discarded_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d",
+        "discarded_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442",
         "exit": 16736,
         "function": [
           {
@@ -6200,7 +6230,7 @@
         ]
       },
       {
-        "discarded_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a",
+        "discarded_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66",
         "exit": 19660,
         "function": [
           {
@@ -6243,7 +6273,7 @@
         ]
       },
       {
-        "discarded_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a",
+        "discarded_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66",
         "exit": 21697,
         "function": [
           {
@@ -6286,7 +6316,7 @@
         ]
       },
       {
-        "discarded_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d",
+        "discarded_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442",
         "exit": 14699,
         "function": [
           {
@@ -6329,7 +6359,7 @@
         ]
       },
       {
-        "discarded_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d",
+        "discarded_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442",
         "exit": 16736,
         "function": [
           {
@@ -6372,7 +6402,7 @@
         ]
       },
       {
-        "discarded_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a",
+        "discarded_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66",
         "exit": 19660,
         "function": [
           {
@@ -6415,7 +6445,7 @@
         ]
       },
       {
-        "discarded_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a",
+        "discarded_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66",
         "exit": 21697,
         "function": [
           {
@@ -6458,7 +6488,7 @@
         ]
       },
       {
-        "discarded_sha256": "9d9325203711178abdd3315084aba88dcaa1ae5091d669449fa218cea47e41bc",
+        "discarded_sha256": "137719f9dc8fe7b96dca615d50cc52fb3e1cdaf58312bdc458542411c6fa48c0",
         "exit": 12330,
         "function": [
           {
@@ -6501,7 +6531,7 @@
         ]
       },
       {
-        "discarded_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d",
+        "discarded_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442",
         "exit": 14699,
         "function": [
           {
@@ -6544,7 +6574,7 @@
         ]
       },
       {
-        "discarded_sha256": "f56f255a08f07a92d89106f8251889f8631b9aeb104517c945f5cce957314e0d",
+        "discarded_sha256": "f99eb00e707284bc1a34a566f2ec3c444de82cbe810f2f9fcf4c7bbab0047442",
         "exit": 16736,
         "function": [
           {
@@ -6587,7 +6617,7 @@
         ]
       },
       {
-        "discarded_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a",
+        "discarded_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66",
         "exit": 19660,
         "function": [
           {
@@ -6630,7 +6660,7 @@
         ]
       },
       {
-        "discarded_sha256": "c00586b22511d39c232623b7e3c3215f7163010b5c6fae6e5249cd883145676a",
+        "discarded_sha256": "2a4d1ba1ed61fb608d816a715e7b2ab810120d6cb2ffc65ce623172fb505fe66",
         "exit": 21697,
         "function": [
           {
@@ -6673,8 +6703,8 @@
         ]
       },
       {
-        "discarded_sha256": "84d4049dbf9fbd6690a6f3e8bfdce23e064f33324f1fd04de4d8839cf526c492",
-        "exit": 22338,
+        "discarded_sha256": "5fc0a8c6c25303de8ef7b05c69bc7902d09af1048eb6b4558df7da18f79312fb",
+        "exit": 22340,
         "function": [
           {
             "Ident": [
@@ -6702,8 +6732,8 @@
         ]
       },
       {
-        "discarded_sha256": "dd4e93b80414ec465d634864f1ff91f925f52da10419888e07312e8c5f8400f9",
-        "exit": 28241,
+        "discarded_sha256": "44f6182783bca49b62c3a8653b72b7962ffb06b788744d780c55c0250345a477",
+        "exit": 29122,
         "function": [
           {
             "Ident": [
@@ -6737,8 +6767,8 @@
         ]
       },
       {
-        "discarded_sha256": "58d10db0ffb36f72319d22dbff3092c40b901c466de51c9e37575b23ffd7aad4",
-        "exit": 28257,
+        "discarded_sha256": "bdb8c154bf3efe6ba40d8872bb49c08b005be34b5b6a909447ad87b7a74904bd",
+        "exit": 29138,
         "function": [
           {
             "Ident": [
@@ -6772,8 +6802,8 @@
         ]
       },
       {
-        "discarded_sha256": "46f9f5955958c49617ba8c1deb7e2cd82ff0549545176c4cb068fe9b7ad917fb",
-        "exit": 28277,
+        "discarded_sha256": "84496f05767b4bf36dbb1e9b8b82b5564d4060bcd5559ae4b62f00435b1a0002",
+        "exit": 29158,
         "function": [
           {
             "Ident": [
@@ -6813,8 +6843,8 @@
         ]
       },
       {
-        "discarded_sha256": "906ed56d0e0fe36248fc39eadbab917c3139593401799a1ef2197a13f281492d",
-        "exit": 28397,
+        "discarded_sha256": "603b85616d8a1658847270bb7e92b85edba4985d27aea6c821ac0870a533a7a5",
+        "exit": 29278,
         "function": [
           {
             "Ident": [
@@ -6848,8 +6878,8 @@
         ]
       },
       {
-        "discarded_sha256": "906ed56d0e0fe36248fc39eadbab917c3139593401799a1ef2197a13f281492d",
-        "exit": 28424,
+        "discarded_sha256": "603b85616d8a1658847270bb7e92b85edba4985d27aea6c821ac0870a533a7a5",
+        "exit": 29305,
         "function": [
           {
             "Ident": [
@@ -6883,8 +6913,8 @@
         ]
       },
       {
-        "discarded_sha256": "906ed56d0e0fe36248fc39eadbab917c3139593401799a1ef2197a13f281492d",
-        "exit": 28427,
+        "discarded_sha256": "603b85616d8a1658847270bb7e92b85edba4985d27aea6c821ac0870a533a7a5",
+        "exit": 29308,
         "function": [
           {
             "Ident": [
@@ -6918,8 +6948,8 @@
         ]
       },
       {
-        "discarded_sha256": "7595bb2069d5e337a5f386fb09e47b4fc72b78ab9329ca0adedeffb48a1e42b3",
-        "exit": 28771,
+        "discarded_sha256": "9ebebe4c4e2b17c225c9e91349d4b9cbf8de5662e84f1da3566765d09d63a120",
+        "exit": 29652,
         "function": [
           {
             "Ident": [
@@ -6953,8 +6983,8 @@
         ]
       },
       {
-        "discarded_sha256": "e2d23d2939aa0085c648249a20bc5355b02808f97590e92f86e81ab55d5efc55",
-        "exit": 29123,
+        "discarded_sha256": "e58d1e7b312cf7c308b147680af7bedf4e43cac8be3883966ef28d8512b98e28",
+        "exit": 30004,
         "function": [
           {
             "Ident": [
@@ -6988,8 +7018,8 @@
         ]
       },
       {
-        "discarded_sha256": "0f548902c6da817a37dbe3d05c21548b87917bc1581a5d36f77d8f514c87b640",
-        "exit": 29805,
+        "discarded_sha256": "dc2d3e934750ba4ad176e36097bfe29e00767b65d412bb85d0fbec0b5e750428",
+        "exit": 30686,
         "function": [
           {
             "Ident": [
@@ -7036,8 +7066,8 @@
         "law": "AdapterPublicControlNormalization.init_loop_factor",
         "original": "\t\tlet ready = loop {\n\t\t\teffect = match effect {\n\t\t\t\tBeaconInitEffect::Rejected(_) => return None,\n\t\t\t\tBeaconInitEffect::Ready(ready) => break ready,\n\t\t\t\tBeaconInitEffect::Ed25519SigningRequested(pending) => {\n\t\t\t\t\tlet request = pending.request();\n\t\t\t\t\tlet signed = if self.identity_pk().as_bytes() == request.public_key {\n\t\t\t\t\t\tcrypto_sign::sign(request.message, self.identity_sk()).ok()\n\t\t\t\t\t} else {\n\t\t\t\t\t\tNone\n\t\t\t\t\t};\n\t\t\t\t\tpending.resume(signed.as_deref())\n\t\t\t\t}\n\t\t\t\tBeaconInitEffect::HashRequested(pending) => {\n\t\t\t\t\tlet hash = auth::execute_hash(&pending.request());\n\t\t\t\t\tpending.resume(hash)\n\t\t\t\t}\n\t\t\t};\n\t\t};",
         "original_sha256": "d63c59d9e331b085cf28e1e591af76624defdfcd98af1a06785cef2b0ea5e832",
-        "prepared_sha256": "721d3206902a32080b6f8a790ac0396c4ccd72d7113b8a82fc0d9a1e59eca58b",
-        "source_sha256": "669482d038c8143ac25698bd4a1517480745c9b29c348d7d5c023992f813a845"
+        "prepared_sha256": "c1f474e4573364747aff8ad85849de8e221d9a36df21ff435fe207d4eb16d017",
+        "source_sha256": "61ce7cbb994fcf1920b2008222b4990e86bf7b34621208902b35bf013b578c81"
       },
       "beaconcrypt/src/pqxdh.rs": {
         "law": "AdapterPublicControlNormalization.dh_selectionM",
@@ -7078,17 +7108,17 @@
       "beaconcrypt-core/src/authentication.rs": "eef28a2a39d5134528173e40d22d02f9846319d2c2d67dc4b0e60d14d6637659",
       "beaconcrypt-core/src/commitment.rs": "ca2e0a3eb7ce3712b1933a8bc6f548fa9fff5093a677ee6f7fb8bcdf090a162d",
       "beaconcrypt-core/src/constants.rs": "60cfbabca698e1aeb53166425f589989b17f4b936aa271b102750deaf1d54418",
-      "beaconcrypt-core/src/lib.rs": "2b43ceb71b1b71fa69a69d9f41c2e62de7a54c54198803633412927234c627d6",
+      "beaconcrypt-core/src/lib.rs": "81e8766aff741a9cf9fd037591b85700c83334a37374ce66f272026e890653ff",
       "beaconcrypt-core/src/peer.rs": "5ace82b81a3e1c191223fd0629be3f00bbd321336baed0b568c9e432df0f9d77",
       "beaconcrypt-core/src/pqxdh.rs": "0e90604b6537968f73873850ca7626f5019a9482c3225bb333d9a3ff555fde4f",
       "beaconcrypt-core/src/pqxdh/concrete.rs": "fb8bfbbf3c2a6615540983a4665def830ffd6493a1dfaa9ffad396793bd0c5f0",
-      "beaconcrypt-core/src/ratchet.rs": "ff8981ab40ed42f406e04b1258063b8e5a9418af76cccc9f065f12160fa08f47",
-      "beaconcrypt-core/src/ratchet/concrete.rs": "c9f907f20f23ac2851792ff6eef77565a843e61ff266d21617411100e12e431d",
-      "beaconcrypt-core/src/ratchet/control.rs": "6c17cc0dbe7445be04dc3ab123a60ecbf3d757da6337a7132d5dafd3e06f5639",
-      "beaconcrypt-core/src/ratchet/refined.rs": "ce940e42b1e95bc841121ba80107ce74757fea4f4fcbd771834b93e28cdb459f",
+      "beaconcrypt-core/src/ratchet.rs": "3866bb39f2d2585a7d80248732cebf07d7ac1151cc2ade7e445fb1fec54f38bc",
+      "beaconcrypt-core/src/ratchet/concrete.rs": "a18ab2fc8e57ef88b906874606e517b9b31fb3aecdb2a815992b04130d50ce52",
+      "beaconcrypt-core/src/ratchet/control.rs": "dc13a9042ddc97e8fdafcc93bb66e1c7466c43575a7d1d50a694cf96e351227d",
+      "beaconcrypt-core/src/ratchet/refined.rs": "02fc58dd8f95373591ff6517ae149a9bfd7e4515dbb03e8b66bf703cf03905d3",
       "beaconcrypt-core/src/record.rs": "530f820ec1998cb60ce9f2d6666f33feabcfcc597fd06997d1272d3abba9edc0",
       "beaconcrypt-core/src/record_effects.rs": "dbdf79661a17c8d8c128ff349a7efe906d6713912e5510c9a0476b0c3efad2b5",
-      "beaconcrypt-core/src/registration.rs": "8be65a2c601a151d0ec9d2a570b929d55d72394edceac59599e1b11d741bba83",
+      "beaconcrypt-core/src/registration.rs": "88f71dbc2227331875333648afa48aad280a70906908ebff4ae866db0a465f7d",
       "beaconcrypt-core/src/session.rs": "4f83234a89c0fe8df60d68753930339f68208e2f14c464849177006af550c15e",
       "beaconcrypt-core/src/transport.rs": "795012d453a3ed209d6f8815eeedb2ccabaebd9a81d03f932d64f95aea9c3617",
       "beaconcrypt-crypto/Cargo.toml": "408f5c3a1ae9ebebdaa273ab325fb98f79d879911ae75cff9caaa97716b91833",
@@ -7118,14 +7148,14 @@
       "beaconcrypt-wasm/src/store_tests.rs": "63edd62fdaebab5ecc04d29155d99456404259977853d992cb123962d6b0fcfc",
       "beaconcrypt-wasm/src/tests.rs": "835ccd139d2531bbcaebbb80d5b413c091b0f1b325ea1ab6722a3ca5aa1147aa",
       "beaconcrypt/Cargo.toml": "e075cbde90059c64e55db74b67058b96e39a6acfb5ef71ec899a4871230a4df8",
-      "beaconcrypt/src/auth.rs": "f812e268cdd86cac01c43fdba5b25b944ebcdda1f6c03407203a6fbfa9ed16b5",
-      "beaconcrypt/src/cbinds.rs": "189da1bf16bf96be1e4135d74e2c7567481f881d91351292d230ef49367b9ddf",
+      "beaconcrypt/src/auth.rs": "607a409e8332221f699f908d88b596e2244ecce70f874ad9eff115cbc479eaa4",
+      "beaconcrypt/src/cbinds.rs": "2637ea0c0175647f5f11418d98b1b474c072f540f581f14dc0d07021408a0451",
       "beaconcrypt/src/collections.rs": "2eac87345a8673bad9fe89e705a65eb0f20c6ac67a2516872fedd599576b8334",
       "beaconcrypt/src/deser.rs": "b112980cd91dc0e6b08048859bd3c373dd6eebc01e3e55f5d5c29af92a3be6a1",
       "beaconcrypt/src/error.rs": "588ef788b61ad3914b4b8d2ca031cd0229d0d0e3c158b4e42f285ad169019753",
       "beaconcrypt/src/lib.rs": "59b2239615ff5c4bfa10db7a7162b078db5abdd10f143f9a3624937a6ff4a3ba",
-      "beaconcrypt/src/persistence.rs": "b82dffc7b9ba6d6c509adc405a262dace9d3392d1d56b5a8272c4cc963fe470f",
-      "beaconcrypt/src/pybinds.rs": "2436d8301b238269d32f7683caf5dd0dcc74446d53f32e906ca8307277227af6",
+      "beaconcrypt/src/persistence.rs": "34dde3ad2e67c7ad1f944b4e70778e5561f39249ceaedbd8396c7202e111cc43",
+      "beaconcrypt/src/pybinds.rs": "c8f9eecd930e575804065a79c917833af64ed869d0dee26c893dbc34beca3e0d",
       "beaconcrypt/src/ratchet.rs": "f9fa5f0b41821cc54fe5f626d18a853489300a7a2cde061efd8f7f0da277370d",
       "beaconcrypt/src/row_binding_server.rs": "47cee2dd0e2833d84b100cf92a5f7ca76bb8210ef45c0f28d52ec31d486e864f",
       "beaconcrypt/src/row_cbinds.rs": "98d049a99cd84e1758305abd27f2f850efe0ed781e5b26c6a47bd332c550ce2a",
@@ -7139,8 +7169,8 @@
   },
   "templates": {
     "FunsExternal_Template.lean": {
-      "sha256": "82ebd1df189df86f25f0631617a603c52f78f7c1d408e585d0dc53dd25f504b3",
-      "source": "-- THIS FILE WAS AUTOMATICALLY GENERATED BY AENEAS\n-- [beaconcrypt]: external functions.\n-- This is a template file: rename it to \"FunsExternal.lean\" and fill the holes.\nimport Aeneas\nimport CoreModels\nimport BeaconcryptCore.AdapterPublicWrapperExtraction.Types\nopen CoreModels Aeneas\nopen Aeneas.Std hiding namespace core alloc\nopen RustM ControlFlow Error\nopen Std.Do\nset_option linter.dupNamespace false\nset_option linter.hashCommand false\nset_option linter.unusedVariables false\nset_option linter.style.whitespace false\nset_option linter.style.setOption false\nset_option linter.style.longLine false\n\n/- You can set the `maxHeartbeats` value with the `-max-heartbeats` CLI option -/\nset_option maxHeartbeats 1000000\n\n/- You can set the `maxRecDepth` value with the `-max-recdepth` CLI option -/\nset_option maxRecDepth 2048\nopen beaconcrypt\n\n/-- [beaconcrypt::auth::{beaconcrypt::auth::MldsaIdentity}::public_key]:\n    Source: 'beaconcrypt/src/auth.rs', lines 69:4-71:5\n    Visibility: public -/\naxiom auth.MldsaIdentity.public_key\n  : auth.MldsaIdentity \u2192 RustM (Array Std.U8 1952#usize)\n\n/-- [beaconcrypt::auth::execute_hash]:\n    Source: 'beaconcrypt/src/auth.rs', lines 158:0-171:1 -/\naxiom auth.execute_hash\n  :\n  beaconcrypt_core.registration.HashRequest \u2192 RustM (core.option.Option\n    (Array Std.U8 64#usize))\n\n/-- [beaconcrypt::auth::{beaconcrypt::auth::MldsaIdentity}::sign_requested]:\n    Source: 'beaconcrypt/src/auth.rs', lines 202:4-214:5 -/\naxiom auth.MldsaIdentity.sign_requested\n  :\n  auth.MldsaIdentity \u2192 beaconcrypt_core.registration.MldsaSigningRequest \u2192\n    RustM (core.option.Option (alloc.vec.Vec Std.U8))\n\n/-- [beaconcrypt::auth::authenticate_init]:\n    Source: 'beaconcrypt/src/auth.rs', lines 218:0-245:1 -/\naxiom auth.authenticate_init\n  :\n  beaconcrypt_core.session.ServerAuthenticationPin \u2192\n    beaconcrypt_core.registration.InitPacket \u2192 RustM (core.option.Option\n    beaconcrypt_core.registration.AuthenticatedInit)\n\n/-- [beaconcrypt::auth::authenticate_response]:\n    Source: 'beaconcrypt/src/auth.rs', lines 248:0-262:1 -/\naxiom auth.authenticate_response\n  :\n  beaconcrypt_core.registration.BeaconPending \u2192 core.option.Option\n    beaconcrypt_core.registration.ResponsePacket \u2192 RustM (core.result.Result\n    beaconcrypt_core.registration.AuthenticatedResponse\n    beaconcrypt_core.pqxdh.BeaconAborted)\n\n/-- [beaconcrypt::wire::encode_init]:\n    Source: 'beaconcrypt/src/wire.rs', lines 51:0-61:1 -/\naxiom wire.encode_init\n  :\n  beaconcrypt_parse.transport.initkex \u2192 RustM (core.option.Option\n    (alloc.vec.Vec Std.U8))\n\n/-- [beaconcrypt::ratchet::execute_open_request]:\n    Source: 'beaconcrypt/src/ratchet.rs', lines 526:0-539:1 -/\naxiom ratchet.execute_open_request\n  :\n  core.option.Option beaconcrypt_core.record.AeadRequest \u2192 RustM\n    (core.option.Option (alloc.vec.Vec Std.U8))\n\n/-- [beaconcrypt::ratchet::execute_commitment_hash]:\n    Source: 'beaconcrypt/src/ratchet.rs', lines 493:0-500:1 -/\naxiom ratchet.execute_commitment_hash\n  :\n  beaconcrypt_core.commitment.CommitmentTranscript \u2192 RustM\n    ((core.option.Option (Array Std.U8 64#usize)) \u00d7\n    beaconcrypt_core.commitment.CommitmentTranscript)\n\n/-- [beaconcrypt::ratchet::initial_ratchet_hkdf]:\n    Source: 'beaconcrypt/src/ratchet.rs', lines 110:0-114:1 -/\naxiom ratchet.initial_ratchet_hkdf\n  :\n  beaconcrypt_core.ratchet.InitialRatchetKdfRequest \u2192 RustM (Array Std.U8\n    64#usize)\n\n/-- [beaconcrypt::ratchet::ratchet_hkdf]:\n    Source: 'beaconcrypt/src/ratchet.rs', lines 101:0-108:1 -/\naxiom ratchet.ratchet_hkdf\n  :\n  beaconcrypt_core.ratchet.SymmetricRatchetKdfRequest \u2192 RustM\n    beaconcrypt_core.ratchet.RatchetKdfResponse\n\n/-- [beaconcrypt::pqxdh::{impl rand_core::TryRng<beaconcrypt_crypto::CryptoError> for beaconcrypt::pqxdh::NoEntropy}::try_fill_bytes]:\n    Source: 'beaconcrypt/src/pqxdh.rs', lines 191:4-193:5\n    Visibility: public -/\naxiom pqxdh.NoEntropy.Insts.Rand_coreTryRngCryptoError.try_fill_bytes\n  :\n  pqxdh.NoEntropy \u2192 Slice Std.U8 \u2192 RustM ((core.result.Result Unit\n    beaconcrypt_crypto.CryptoError) \u00d7 pqxdh.NoEntropy \u00d7 (Slice Std.U8))\n\n/-- [beaconcrypt::pqxdh::{impl rand_core::TryRng<beaconcrypt_crypto::CryptoError> for beaconcrypt::pqxdh::NoEntropy}::try_next_u64]:\n    Source: 'beaconcrypt/src/pqxdh.rs', lines 187:4-189:5\n    Visibility: public -/\naxiom pqxdh.NoEntropy.Insts.Rand_coreTryRngCryptoError.try_next_u64\n  :\n  pqxdh.NoEntropy \u2192 RustM ((core.result.Result Std.U64\n    beaconcrypt_crypto.CryptoError) \u00d7 pqxdh.NoEntropy)\n\n/-- [beaconcrypt::pqxdh::{impl rand_core::TryRng<beaconcrypt_crypto::CryptoError> for beaconcrypt::pqxdh::NoEntropy}::try_next_u32]:\n    Source: 'beaconcrypt/src/pqxdh.rs', lines 183:4-185:5\n    Visibility: public -/\naxiom pqxdh.NoEntropy.Insts.Rand_coreTryRngCryptoError.try_next_u32\n  :\n  pqxdh.NoEntropy \u2192 RustM ((core.result.Result Std.U32\n    beaconcrypt_crypto.CryptoError) \u00d7 pqxdh.NoEntropy)\n\n/-- [beaconcrypt::beacon::{impl beaconcrypt::beacon::ProviderBeacon for beaconcrypt::beacon::Beacon}::finish_registration::{impl core::ops::function::FnOnce<(beaconcrypt_parse::transport::kexresponse<'_>,), core::option::Option<beaconcrypt_core::registration::ResponsePacket<'_>>> for beaconcrypt::beacon::{impl beaconcrypt::beacon::ProviderBeacon for beaconcrypt::beacon::Beacon}::finish_registration::closure}::call_once]:\n    Source: 'beaconcrypt/src/beacon.rs', lines 483:53-492:9 -/\naxiom\n  beacon.ProviderBeaconBeacon.finish_registration.closure.Insts.CoreOpsFunctionFnOnceTuplekexresponseOptionResponsePacket.call_once\n  :\n  beacon.ProviderBeaconBeacon.finish_registration.closure \u2192\n    beaconcrypt_parse.transport.kexresponse \u2192 RustM (core.option.Option\n    beaconcrypt_core.registration.ResponsePacket)\n\n/-- [beaconcrypt::collections::{impl core::hash::BuildHasher<siphasher::sip::SipHasher13> for beaconcrypt::collections::KeyedHasher}::build_hasher]:\n    Source: 'beaconcrypt/src/collections.rs', lines 17:4-19:5\n    Visibility: public -/\naxiom collections.KeyedHasher.Insts.CoreHashBuildHasherSipHasher13.build_hasher\n  : collections.KeyedHasher \u2192 RustM siphasher.sip.SipHasher13\n\n/-- [beaconcrypt::ratchet::execute_seal_request]:\n    Source: 'beaconcrypt/src/ratchet.rs', lines 463:0-490:1 -/\naxiom ratchet.execute_seal_request\n  :\n  beaconcrypt_core.record_effects.AeadSealRequest \u2192 RustM (core.option.Option\n    ((alloc.vec.Vec Std.U8) \u00d7 (Array Std.U8 16#usize)))\n\n/-- [beaconcrypt::ratchet::execute_write_request]:\n    Source: 'beaconcrypt/src/ratchet.rs', lines 515:0-524:1 -/\naxiom ratchet.execute_write_request\n  :\n  beaconcrypt_core.record_effects.RecordWriteRequest \u2192 RustM\n    (core.option.Option (alloc.vec.Vec Std.U8))\n\n/-- [beaconcrypt::server::registration_application_bytes]:\n    Source: 'beaconcrypt/src/server.rs', lines 58:0-65:1 -/\naxiom server.registration_application_bytes\n  : beaconcrypt_core.transport.RegistrationApplication \u2192 RustM (Slice Std.U8)\n\n/-- [beaconcrypt::wire::encode_response]:\n    Source: 'beaconcrypt/src/wire.rs', lines 64:0-78:1 -/\naxiom wire.encode_response\n  :\n  beaconcrypt_parse.transport.kexresponse \u2192 RustM (core.option.Option\n    (alloc.vec.Vec Std.U8))\n\n/-- [beaconcrypt::server::{impl beaconcrypt::server::ProviderServer for beaconcrypt::server::Server}::build_registration_response::{impl core::ops::function::FnOnce<(&'_ (alloc::vec::Vec<u8>, [u8; 16usize]),), (&'_ [u8], [u8; 16usize])> for beaconcrypt::server::{impl beaconcrypt::server::ProviderServer for beaconcrypt::server::Server}::build_registration_response::closure}::call_once]:\n    Source: 'beaconcrypt/src/server.rs', lines 630:50-630:87 -/\naxiom\n  server.ProviderServerServer.build_registration_response.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairVecU8ArrayU816PairSharedSliceU8ArrayU816.call_once\n  :\n  server.ProviderServerServer.build_registration_response.closure \u2192\n    ((alloc.vec.Vec Std.U8) \u00d7 (Array Std.U8 16#usize)) \u2192 RustM ((Slice\n    Std.U8) \u00d7 (Array Std.U8 16#usize))\n\n"
+      "sha256": "d012a44530b35c9096aa4887ef6246f53cdcbdb7d0752b6ce4816d9b1f96b2de",
+      "source": "-- THIS FILE WAS AUTOMATICALLY GENERATED BY AENEAS\n-- [beaconcrypt]: external functions.\n-- This is a template file: rename it to \"FunsExternal.lean\" and fill the holes.\nimport Aeneas\nimport CoreModels\nimport BeaconcryptCore.AdapterPublicWrapperExtraction.Types\nopen CoreModels Aeneas\nopen Aeneas.Std hiding namespace core alloc\nopen RustM ControlFlow Error\nopen Std.Do\nset_option linter.dupNamespace false\nset_option linter.hashCommand false\nset_option linter.unusedVariables false\nset_option linter.style.whitespace false\nset_option linter.style.setOption false\nset_option linter.style.longLine false\n\n/- You can set the `maxHeartbeats` value with the `-max-heartbeats` CLI option -/\nset_option maxHeartbeats 1000000\n\n/- You can set the `maxRecDepth` value with the `-max-recdepth` CLI option -/\nset_option maxRecDepth 2048\nopen beaconcrypt\n\n/-- [beaconcrypt::auth::{beaconcrypt::auth::MldsaIdentity}::public_key]:\n    Source: 'beaconcrypt/src/auth.rs', lines 69:4-71:5\n    Visibility: public -/\naxiom auth.MldsaIdentity.public_key\n  : auth.MldsaIdentity \u2192 RustM (Array Std.U8 1952#usize)\n\n/-- [beaconcrypt::auth::execute_hash]:\n    Source: 'beaconcrypt/src/auth.rs', lines 158:0-171:1 -/\naxiom auth.execute_hash\n  :\n  beaconcrypt_core.registration.HashRequest \u2192 RustM (core.option.Option\n    (Array Std.U8 64#usize))\n\n/-- [beaconcrypt::auth::{beaconcrypt::auth::MldsaIdentity}::sign_requested]:\n    Source: 'beaconcrypt/src/auth.rs', lines 202:4-214:5 -/\naxiom auth.MldsaIdentity.sign_requested\n  :\n  auth.MldsaIdentity \u2192 beaconcrypt_core.registration.MldsaSigningRequest \u2192\n    RustM (core.option.Option (alloc.vec.Vec Std.U8))\n\n/-- [beaconcrypt::auth::authenticate_init]:\n    Source: 'beaconcrypt/src/auth.rs', lines 218:0-245:1 -/\naxiom auth.authenticate_init\n  :\n  beaconcrypt_core.session.ServerAuthenticationPin \u2192\n    beaconcrypt_core.registration.InitPacket \u2192 RustM (core.option.Option\n    beaconcrypt_core.registration.AuthenticatedInit)\n\n/-- [beaconcrypt::auth::authenticate_response]:\n    Source: 'beaconcrypt/src/auth.rs', lines 260:0-285:1 -/\naxiom auth.authenticate_response\n  :\n  beaconcrypt_core.registration.BeaconPending \u2192 core.option.Option\n    beaconcrypt_core.registration.ResponsePacket \u2192 RustM (core.result.Result\n    beaconcrypt_core.registration.AuthenticatedResponse auth.ResponseFailure)\n\n/-- [beaconcrypt::wire::encode_init]:\n    Source: 'beaconcrypt/src/wire.rs', lines 51:0-61:1 -/\naxiom wire.encode_init\n  :\n  beaconcrypt_parse.transport.initkex \u2192 RustM (core.option.Option\n    (alloc.vec.Vec Std.U8))\n\n/-- [beaconcrypt::ratchet::execute_open_request]:\n    Source: 'beaconcrypt/src/ratchet.rs', lines 526:0-539:1 -/\naxiom ratchet.execute_open_request\n  :\n  core.option.Option beaconcrypt_core.record.AeadRequest \u2192 RustM\n    (core.option.Option (alloc.vec.Vec Std.U8))\n\n/-- [beaconcrypt::ratchet::execute_commitment_hash]:\n    Source: 'beaconcrypt/src/ratchet.rs', lines 493:0-500:1 -/\naxiom ratchet.execute_commitment_hash\n  :\n  beaconcrypt_core.commitment.CommitmentTranscript \u2192 RustM\n    ((core.option.Option (Array Std.U8 64#usize)) \u00d7\n    beaconcrypt_core.commitment.CommitmentTranscript)\n\n/-- [beaconcrypt::ratchet::initial_ratchet_hkdf]:\n    Source: 'beaconcrypt/src/ratchet.rs', lines 110:0-114:1 -/\naxiom ratchet.initial_ratchet_hkdf\n  :\n  beaconcrypt_core.ratchet.InitialRatchetKdfRequest \u2192 RustM (Array Std.U8\n    64#usize)\n\n/-- [beaconcrypt::ratchet::ratchet_hkdf]:\n    Source: 'beaconcrypt/src/ratchet.rs', lines 101:0-108:1 -/\naxiom ratchet.ratchet_hkdf\n  :\n  beaconcrypt_core.ratchet.SymmetricRatchetKdfRequest \u2192 RustM\n    beaconcrypt_core.ratchet.RatchetKdfResponse\n\n/-- [beaconcrypt::pqxdh::{impl rand_core::TryRng<beaconcrypt_crypto::CryptoError> for beaconcrypt::pqxdh::NoEntropy}::try_fill_bytes]:\n    Source: 'beaconcrypt/src/pqxdh.rs', lines 191:4-193:5\n    Visibility: public -/\naxiom pqxdh.NoEntropy.Insts.Rand_coreTryRngCryptoError.try_fill_bytes\n  :\n  pqxdh.NoEntropy \u2192 Slice Std.U8 \u2192 RustM ((core.result.Result Unit\n    beaconcrypt_crypto.CryptoError) \u00d7 pqxdh.NoEntropy \u00d7 (Slice Std.U8))\n\n/-- [beaconcrypt::pqxdh::{impl rand_core::TryRng<beaconcrypt_crypto::CryptoError> for beaconcrypt::pqxdh::NoEntropy}::try_next_u64]:\n    Source: 'beaconcrypt/src/pqxdh.rs', lines 187:4-189:5\n    Visibility: public -/\naxiom pqxdh.NoEntropy.Insts.Rand_coreTryRngCryptoError.try_next_u64\n  :\n  pqxdh.NoEntropy \u2192 RustM ((core.result.Result Std.U64\n    beaconcrypt_crypto.CryptoError) \u00d7 pqxdh.NoEntropy)\n\n/-- [beaconcrypt::pqxdh::{impl rand_core::TryRng<beaconcrypt_crypto::CryptoError> for beaconcrypt::pqxdh::NoEntropy}::try_next_u32]:\n    Source: 'beaconcrypt/src/pqxdh.rs', lines 183:4-185:5\n    Visibility: public -/\naxiom pqxdh.NoEntropy.Insts.Rand_coreTryRngCryptoError.try_next_u32\n  :\n  pqxdh.NoEntropy \u2192 RustM ((core.result.Result Std.U32\n    beaconcrypt_crypto.CryptoError) \u00d7 pqxdh.NoEntropy)\n\n/-- [beaconcrypt::beacon::{impl beaconcrypt::beacon::ProviderBeacon for beaconcrypt::beacon::Beacon}::finish_registration::{impl core::ops::function::FnOnce<(beaconcrypt_parse::transport::kexresponse<'_>,), core::option::Option<beaconcrypt_core::registration::ResponsePacket<'_>>> for beaconcrypt::beacon::{impl beaconcrypt::beacon::ProviderBeacon for beaconcrypt::beacon::Beacon}::finish_registration::closure}::call_once]:\n    Source: 'beaconcrypt/src/beacon.rs', lines 489:53-498:9 -/\naxiom\n  beacon.ProviderBeaconBeacon.finish_registration.closure.Insts.CoreOpsFunctionFnOnceTuplekexresponseOptionResponsePacket.call_once\n  :\n  beacon.ProviderBeaconBeacon.finish_registration.closure \u2192\n    beaconcrypt_parse.transport.kexresponse \u2192 RustM (core.option.Option\n    beaconcrypt_core.registration.ResponsePacket)\n\n/-- [beaconcrypt::collections::{impl core::hash::BuildHasher<siphasher::sip::SipHasher13> for beaconcrypt::collections::KeyedHasher}::build_hasher]:\n    Source: 'beaconcrypt/src/collections.rs', lines 17:4-19:5\n    Visibility: public -/\naxiom collections.KeyedHasher.Insts.CoreHashBuildHasherSipHasher13.build_hasher\n  : collections.KeyedHasher \u2192 RustM siphasher.sip.SipHasher13\n\n/-- [beaconcrypt::ratchet::execute_seal_request]:\n    Source: 'beaconcrypt/src/ratchet.rs', lines 463:0-490:1 -/\naxiom ratchet.execute_seal_request\n  :\n  beaconcrypt_core.record_effects.AeadSealRequest \u2192 RustM (core.option.Option\n    ((alloc.vec.Vec Std.U8) \u00d7 (Array Std.U8 16#usize)))\n\n/-- [beaconcrypt::ratchet::execute_write_request]:\n    Source: 'beaconcrypt/src/ratchet.rs', lines 515:0-524:1 -/\naxiom ratchet.execute_write_request\n  :\n  beaconcrypt_core.record_effects.RecordWriteRequest \u2192 RustM\n    (core.option.Option (alloc.vec.Vec Std.U8))\n\n/-- [beaconcrypt::server::registration_application_bytes]:\n    Source: 'beaconcrypt/src/server.rs', lines 58:0-65:1 -/\naxiom server.registration_application_bytes\n  : beaconcrypt_core.transport.RegistrationApplication \u2192 RustM (Slice Std.U8)\n\n/-- [beaconcrypt::wire::encode_response]:\n    Source: 'beaconcrypt/src/wire.rs', lines 64:0-78:1 -/\naxiom wire.encode_response\n  :\n  beaconcrypt_parse.transport.kexresponse \u2192 RustM (core.option.Option\n    (alloc.vec.Vec Std.U8))\n\n/-- [beaconcrypt::server::{impl beaconcrypt::server::ProviderServer for beaconcrypt::server::Server}::build_registration_response::{impl core::ops::function::FnOnce<(&'_ (alloc::vec::Vec<u8>, [u8; 16usize]),), (&'_ [u8], [u8; 16usize])> for beaconcrypt::server::{impl beaconcrypt::server::ProviderServer for beaconcrypt::server::Server}::build_registration_response::closure}::call_once]:\n    Source: 'beaconcrypt/src/server.rs', lines 630:50-630:87 -/\naxiom\n  server.ProviderServerServer.build_registration_response.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairVecU8ArrayU816PairSharedSliceU8ArrayU816.call_once\n  :\n  server.ProviderServerServer.build_registration_response.closure \u2192\n    ((alloc.vec.Vec Std.U8) \u00d7 (Array Std.U8 16#usize)) \u2192 RustM ((Slice\n    Std.U8) \u00d7 (Array Std.U8 16#usize))\n\n"
     },
     "TypesExternal_Template.lean": {
       "sha256": "9d20f7f0ad6038ace8d9a8e9606fa518c7acf12ca665c2306824ecd6ade04098",

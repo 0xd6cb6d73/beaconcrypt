@@ -22,4 +22,13 @@ set_option maxRecDepth 2048
 
 namespace beaconcrypt
 
+/-- [beaconcrypt::auth::ResponseFailure]
+    Source: 'beaconcrypt/src/auth.rs', lines 251:0-256:1 -/
+@[discriminant isize]
+inductive auth.ResponseFailure where
+| Rejected :
+  beaconcrypt_core.registration.RejectedResponse →
+  auth.ResponseFailure
+| Aborted : beaconcrypt_core.pqxdh.BeaconAborted → auth.ResponseFailure
+
 end beaconcrypt

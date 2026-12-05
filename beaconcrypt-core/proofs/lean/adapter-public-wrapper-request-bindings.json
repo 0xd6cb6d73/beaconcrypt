@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source_sha256": "54370a28a090adf9d2ea380be000a2c4e8afe2e8eb28be875b0f3210808b3eb7",
+  "source_sha256": "b6b00ddda4fa319d97617467a88f3635af4615ddd4ebf39682d30c5f9243bce5",
   "definitions": [
     {
       "name": "auth.server_pin",
@@ -28,7 +28,7 @@
     },
     {
       "name": "beacon.Beacon.identity_pk",
-      "sha256": "c8e0d4c0bc826f76f688205dbe590b40ede77b22c99ccdb4c4be29d3b733189a",
+      "sha256": "624f5a16d1caa8449d208bc0f17c443a27cc45d055c91b9292397955a295f535",
       "mode": "body",
       "signature": [
         {
@@ -52,7 +52,7 @@
     },
     {
       "name": "beacon.Beacon.identity_sk",
-      "sha256": "9adc6e2726c10b3404719caff0b073a91a88812c3f103a3ab15d86730e8efd2e",
+      "sha256": "51121f1c41982f4d32773c23a75c4a0601b1d283c1bda1f281f3c139f9144109",
       "mode": "body",
       "signature": [
         {
@@ -76,7 +76,7 @@
     },
     {
       "name": "beacon._proof_beacon_init_ready_loop.body",
-      "sha256": "8e9242c84db1e31e5ba5d7953f9343114c64c1ef90705693994dd3b4fe633054",
+      "sha256": "bded0847a96afba86b89139c992a830dd45cded9a5783f316fddee5a2521b019",
       "mode": "body",
       "signature": [
         {
@@ -160,7 +160,7 @@
     },
     {
       "name": "beacon._proof_beacon_init_ready_loop",
-      "sha256": "83b1f9fc553b1870791f880d3fa0e0c60acfe31b81d4099ba1f10388aacddff1",
+      "sha256": "ef87d0f22fb439f8d82316624cac0f5458beeb14f101ce300aa5102b95b1abff",
       "mode": "body",
       "signature": [
         {
@@ -189,7 +189,7 @@
     },
     {
       "name": "beacon._proof_beacon_init_ready",
-      "sha256": "92f45410c6d7095a77985132fa4ac5456c1748db83d9904da5f509a2e6da7473",
+      "sha256": "7b5c01b872a1666e4a7b8700984fe16a636e7ee4ba123feb9903f31859317fdf",
       "mode": "body",
       "signature": [
         {
@@ -213,7 +213,7 @@
     },
     {
       "name": "beacon.Beacon.get_registration_bundle_with_rng",
-      "sha256": "fad5dc228e6ebac3fb40270e270acbe549d3f60c12cc194cc95ed5e9267374a6",
+      "sha256": "62d4d7dd62563c26867036b5a668436b00ad19eb1bcc4098dd5c58250e1cf807",
       "mode": "body",
       "signature": [
         {
@@ -1250,7 +1250,7 @@
     },
     {
       "name": "beacon.ProviderBeaconBeacon.finish_registration.closure.Insts.CoreOpsFunctionFnOnceTuplekexresponseOptionResponsePacket",
-      "sha256": "9c634497814a46829950678a497b2b9423caf3f8ae59f7073d73294edbfe6511",
+      "sha256": "0e5f4b769744b61b56dcbcb533d4cd54dc7ac2c17bfc397526b17b0d1d1d25f6",
       "mode": "body",
       "signature": [
         {
@@ -1274,7 +1274,7 @@
     },
     {
       "name": "beacon.Beacon.Insts.BeaconcryptBeaconProviderBeacon.finish_registration_loop.body",
-      "sha256": "bc933a83fb3daf8e4a3a24f6f96eda8fbbbf34b464b4df1141332555f44b0871",
+      "sha256": "0db444c77c497dd388acdf14b25ddfc95219d16ef4ea4155924a356dd0cb3e7b",
       "mode": "body",
       "signature": [
         {
@@ -1393,7 +1393,7 @@
     },
     {
       "name": "beacon.Beacon.Insts.BeaconcryptBeaconProviderBeacon.finish_registration_loop",
-      "sha256": "4111d809031871df62da46f7a755d104c351a5a75e4b52ddcf181f3e73aefd73",
+      "sha256": "62e50155e7aacd8f8688189ad401f531ab122788c818420d84528e52276c2a70",
       "mode": "body",
       "signature": [
         {
@@ -1422,7 +1422,7 @@
     },
     {
       "name": "beacon.Beacon.Insts.BeaconcryptBeaconProviderBeacon.finish_registration",
-      "sha256": "f22853273dac6106eeec91aef1acc17e9b279aea5c2f0e6e0bb56e75d8e9539a",
+      "sha256": "fa96b760bb674335c1559f81f102d581d63fb19a63845ee22914124ab3b8f3c2",
       "mode": "body",
       "signature": [
         {
@@ -1437,6 +1437,16 @@
         }
       ],
       "body": [
+        {
+          "before": "auth.ResponseFailure.Aborted",
+          "after": "beaconcrypt_public_wrapper.auth.ResponseFailure.Aborted",
+          "count": 1
+        },
+        {
+          "before": "auth.ResponseFailure.Rejected",
+          "after": "beaconcrypt_public_wrapper.auth.ResponseFailure.Rejected",
+          "count": 1
+        },
         {
           "before": "auth.authenticate_response",
           "after": "(BeaconcryptCore.Refinement.AdapterPublicWrapperRequestMonad.ChildOperations.authenticateResponse (m := m))",
@@ -1475,7 +1485,7 @@
         {
           "before": "beacon.BeaconState.InitSent",
           "after": "beaconcrypt_public_wrapper.beacon.BeaconState.InitSent",
-          "count": 2
+          "count": 3
         },
         {
           "before": "beacon.ProviderBeaconBeacon.finish_registration.closure.Insts.CoreOpsFunctionFnOnceTuplekexresponseOptionResponsePacket",
@@ -1508,6 +1518,11 @@
           "count": 1
         },
         {
+          "before": "beaconcrypt_core.registration.RejectedResponse.into_pending",
+          "after": "(BeaconcryptCore.Refinement.AdapterPublicWrapperLiftFunction.call (m := m) beaconcrypt_core.registration.RejectedResponse.into_pending)",
+          "count": 1
+        },
+        {
           "before": "beaconcrypt_core.registration.begin_beacon_completion",
           "after": "(BeaconcryptCore.Refinement.AdapterPublicWrapperLiftFunction.call (m := m) beaconcrypt_core.registration.begin_beacon_completion)",
           "count": 1
@@ -1530,7 +1545,7 @@
         {
           "before": "ok",
           "after": "(BeaconcryptCore.Refinement.AdapterPublicWrapperLiftFunction.call (m := m) Aeneas.Std.RustM.ok)",
-          "count": 21
+          "count": 22
         },
         {
           "before": "pqxdh.execute_beacon_agreement",

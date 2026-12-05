@@ -59,8 +59,8 @@ FLAGS = [
     "--start-from=beaconcrypt::beacon::_::try_new_with_rng",
 ]
 RAW_SHA256 = {
-    "Funs.lean": "a93c3614a62e4b393032574487ac9dd867adf4ddc6ba4a40141c7aa8f9860ecd",
-    "Types.lean": "a86e431fc21f2ef07750782f473d8bd59c9daef8f51f0021f6a24fd9c0bd0052",
+    "Funs.lean": "edc1f0b970dcc158109793bc0873f81b8fb30fb282674b73ba37897c9c164ecc",
+    "Types.lean": "2eec1349694d199c3c4f9e0c1faff34d59e2bda473c0b76c32b59d89c1e78333",
     "FunsExternal_Template.lean": "c77512cb200ed1ab80a9cba00593f6eedb62b51213831146a17fdc08ee500c26",
     "TypesExternal_Template.lean": "026d88ee829240f13619108721c1c0e4536b0956f0cd144dfa935149a4be88b9",
 }
@@ -72,7 +72,7 @@ TOOL_SHA256 = {
     "charon": "60ac6a5c4bf9151f0d6db961009268b91ea445e3a5c93bdb8dbfe5b48da36ebc",
     "aeneas": "88bc16127fd3f4ebbb72c9d0620d7b4c0c3b0810f8eebcc46c219ff7bba60727",
 }
-BINDINGS_SHA256 = "fa3ec69ae635a6cca8235b05eb709ef414f2d65b8dd44ff56071a925d16cc786"
+BINDINGS_SHA256 = "da6df9837ea9a17955ca7079d9cb37ba351d13cd00c0e3b710434d8b5ae938bd"
 REQUEST_HEADER = "-- SPDX-License-Identifier: 0BSD\nimport BeaconcryptCore.AdapterBeaconConstructorExtraction.Funs\nimport BeaconcryptCore.AdapterPublicWrapperRequestExtraction\nimport BeaconcryptCore.Refinement.AdapterPublicWrapperLiftFunction\nopen CoreModels Aeneas\nopen Aeneas.Std hiding namespace core alloc\nopen RustM ControlFlow Error\nopen beaconcrypt_constructor beaconcrypt_public_wrapper\nset_option autoImplicit false\nset_option warningAsError true\nset_option maxRecDepth 4096\nnamespace BeaconcryptCore.Refinement.AdapterBeaconConstructorRequestMonad\nvariable [BeaconcryptCore.Refinement.PublicWrapperPlatform.Material]\nvariable [primitive : BeaconcryptCore.Refinement.AdapterInitEdPrimitive.Operations]\n/-- Shared constructor requests: only the Server controller uses ML generation. -/\nclass Operations (m : Type → Type) where\n  mldsaGenerate {R E : Type} : rand_core.TryCryptoRng R E → R → m\n    (core.result.Result beaconcrypt_public_wrapper.auth.MldsaIdentity Unit × R)\n  edGenerate {R E : Type} : rand_core.TryCryptoRng R E → R → m\n    (core.result.Result beaconcrypt_crypto.crypto_sign.KeyPair primitive.Error × R)\n  kemGenerate {R E : Type} : rand_core.TryCryptoRng R E → R → m\n    (core.result.Result beaconcrypt_crypto.crypto_kem.mlkem768.KeyPair primitive.Error × R)\n@[instance_reducible] def rustOperations [ops : AdapterBeaconConstructorPrimitive.Operations] : Operations RustM where\n  mldsaGenerate := ops.mldsaGenerate\n  edGenerate := ops.edGenerate\n  kemGenerate := ops.kemGenerate\nattribute [instance] rustOperations\nend BeaconcryptCore.Refinement.AdapterBeaconConstructorRequestMonad\nnoncomputable section\nnamespace beaconcrypt_constructor_request\nvariable [BeaconcryptCore.Refinement.PublicWrapperPlatform.Material]\nvariable [BeaconcryptCore.Refinement.PublicWrapperPlatform.Platform]\nvariable [BeaconcryptCore.Refinement.AdapterInitEdPrimitive.Operations]\nvariable [BeaconcryptCore.Refinement.AdapterBeaconConstructorPrimitive.Standard]\nvariable {m : Type → Type} [Monad m] [BeaconcryptCore.Refinement.AdapterRecordRequestMonad.LiftRust m]\nvariable [BeaconcryptCore.Refinement.AdapterBeaconConstructorRequestMonad.Operations m]\nvariable [BeaconcryptCore.Refinement.AdapterPublicWrapperRequestMonad.CryptoOperations m]\nvariable [BeaconcryptCore.Refinement.AdapterPublicWrapperRequestMonad.ChildOperations m]\n"
 
 

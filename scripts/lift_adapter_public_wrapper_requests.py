@@ -28,7 +28,7 @@ BINDINGS = Path(
 DESTINATION = Path(
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/AdapterPublicWrapperRequestExtraction.lean"
 )
-BINDINGS_SHA256 = "2c07329b6700e7cd8a220971ebe478903b419b806c82a6d54f89f167fc44da2a"
+BINDINGS_SHA256 = "cf79d53901956f0ac1673b541779dfa6d4dafb8cb34ff40468ee509e5f682e45"
 TOKEN = re.compile(
     r"(?<![\w])(?:[A-Za-z_][A-Za-z0-9_']*)(?:\.[A-Za-z_][A-Za-z0-9_']*)*"
 )

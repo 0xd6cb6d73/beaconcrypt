@@ -1464,223 +1464,257 @@ theorem operation_276 (self : ratchet.control.ReceiveDisposition) :
     ∃ result, ratchet.control.ReceiveDisposition.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_ReceiveDisposition_Insts_CoreCloneClone_clone_total
 
+-- Extracted operation: ratchet.control.ReceiveEviction.Insts.CoreCloneClone.clone
+theorem operation_277 (self : ratchet.control.ReceiveEviction) :
+    ∃ result, ratchet.control.ReceiveEviction.Insts.CoreCloneClone.clone self = ok result := by
+  apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_ReceiveEviction_Insts_CoreCloneClone_clone_total
+
 -- Extracted operation: ratchet.control.ReceiveFinish.Insts.CoreCloneClone.clone
-theorem operation_277 (self : ratchet.control.ReceiveFinish) :
+theorem operation_278 (self : ratchet.control.ReceiveFinish) :
     ∃ result, ratchet.control.ReceiveFinish.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_ReceiveFinish_Insts_CoreCloneClone_clone_total
 
 -- Extracted operation: ratchet.control.ReceiveFinishWithRemoval.Insts.CoreCloneClone.clone
-theorem operation_278 (self : ratchet.control.ReceiveFinishWithRemoval) :
+theorem operation_279 (self : ratchet.control.ReceiveFinishWithRemoval) :
     ∃ result, ratchet.control.ReceiveFinishWithRemoval.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_ReceiveFinishWithRemoval_Insts_CoreCloneClone_clone_total
 
 -- Extracted operation: ratchet.control.ReceivePlan.Insts.CoreCloneClone.clone
-theorem operation_279 (self : ratchet.control.ReceivePlan) :
+theorem operation_280 (self : ratchet.control.ReceivePlan) :
     ∃ result, ratchet.control.ReceivePlan.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_ReceivePlan_Insts_CoreCloneClone_clone_total
 
 -- Extracted operation: ratchet.control.ReceiveRemoval.Insts.CoreCloneClone.clone
-theorem operation_280 (self : ratchet.control.ReceiveRemoval) :
+theorem operation_281 (self : ratchet.control.ReceiveRemoval) :
     ∃ result, ratchet.control.ReceiveRemoval.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_ReceiveRemoval_Insts_CoreCloneClone_clone_total
 
 -- Extracted operation: ratchet.control.ReceiveRestoreStep.Insts.CoreCloneClone.clone
-theorem operation_281 (self : ratchet.control.ReceiveRestoreStep) :
+theorem operation_282 (self : ratchet.control.ReceiveRestoreStep) :
     ∃ result, ratchet.control.ReceiveRestoreStep.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_ReceiveRestoreStep_Insts_CoreCloneClone_clone_total
 
 -- Extracted operation: ratchet.control.ReceiveTargetAdvance.Insts.CoreCloneClone.clone
-theorem operation_282 (self : ratchet.control.ReceiveTargetAdvance) :
+theorem operation_283 (self : ratchet.control.ReceiveTargetAdvance) :
     ∃ result, ratchet.control.ReceiveTargetAdvance.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_ReceiveTargetAdvance_Insts_CoreCloneClone_clone_total
 
 -- Extracted operation: ratchet.control.SendAdvance.Insts.CoreCloneClone.clone
-theorem operation_283 (self : ratchet.control.SendAdvance) :
+theorem operation_284 (self : ratchet.control.SendAdvance) :
     ∃ result, ratchet.control.SendAdvance.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_SendAdvance_Insts_CoreCloneClone_clone_total
 
 -- Extracted operation: ratchet.control.SendFinish.Insts.CoreCloneClone.clone
-theorem operation_284 (self : ratchet.control.SendFinish) :
+theorem operation_285 (self : ratchet.control.SendFinish) :
     ∃ result, ratchet.control.SendFinish.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_SendFinish_Insts_CoreCloneClone_clone_total
 
 -- Extracted operation: ratchet.control.SendKey.Insts.CoreCloneClone.clone
-theorem operation_285 (self : ratchet.control.SendKey) :
+theorem operation_286 (self : ratchet.control.SendKey) :
     ∃ result, ratchet.control.SendKey.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_SendKey_Insts_CoreCloneClone_clone_total
 
 -- Extracted operation: ratchet.control.SendKey.impl.sequence
-theorem operation_286 (self : ratchet.control.SendKey) :
+theorem operation_287 (self : ratchet.control.SendKey) :
     ∃ result, ratchet.control.SendKey.impl.sequence self = ok result := by
   apply beaconcrypt_core.ratchet.control.SendKey.sequence_total
 
 -- Extracted operation: ratchet.control.SendKey.is_available
-theorem operation_287 (self : ratchet.control.SendKey) :
+theorem operation_288 (self : ratchet.control.SendKey) :
     ∃ result, ratchet.control.SendKey.is_available self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_SendKey_is_available_total
 
 -- Extracted operation: ratchet.control.SendKey.unavailable
-theorem operation_288  :
+theorem operation_289  :
     ∃ result, ratchet.control.SendKey.unavailable  = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_SendKey_unavailable_total
 
 -- Extracted operation: ratchet.control.SequenceCache.Insts.CoreCloneClone.clone
-theorem operation_289 (self : ratchet.control.SequenceCache) :
+theorem operation_290 (self : ratchet.control.SequenceCache) :
     ∃ result, ratchet.control.SequenceCache.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_SequenceCache_Insts_CoreCloneClone_clone_total
 
 -- Extracted operation: ratchet.control.SequenceCache.append
-theorem operation_290 (self : ratchet.control.SequenceCache) (sequence : Std.U64) :
+theorem operation_291 (self : ratchet.control.SequenceCache) (sequence : Std.U64) :
     ∃ result, ratchet.control.SequenceCache.append self sequence = ok result := by
   apply beaconcrypt_core.ratchet.control.SequenceCache.append_total
 
 -- Extracted operation: ratchet.control.SequenceCache.empty
-theorem operation_291  :
+theorem operation_292  :
     ∃ result, ratchet.control.SequenceCache.empty  = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_SequenceCache_empty_total
 
 -- Extracted operation: ratchet.control.SequenceCache.entry
-theorem operation_292 (self : ratchet.control.SequenceCache) (slot : Std.U8) :
+theorem operation_293 (self : ratchet.control.SequenceCache) (slot : Std.U8) :
     ∃ result, ratchet.control.SequenceCache.entry self slot = ok result := by
   apply beaconcrypt_core.ratchet.control.SequenceCache.entry_total
 
 -- Extracted operation: ratchet.control.advance_receive
-theorem operation_293 (state : ratchet.control.RatchetState) :
+theorem operation_294 (state : ratchet.control.RatchetState) :
     ∃ result, ratchet.control.advance_receive state = ok result := by
   apply beaconcrypt_core.ratchet.control.advance_receive_ok
 
 -- Extracted operation: ratchet.control.advance_receive_target
-theorem operation_294 (state : ratchet.control.RatchetState) :
+theorem operation_295 (state : ratchet.control.RatchetState) :
     ∃ result, ratchet.control.advance_receive_target state = ok result := by
   apply beaconcrypt_core.ratchet.control.advance_receive_target_total
 
 -- Extracted operation: ratchet.control.advance_send
-theorem operation_295 (state : ratchet.control.RatchetState) :
+theorem operation_296 (state : ratchet.control.RatchetState) :
     ∃ result, ratchet.control.advance_send state = ok result := by
   apply beaconcrypt_core.ratchet.control.advance_send_total
 
 -- Extracted operation: ratchet.control.advance_send_for_peer
-theorem operation_296 (requested_peer : Std.U64) (peer1 : ratchet.control.PeerRatchetState) :
+theorem operation_297 (requested_peer : Std.U64) (peer1 : ratchet.control.PeerRatchetState) :
     ∃ result, ratchet.control.advance_send_for_peer requested_peer peer1 = ok result := by
   apply beaconcrypt_core.ratchet.control.advance_send_for_peer_total
 
+-- Extracted operation: ratchet.control.count_older_receive_keys
+theorem operation_298 (state : ratchet.control.RatchetState) (sequence : Std.U64) :
+    ∃ result, ratchet.control.count_older_receive_keys state sequence = ok result := by
+  apply beaconcrypt_core.ratchet.control.count_older_receive_keys_ok
+
+-- Extracted operation: ratchet.control.evict_oldest_receive_keys
+theorem operation_299 (state : ratchet.control.RatchetState) (count : Std.U8) :
+    ∃ result, ratchet.control.evict_oldest_receive_keys state count = ok result := by
+  apply beaconcrypt_core.ratchet.control.evict_oldest_receive_keys_ok
+
 -- Extracted operation: ratchet.control.finish_receive
-theorem operation_297 (state : ratchet.control.RatchetState) (target : Std.U64) (slot : Std.U8)
+theorem operation_300 (state : ratchet.control.RatchetState) (target : Std.U64) (slot : Std.U8)
   (authenticated : Bool) :
     ∃ result, ratchet.control.finish_receive state target slot authenticated = ok result := by
   apply beaconcrypt_core.ratchet.control.finish_receive_total
 
 -- Extracted operation: ratchet.control.finish_receive_with_removal
-theorem operation_298 (state : ratchet.control.RatchetState) (target : Std.U64) (slot : Std.U8)
+theorem operation_301 (state : ratchet.control.RatchetState) (target : Std.U64) (slot : Std.U8)
   (authenticated : Bool) :
     ∃ result, ratchet.control.finish_receive_with_removal state target slot authenticated = ok result := by
   apply beaconcrypt_core.ratchet.control.finish_receive_with_removal_ok
 
 -- Extracted operation: ratchet.control.finish_restore
-theorem operation_299 (restore : ratchet.control.RatchetRestore) :
+theorem operation_302 (restore : ratchet.control.RatchetRestore) :
     ∃ result, ratchet.control.finish_restore restore = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_control_finish_restore_total
 
 -- Extracted operation: ratchet.control.finish_send
-theorem operation_300 (key : ratchet.control.SendKey) :
+theorem operation_303 (key : ratchet.control.SendKey) :
     ∃ result, ratchet.control.finish_send key = ok result := by
   apply beaconcrypt_core.ratchet.control.finish_send_total
 
 -- Extracted operation: ratchet.control.lookup_receive_key
-theorem operation_301 (state : ratchet.control.RatchetState) (sequence : Std.U64) :
+theorem operation_304 (state : ratchet.control.RatchetState) (sequence : Std.U64) :
     ∃ result, ratchet.control.lookup_receive_key state sequence = ok result := by
   apply beaconcrypt_core.ratchet.control.lookup_receive_key_total
 
 -- Extracted operation: ratchet.control.plan_receive_until
-theorem operation_302 (state : ratchet.control.RatchetState) (target : Std.U64) :
+theorem operation_305 (state : ratchet.control.RatchetState) (target : Std.U64) :
     ∃ result, ratchet.control.plan_receive_until state target = ok result := by
   apply beaconcrypt_core.ratchet.control.plan_receive_until_total
 
 -- Extracted operation: ratchet.control.replace_ratchet_for_peer
-theorem operation_303 (requested_peer : Std.U64) (peer1 : ratchet.control.PeerRatchetState)
+theorem operation_306 (requested_peer : Std.U64) (peer1 : ratchet.control.PeerRatchetState)
   (replacement : ratchet.control.RatchetState) :
     ∃ result, ratchet.control.replace_ratchet_for_peer requested_peer peer1 replacement = ok result := by
   apply beaconcrypt_core.ratchet.control.replace_ratchet_for_peer_total
 
 -- Extracted operation: ratchet.control.restore_receive_key
-theorem operation_304 (restore : ratchet.control.RatchetRestore) (sequence : Std.U64) :
+theorem operation_307 (restore : ratchet.control.RatchetRestore) (sequence : Std.U64) :
     ∃ result, ratchet.control.restore_receive_key restore sequence = ok result := by
   apply beaconcrypt_core.ratchet.control.restore_receive_key_total
 
 -- Extracted operation: ratchet.control.restore_receive_key_with_slot
-theorem operation_305 (restore : ratchet.control.RatchetRestore) (sequence : Std.U64) :
+theorem operation_308 (restore : ratchet.control.RatchetRestore) (sequence : Std.U64) :
     ∃ result, ratchet.control.restore_receive_key_with_slot restore sequence = ok result := by
   apply beaconcrypt_core.ratchet.control.restore_receive_key_with_slot_total
 
+-- Extracted operation: ratchet.control.retain_newer_receive_keys
+theorem operation_309 (state : ratchet.control.RatchetState) (count : Std.U8) :
+    ∃ result, ratchet.control.retain_newer_receive_keys state count = ok result := by
+  apply beaconcrypt_core.ratchet.control.retain_newer_receive_keys_ok
+
 -- Extracted operation: ratchet.control.start_restore
-theorem operation_306 (send_sequence : Std.U64) (receive_sequence : Std.U64) :
+theorem operation_310 (send_sequence : Std.U64) (receive_sequence : Std.U64) :
     ∃ result, ratchet.control.start_restore send_sequence receive_sequence = ok result := by
   apply beaconcrypt_core.ratchet.control.start_restore_total
 
 -- Extracted operation: ratchet.refined.RefinedRatchet.from_counters
-theorem operation_307 {SendChain : Type} {ReceiveChain : Type} (Material : Type)
+theorem operation_311 {SendChain : Type} {ReceiveChain : Type} (Material : Type)
   (send_sequence : Std.U64) (receive_sequence : Std.U64)
   (send_chain : SendChain) (receive_chain : ReceiveChain) :
     ∃ result, ratchet.refined.RefinedRatchet.from_counters (SendChain := SendChain) (ReceiveChain := ReceiveChain) Material send_sequence receive_sequence send_chain receive_chain = ok result := by
   apply BeaconcryptCore.PanicFreedom.Structural.ratchet_refined_RefinedRatchet_from_counters_total
 
 -- Extracted operation: ratchet.refined.RefinedRatchet.impl.receive_chain
-theorem operation_308 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_312 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (self : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material) :
     ∃ result, ratchet.refined.RefinedRatchet.impl.receive_chain (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_refined_RefinedRatchet_impl_receive_chain_total
 
 -- Extracted operation: ratchet.refined.RefinedRatchet.impl.send_chain
-theorem operation_309 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_313 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (self : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material) :
     ∃ result, ratchet.refined.RefinedRatchet.impl.send_chain (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Trivial.ratchet_refined_RefinedRatchet_impl_send_chain_total
 
 -- Extracted operation: ratchet.refined.RefinedRatchet.new
-theorem operation_310 {SendChain : Type} {ReceiveChain : Type} (Material : Type)
+theorem operation_314 {SendChain : Type} {ReceiveChain : Type} (Material : Type)
   (send_chain : SendChain) (receive_chain : ReceiveChain) :
     ∃ result, ratchet.refined.RefinedRatchet.new (SendChain := SendChain) (ReceiveChain := ReceiveChain) Material send_chain receive_chain = ok result := by
   apply BeaconcryptCore.PanicFreedom.Structural.ratchet_refined_RefinedRatchet_new_total
 
 -- Extracted operation: ratchet.refined.RefinedRatchet.receive_cache_len
-theorem operation_311 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_315 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (self : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material) :
     ∃ result, ratchet.refined.RefinedRatchet.receive_cache_len (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Structural.ratchet_refined_RefinedRatchet_receive_cache_len_total
 
 -- Extracted operation: ratchet.refined.RefinedRatchet.receive_entry_at
-theorem operation_312 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_316 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (self : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
   (slot : Std.U8) :
     ∃ result, ratchet.refined.RefinedRatchet.receive_entry_at (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) self slot = ok result := by
   apply beaconcrypt_core.ratchet.refined.RefinedRatchet.receive_entry_at_total
 
 -- Extracted operation: ratchet.refined.RefinedRatchet.receive_sequence
-theorem operation_313 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_317 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (self : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material) :
     ∃ result, ratchet.refined.RefinedRatchet.receive_sequence (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Structural.ratchet_refined_RefinedRatchet_receive_sequence_total
 
 -- Extracted operation: ratchet.refined.RefinedRatchet.send_sequence
-theorem operation_314 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_318 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (self : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material) :
     ∃ result, ratchet.refined.RefinedRatchet.send_sequence (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Structural.ratchet_refined_RefinedRatchet_send_sequence_total
 
+-- Extracted operation: ratchet.refined.compact_receive_slots
+theorem operation_319 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+  (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
+  (sources : Array Std.U8 50#usize) (kept : Std.U8) :
+    ∃ result, ratchet.refined.compact_receive_slots (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) state sources kept = ok result := by
+  apply beaconcrypt_core.ratchet.refined.compact_receive_slots_ok
+
 -- Extracted operation: ratchet.refined.empty_material_slots
-theorem operation_315 (Material : Type) :
+theorem operation_320 (Material : Type) :
     ∃ result, ratchet.refined.empty_material_slots Material = ok result := by
   apply BeaconcryptCore.PanicFreedom.Structural.ratchet_refined_empty_material_slots_total
 
 -- Extracted operation: ratchet.refined.finish_refined_restore
-theorem operation_316 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_321 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (restore : ratchet.refined.RefinedRatchetRestore SendChain ReceiveChain
   Material) :
     ∃ result, ratchet.refined.finish_refined_restore (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) restore = ok result := by
   apply beaconcrypt_core.ratchet.refined.finish_refined_restore_total
 
+-- Extracted operation: ratchet.refined.future_receive_destinations_are_vacant
+theorem operation_322 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+  (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
+  (first_slot : Std.U8) (skipped : Std.U8) :
+    ∃ result, ratchet.refined.future_receive_destinations_are_vacant (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) state first_slot skipped = ok result := by
+  apply beaconcrypt_core.ratchet.refined.future_receive_destinations_are_vacant_ok
+
 -- Extracted operation: ratchet.refined.pending_receive_is_valid
-theorem operation_317 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_323 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
   (pending : ratchet.refined.PendingReceive ReceiveChain Material)
   (requested : Std.U64) :
@@ -1688,7 +1722,7 @@ theorem operation_317 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   apply beaconcrypt_core.ratchet.refined.pending_receive_is_valid_ok
 
 -- Extracted operation: ratchet.refined.pending_receive_slots_are_valid
-theorem operation_318 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_324 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
   (pending : ratchet.refined.PendingReceive ReceiveChain Material)
   (slot : Std.U8) (expected_sequence : Std.U64) (remaining : Std.U8) :
@@ -1696,28 +1730,28 @@ theorem operation_318 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   apply beaconcrypt_core.ratchet.refined.pending_receive_slots_are_valid_ok
 
 -- Extracted operation: ratchet.refined.prepare_cached_receive
-theorem operation_319 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_325 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
   (sequence : Std.U64) :
     ∃ result, ratchet.refined.prepare_cached_receive (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) state sequence = ok result := by
   apply beaconcrypt_core.ratchet.refined.prepare_cached_receive_total
 
 -- Extracted operation: ratchet.refined.publish_cached_receive
-theorem operation_320 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_326 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
   (prepared : ratchet.refined.PreparedCachedReceive) :
     ∃ result, ratchet.refined.publish_cached_receive (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) state prepared = ok result := by
   apply beaconcrypt_core.ratchet.refined.publish_cached_receive_ok
 
 -- Extracted operation: ratchet.refined.publish_future_receive
-theorem operation_321 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_327 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
   (pending : ratchet.refined.PendingReceive ReceiveChain Material) :
     ∃ result, ratchet.refined.publish_future_receive (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) state pending = ok result := by
   apply beaconcrypt_core.ratchet.refined.publish_future_receive_ok
 
 -- Extracted operation: ratchet.refined.publish_future_receive_slots
-theorem operation_322 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_328 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
   (staged_slots : Array (core.option.Option (ratchet.refined.CachedReceiveKey
   Material)) 50#usize) (slot : Std.U8) (remaining : Std.U8) :
@@ -1725,771 +1759,793 @@ theorem operation_322 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   apply beaconcrypt_core.ratchet.refined.publish_future_receive_slots_ok
 
 -- Extracted operation: ratchet.refined.receive_control_prefix_matches
-theorem operation_323 (entry : ratchet.control.RatchetState)
+theorem operation_329 (entry : ratchet.control.RatchetState)
   (committed : ratchet.control.RatchetState) (slot : Std.U8)
   (remaining : Std.U8) :
     ∃ result, ratchet.refined.receive_control_prefix_matches entry committed slot remaining = ok result := by
   apply beaconcrypt_core.ratchet.refined.receive_control_prefix_matches_ok
 
 -- Extracted operation: ratchet.refined.refined_receive_key
-theorem operation_324 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_330 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
   (sequence : Std.U64) :
     ∃ result, ratchet.refined.refined_receive_key (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) state sequence = ok result := by
   apply beaconcrypt_core.ratchet.refined.refined_receive_key_total
 
 -- Extracted operation: ratchet.refined.refined_receive_slots_are_empty
-theorem operation_325 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_331 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
   (first_slot : Std.U8) (remaining : Std.U8) :
     ∃ result, ratchet.refined.refined_receive_slots_are_empty (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) state first_slot remaining = ok result := by
   apply beaconcrypt_core.ratchet.refined.refined_receive_slots_are_empty_ok
 
+-- Extracted operation: ratchet.refined.refined_receive_slots_match_control
+theorem operation_332 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+  (state : ratchet.refined.RefinedRatchet SendChain ReceiveChain Material)
+  (first_slot : Std.U8) (remaining : Std.U8) :
+    ∃ result, ratchet.refined.refined_receive_slots_match_control (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) state first_slot remaining = ok result := by
+  apply beaconcrypt_core.ratchet.refined.refined_receive_slots_match_control_ok
+
 -- Extracted operation: ratchet.refined.refined_restore_receive_key
-theorem operation_326 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
+theorem operation_333 {SendChain : Type} {ReceiveChain : Type} {Material : Type}
   (restore : ratchet.refined.RefinedRatchetRestore SendChain ReceiveChain
   Material) (sequence : Std.U64) (material : Material) :
     ∃ result, ratchet.refined.refined_restore_receive_key (SendChain := SendChain) (ReceiveChain := ReceiveChain) (Material := Material) restore sequence material = ok result := by
   apply beaconcrypt_core.ratchet.refined.refined_restore_receive_key_total
 
 -- Extracted operation: ratchet.refined.start_refined_restore
-theorem operation_327 {SendChain : Type} {ReceiveChain : Type} (Material : Type)
+theorem operation_334 {SendChain : Type} {ReceiveChain : Type} (Material : Type)
   (send_sequence : Std.U64) (receive_sequence : Std.U64)
   (send_chain : SendChain) (receive_chain : ReceiveChain) :
     ∃ result, ratchet.refined.start_refined_restore (SendChain := SendChain) (ReceiveChain := ReceiveChain) Material send_sequence receive_sequence send_chain receive_chain = ok result := by
   apply beaconcrypt_core.ratchet.refined.start_refined_restore_total
 
 -- Extracted operation: ratchet.split_ratchet_kdf_output
-theorem operation_328 (output : Array Std.U8 76#usize) :
+theorem operation_335 (output : Array Std.U8 76#usize) :
     ∃ result, ratchet.split_ratchet_kdf_output output = ok result := by
   apply BeaconcryptCore.PanicFreedom.split_ratchet_kdf_output_ok
 
 -- Extracted operation: record.MESSAGE_OVERHEAD
-theorem operation_329  :
+theorem operation_336  :
     ∃ result, record.MESSAGE_OVERHEAD  = ok result := by
   apply BeaconcryptCore.PanicFreedom.Record.overhead_total
 
 -- Extracted operation: record.OpenAead.finish
-theorem operation_330 {Plaintext : Type} (self : record.OpenAead)
+theorem operation_337 {Plaintext : Type} (self : record.OpenAead)
   (opened : core.option.Option Plaintext) :
     ∃ result, record.OpenAead.finish (Plaintext := Plaintext) self opened = ok result := by
   apply BeaconcryptCore.PanicFreedom.Record.finish_total
 
 -- Extracted operation: record.OpenAead.request
-theorem operation_331 (self : record.OpenAead) :
+theorem operation_338 (self : record.OpenAead) :
     ∃ result, record.OpenAead.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Record.request_total
 
 -- Extracted operation: record.OpenCommitment.impl.transcript
-theorem operation_332 (self : record.OpenCommitment) :
+theorem operation_339 (self : record.OpenCommitment) :
     ∃ result, record.OpenCommitment.impl.transcript self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Record.transcript_total
 
 -- Extracted operation: record.OpenCommitment.resume
-theorem operation_333 (self : record.OpenCommitment) (commitment_matches : Bool) :
+theorem operation_340 (self : record.OpenCommitment) (commitment_matches : Bool) :
     ∃ result, record.OpenCommitment.resume self commitment_matches = ok result := by
   apply BeaconcryptCore.PanicFreedom.Record.resume_total
 
 -- Extracted operation: record.OpenCommitment.supplied_commitment
-theorem operation_334 (self : record.OpenCommitment) :
+theorem operation_341 (self : record.OpenCommitment) :
     ∃ result, record.OpenCommitment.supplied_commitment self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Record.supplied_total
 
 -- Extracted operation: record.OpenCommitment.transcript_mut
-theorem operation_335 (self : record.OpenCommitment) :
+theorem operation_342 (self : record.OpenCommitment) :
     ∃ result, record.OpenCommitment.transcript_mut self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Record.transcript_mut_total
 
 -- Extracted operation: record.OpenFrameContext.from_frame
-theorem operation_336 (ciphertext : Slice Std.U8) (associated_data : Array Std.U8 151#usize)
+theorem operation_343 (ciphertext : Slice Std.U8) (associated_data : Array Std.U8 151#usize)
   (sender_kid : Std.U64) :
     ∃ result, record.OpenFrameContext.from_frame ciphertext associated_data sender_kid = ok result := by
   apply BeaconcryptCore.PanicFreedom.Record.payload_total
 
 -- Extracted operation: record.begin_open
-theorem operation_337 (opening : ratchet.concrete.ReceiveOpen record.OpenFrameContext) :
+theorem operation_344 (opening : ratchet.concrete.ReceiveOpen record.OpenFrameContext) :
     ∃ result, record.begin_open opening = ok result := by
   apply BeaconcryptCore.PanicFreedom.Record.begin_total
 
 -- Extracted operation: record.finish_frame_read
-theorem operation_338 {Message : Type} (remaining : Slice Std.U8) (message : Message) :
+theorem operation_345 {Message : Type} (remaining : Slice Std.U8) (message : Message) :
     ∃ result, record.finish_frame_read (Message := Message) remaining message = ok result := by
   apply BeaconcryptCore.PanicFreedom.Record.complete_total
 
 -- Extracted operation: record_effects.RecordEncoding.Insts.CoreCloneClone.clone
-theorem operation_339 (self : record_effects.RecordEncoding) :
+theorem operation_346 (self : record_effects.RecordEncoding) :
     ∃ result, record_effects.RecordEncoding.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordEncoding_Insts_CoreCloneClone_clone_total
 
 -- Extracted operation: record_effects.RecordReceiveAead.finish
-theorem operation_340 {Plaintext : Type} (self : record_effects.RecordReceiveAead)
+theorem operation_347 {Plaintext : Type} (self : record_effects.RecordReceiveAead)
   (plaintext : core.option.Option Plaintext) :
     ∃ result, record_effects.RecordReceiveAead.finish (Plaintext := Plaintext) self plaintext = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordReceiveAead_finish_total
 
 -- Extracted operation: record_effects.RecordReceiveAead.request
-theorem operation_341 (self : record_effects.RecordReceiveAead) :
+theorem operation_348 (self : record_effects.RecordReceiveAead) :
     ∃ result, record_effects.RecordReceiveAead.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordReceiveAead_request_total
 
 -- Extracted operation: record_effects.RecordReceiveCommitment.resume
-theorem operation_342 (self : record_effects.RecordReceiveCommitment) (commitment_matches : Bool) :
+theorem operation_349 (self : record_effects.RecordReceiveCommitment) (commitment_matches : Bool) :
     ∃ result, record_effects.RecordReceiveCommitment.resume self commitment_matches = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordReceiveCommitment_resume_total
 
 -- Extracted operation: record_effects.RecordReceiveCommitment.supplied_commitment
-theorem operation_343 (self : record_effects.RecordReceiveCommitment) :
+theorem operation_350 (self : record_effects.RecordReceiveCommitment) :
     ∃ result, record_effects.RecordReceiveCommitment.supplied_commitment self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordReceiveCommitment_supplied_commitment_total
 
 -- Extracted operation: record_effects.RecordReceiveCommitment.transcript
-theorem operation_344 (self : record_effects.RecordReceiveCommitment) :
+theorem operation_351 (self : record_effects.RecordReceiveCommitment) :
     ∃ result, record_effects.RecordReceiveCommitment.transcript self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordReceiveCommitment_transcript_total
 
 -- Extracted operation: record_effects.RecordReceiveCommitment.transcript_mut
-theorem operation_345 (self : record_effects.RecordReceiveCommitment) :
+theorem operation_352 (self : record_effects.RecordReceiveCommitment) :
     ∃ result, record_effects.RecordReceiveCommitment.transcript_mut self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordReceiveCommitment_transcript_mut_total
 
 -- Extracted operation: record_effects.RecordReceiveKdf.cancel
-theorem operation_346 (self : record_effects.RecordReceiveKdf) :
+theorem operation_353 (self : record_effects.RecordReceiveKdf) :
     ∃ result, record_effects.RecordReceiveKdf.cancel self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordReceiveKdf_cancel_total
 
 -- Extracted operation: record_effects.RecordReceiveKdf.request
-theorem operation_347 (self : record_effects.RecordReceiveKdf) :
+theorem operation_354 (self : record_effects.RecordReceiveKdf) :
     ∃ result, record_effects.RecordReceiveKdf.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordReceiveKdf_request_total
 
 -- Extracted operation: record_effects.RecordReceiveKdf.resume
-theorem operation_348 (self : record_effects.RecordReceiveKdf)
+theorem operation_355 (self : record_effects.RecordReceiveKdf)
   (response : ratchet.RatchetKdfResponse) :
     ∃ result, record_effects.RecordReceiveKdf.resume self response = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordReceiveKdf_resume_total
 
 -- Extracted operation: record_effects.RecordSendKdf.cancel
-theorem operation_349 (self : record_effects.RecordSendKdf) :
+theorem operation_356 (self : record_effects.RecordSendKdf) :
     ∃ result, record_effects.RecordSendKdf.cancel self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordSendKdf_cancel_total
 
 -- Extracted operation: record_effects.RecordSendKdf.request
-theorem operation_350 (self : record_effects.RecordSendKdf) :
+theorem operation_357 (self : record_effects.RecordSendKdf) :
     ∃ result, record_effects.RecordSendKdf.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordSendKdf_request_total
 
 -- Extracted operation: record_effects.RecordSendKdf.resume
-theorem operation_351 (self : record_effects.RecordSendKdf) (response : ratchet.RatchetKdfResponse) :
+theorem operation_358 (self : record_effects.RecordSendKdf) (response : ratchet.RatchetKdfResponse) :
     ∃ result, record_effects.RecordSendKdf.resume self response = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.RecordSendKdf_resume_total
 
 -- Extracted operation: record_effects.SealAead.request
-theorem operation_352 (self : record_effects.SealAead) :
+theorem operation_359 (self : record_effects.SealAead) :
     ∃ result, record_effects.SealAead.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.SealAead_request_total
 
 -- Extracted operation: record_effects.SealAead.resume
-theorem operation_353 (self : record_effects.SealAead)
+theorem operation_360 (self : record_effects.SealAead)
   (detached : core.option.Option ((Slice Std.U8) × (Array Std.U8 16#usize))) :
     ∃ result, record_effects.SealAead.resume self detached = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.SealAead_resume_total
 
 -- Extracted operation: record_effects.SealCommitment.impl.transcript
-theorem operation_354 (self : record_effects.SealCommitment) :
+theorem operation_361 (self : record_effects.SealCommitment) :
     ∃ result, record_effects.SealCommitment.impl.transcript self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.SealCommitment_impl_transcript_total
 
 -- Extracted operation: record_effects.SealCommitment.resume
-theorem operation_355 (self : record_effects.SealCommitment)
+theorem operation_362 (self : record_effects.SealCommitment)
   (commitment1 : core.option.Option (Array Std.U8 64#usize)) :
     ∃ result, record_effects.SealCommitment.resume self commitment1 = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.SealCommitment_resume_total
 
 -- Extracted operation: record_effects.SealCommitment.transcript_mut
-theorem operation_356 (self : record_effects.SealCommitment) :
+theorem operation_363 (self : record_effects.SealCommitment) :
     ∃ result, record_effects.SealCommitment.transcript_mut self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.SealCommitment_transcript_mut_total
 
 -- Extracted operation: record_effects.SealFrameContext.new
-theorem operation_357 (plaintext : Slice Std.U8) (target_kid : Std.U64) (sender_kid : Std.U64)
+theorem operation_364 (plaintext : Slice Std.U8) (target_kid : Std.U64) (sender_kid : Std.U64)
   (associated_data : Array Std.U8 151#usize)
   (encoding : record_effects.RecordEncoding) :
     ∃ result, record_effects.SealFrameContext.new plaintext target_kid sender_kid associated_data encoding = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.SealFrameContext_new_total
 
 -- Extracted operation: record_effects.SealFrameContext.plaintext_request
-theorem operation_358 (self : record_effects.SealFrameContext) :
+theorem operation_365 (self : record_effects.SealFrameContext) :
     ∃ result, record_effects.SealFrameContext.plaintext_request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.SealFrameContext_plaintext_request_total
 
 -- Extracted operation: record_effects.SealFrameContext.registration
-theorem operation_359 (application : Slice Std.U8) (assigned_kid : Std.U64) (sender_kid : Std.U64)
+theorem operation_366 (application : Slice Std.U8) (assigned_kid : Std.U64) (sender_kid : Std.U64)
   (associated_data : Array Std.U8 151#usize) :
     ∃ result, record_effects.SealFrameContext.registration application assigned_kid sender_kid associated_data = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.SealFrameContext_registration_total
 
 -- Extracted operation: record_effects.SealWrite.finish
-theorem operation_360 {Output : Type} (self : record_effects.SealWrite)
+theorem operation_367 {Output : Type} (self : record_effects.SealWrite)
   (written : core.option.Option Output) :
     ∃ result, record_effects.SealWrite.finish (Output := Output) self written = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.SealWrite_finish_total
 
 -- Extracted operation: record_effects.SealWrite.request
-theorem operation_361 (self : record_effects.SealWrite) :
+theorem operation_368 (self : record_effects.SealWrite) :
     ∃ result, record_effects.SealWrite.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffectsSend.SealWrite_request_total
 
 -- Extracted operation: record_effects.begin_record_receive
-theorem operation_362 (kernel : ratchet.concrete.ConcreteRatchetKernel) (sequence : Std.U64)
+theorem operation_369 (kernel : ratchet.concrete.ConcreteRatchetKernel) (sequence : Std.U64)
   (ciphertext : Slice Std.U8) (associated_data : Array Std.U8 151#usize)
   (sender : Std.U64) :
     ∃ result, record_effects.begin_record_receive kernel sequence ciphertext associated_data sender = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.begin_record_receive_total
 
 -- Extracted operation: record_effects.begin_record_send
-theorem operation_363 (kernel : ratchet.concrete.ConcreteRatchetKernel)
+theorem operation_370 (kernel : ratchet.concrete.ConcreteRatchetKernel)
   (context : record_effects.SealFrameContext) :
     ∃ result, record_effects.begin_record_send kernel context = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffectsSend.begin_record_send_total
 
 -- Extracted operation: record_effects.normalize_receive
-theorem operation_364 (effect : ratchet.concrete.ReceiveEffect record.OpenFrameContext) :
+theorem operation_371 (effect : ratchet.concrete.ReceiveEffect record.OpenFrameContext) :
     ∃ result, record_effects.normalize_receive effect = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.normalize_receive_total
 
 -- Extracted operation: record_effects.reject_send
-theorem operation_365 (pending : ratchet.concrete.SendSeal record_effects.SealFrameContext) :
+theorem operation_372 (pending : ratchet.concrete.SendSeal record_effects.SealFrameContext) :
     ∃ result, record_effects.reject_send pending = ok result := by
   apply BeaconcryptCore.PanicFreedom.RecordEffects.reject_send_total
 
 -- Extracted operation: registration.AuthenticatedInit.into_parts
-theorem operation_366 (self : registration.AuthenticatedInit) :
+theorem operation_373 (self : registration.AuthenticatedInit) :
     ∃ result, registration.AuthenticatedInit.into_parts self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.AuthenticatedInit_into_parts_total
 
 -- Extracted operation: registration.AuthenticatedInit.registration_id
-theorem operation_367 (self : registration.AuthenticatedInit) :
+theorem operation_374 (self : registration.AuthenticatedInit) :
     ∃ result, registration.AuthenticatedInit.registration_id self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Registration.AuthenticatedInit_registration_id_total
 
 -- Extracted operation: registration.AuthenticatedResponse.into_parts
-theorem operation_368 (self : registration.AuthenticatedResponse) :
+theorem operation_375 (self : registration.AuthenticatedResponse) :
     ∃ result, registration.AuthenticatedResponse.into_parts self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.AuthenticatedResponse_into_parts_total
 
 -- Extracted operation: registration.BeaconAdHash.request
-theorem operation_369 (self : registration.BeaconAdHash) :
+theorem operation_376 (self : registration.BeaconAdHash) :
     ∃ result, registration.BeaconAdHash.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.BeaconAdHash_request_total
 
 -- Extracted operation: registration.BeaconAdHash.resume
-theorem operation_370 (self : registration.BeaconAdHash)
+theorem operation_377 (self : registration.BeaconAdHash)
   (digest : core.option.Option (Array Std.U8 64#usize)) :
     ∃ result, registration.BeaconAdHash.resume self digest = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.BeaconAdHash_resume_total
 
 -- Extracted operation: registration.BeaconEd25519Signing.request
-theorem operation_371 (self : registration.BeaconEd25519Signing) :
+theorem operation_378 (self : registration.BeaconEd25519Signing) :
     ∃ result, registration.BeaconEd25519Signing.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationSigning.ed_request_total
 
 -- Extracted operation: registration.BeaconEd25519Signing.resume
-theorem operation_372 (self : registration.BeaconEd25519Signing)
+theorem operation_379 (self : registration.BeaconEd25519Signing)
   (signed : core.option.Option (Slice Std.U8)) :
     ∃ result, registration.BeaconEd25519Signing.resume self signed = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationSigning.ed_resume_total
 
 -- Extracted operation: registration.BeaconInitHash.request
-theorem operation_373 (self : registration.BeaconInitHash) :
+theorem operation_380 (self : registration.BeaconInitHash) :
     ∃ result, registration.BeaconInitHash.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.BeaconInitHash_request_total
 
 -- Extracted operation: registration.BeaconInitHash.resume
-theorem operation_374 (self : registration.BeaconInitHash)
+theorem operation_381 (self : registration.BeaconInitHash)
   (hash : core.option.Option (Array Std.U8 64#usize)) :
     ∃ result, registration.BeaconInitHash.resume self hash = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationSigningContinuations.BeaconInitHash_resume_total
 
 -- Extracted operation: registration.BeaconInitReady.message
-theorem operation_375 (self : registration.BeaconInitReady) :
+theorem operation_382 (self : registration.BeaconInitReady) :
     ∃ result, registration.BeaconInitReady.message self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.BeaconInitReady_message_total
 
 -- Extracted operation: registration.BeaconInitReady.publish
-theorem operation_376 {Encoded : Type} (self : registration.BeaconInitReady)
+theorem operation_383 {Encoded : Type} (self : registration.BeaconInitReady)
   (encoded : core.option.Option Encoded) :
     ∃ result, registration.BeaconInitReady.publish (Encoded := Encoded) self encoded = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.BeaconInitReady_publish_total
 
 -- Extracted operation: registration.BeaconInitState.fields
-theorem operation_377 (self : registration.BeaconInitState) :
+theorem operation_384 (self : registration.BeaconInitState) :
     ∃ result, registration.BeaconInitState.fields self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.BeaconInitState_fields_total
 
 -- Extracted operation: registration.BeaconInitialKdf.request
-theorem operation_378 (self : registration.BeaconInitialKdf) :
+theorem operation_385 (self : registration.BeaconInitialKdf) :
     ∃ result, registration.BeaconInitialKdf.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.BeaconInitialKdf_request_total
 
 -- Extracted operation: registration.BeaconInitialKdf.resume
-theorem operation_379 (self : registration.BeaconInitialKdf)
+theorem operation_386 (self : registration.BeaconInitialKdf)
   (response : core.option.Option pqxdh.concrete.InitialRatchetKdfResponse) :
     ∃ result, registration.BeaconInitialKdf.resume self response = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.BeaconInitialKdf_resume_total
 
 -- Extracted operation: registration.BeaconPending.abort
-theorem operation_380 (self : registration.BeaconPending) :
+theorem operation_387 (self : registration.BeaconPending) :
     ∃ result, registration.BeaconPending.abort self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.BeaconPending_abort_total
 
 -- Extracted operation: registration.BeaconPending.aborted_state
-theorem operation_381 (self : registration.BeaconPending) :
+theorem operation_388 (self : registration.BeaconPending) :
     ∃ result, registration.BeaconPending.aborted_state self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.BeaconPending_aborted_state_total
 
 -- Extracted operation: registration.BeaconPending.server_key_id
-theorem operation_382 (self : registration.BeaconPending) :
+theorem operation_389 (self : registration.BeaconPending) :
     ∃ result, registration.BeaconPending.server_key_id self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.BeaconPending_server_key_id_total
 
 -- Extracted operation: registration.BeaconRecordAead.finish
-theorem operation_383 (self : registration.BeaconRecordAead)
+theorem operation_390 (self : registration.BeaconRecordAead)
   (plaintext : core.option.Option (Slice Std.U8)) :
     ∃ result, registration.BeaconRecordAead.finish self plaintext = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.BeaconRecordAead_finish_total
 
 -- Extracted operation: registration.BeaconRecordAead.request
-theorem operation_384 (self : registration.BeaconRecordAead) :
+theorem operation_391 (self : registration.BeaconRecordAead) :
     ∃ result, registration.BeaconRecordAead.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.BeaconRecordAead_request_total
 
 -- Extracted operation: registration.BeaconRecordCommitment.resume
-theorem operation_385 (self : registration.BeaconRecordCommitment) (commitment_matches : Bool) :
+theorem operation_392 (self : registration.BeaconRecordCommitment) (commitment_matches : Bool) :
     ∃ result, registration.BeaconRecordCommitment.resume self commitment_matches = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.BeaconRecordCommitment_resume_total
 
 -- Extracted operation: registration.BeaconRecordCommitment.supplied_commitment
-theorem operation_386 (self : registration.BeaconRecordCommitment) :
+theorem operation_393 (self : registration.BeaconRecordCommitment) :
     ∃ result, registration.BeaconRecordCommitment.supplied_commitment self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.BeaconRecordCommitment_supplied_commitment_total
 
 -- Extracted operation: registration.BeaconRecordCommitment.transcript
-theorem operation_387 (self : registration.BeaconRecordCommitment) :
+theorem operation_394 (self : registration.BeaconRecordCommitment) :
     ∃ result, registration.BeaconRecordCommitment.transcript self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.BeaconRecordCommitment_transcript_total
 
 -- Extracted operation: registration.BeaconRecordCommitment.transcript_mut
-theorem operation_388 (self : registration.BeaconRecordCommitment) :
+theorem operation_395 (self : registration.BeaconRecordCommitment) :
     ∃ result, registration.BeaconRecordCommitment.transcript_mut self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.BeaconRecordCommitment_transcript_mut_total
 
 -- Extracted operation: registration.BeaconRecordKdf.request
-theorem operation_389 (self : registration.BeaconRecordKdf) :
+theorem operation_396 (self : registration.BeaconRecordKdf) :
     ∃ result, registration.BeaconRecordKdf.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.BeaconRecordKdf_request_total
 
 -- Extracted operation: registration.BeaconRecordKdf.resume
-theorem operation_390 (self : registration.BeaconRecordKdf)
+theorem operation_397 (self : registration.BeaconRecordKdf)
   (response : core.option.Option ratchet.RatchetKdfResponse) :
     ∃ result, registration.BeaconRecordKdf.resume self response = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.BeaconRecordKdf_resume_total
 
 -- Extracted operation: registration.CompletedBeacon.into_parts
-theorem operation_391 (self : registration.CompletedBeacon) :
+theorem operation_398 (self : registration.CompletedBeacon) :
     ∃ result, registration.CompletedBeacon.into_parts self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.CompletedBeacon_into_parts_total
 
 -- Extracted operation: registration.InitEd25519Verification.request
-theorem operation_392 (self : registration.InitEd25519Verification) :
+theorem operation_399 (self : registration.InitEd25519Verification) :
     ∃ result, registration.InitEd25519Verification.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Registration.InitEd25519Verification_request_total
 
 -- Extracted operation: registration.InitEd25519Verification.resume
-theorem operation_393 (self : registration.InitEd25519Verification)
+theorem operation_400 (self : registration.InitEd25519Verification)
   (opened : core.option.Option (Slice Std.U8)) :
     ∃ result, registration.InitEd25519Verification.resume self opened = ok result := by
   apply BeaconcryptCore.PanicFreedom.Registration.InitEd25519Verification_resume_total
 
 -- Extracted operation: registration.InitHash.request
-theorem operation_394 (self : registration.InitHash) :
+theorem operation_401 (self : registration.InitHash) :
     ∃ result, registration.InitHash.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.InitHash_request_total
 
 -- Extracted operation: registration.InitHash.resume
-theorem operation_395 (self : registration.InitHash)
+theorem operation_402 (self : registration.InitHash)
   (hash : core.option.Option (Array Std.U8 64#usize)) :
     ∃ result, registration.InitHash.resume self hash = ok result := by
   apply BeaconcryptCore.PanicFreedom.Registration.InitHash_resume_total
 
 -- Extracted operation: registration.InitPacket.fields
-theorem operation_396 (self : registration.InitPacket) :
+theorem operation_403 (self : registration.InitPacket) :
     ∃ result, registration.InitPacket.fields self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.InitPacket_fields_total
 
 -- Extracted operation: registration.InitPacket.from_slices
-theorem operation_397 (identity_key : Slice Std.U8) (pre_key : Slice Std.U8)
+theorem operation_404 (identity_key : Slice Std.U8) (pre_key : Slice Std.U8)
   (one_time_key : Slice Std.U8) (pq_key : Slice Std.U8) :
     ∃ result, registration.InitPacket.from_slices identity_key pre_key one_time_key pq_key = ok result := by
   apply BeaconcryptCore.PanicFreedom.Registration.InitPacket_from_slices_total
 
 -- Extracted operation: registration.PublishedBeaconInit.into_parts
-theorem operation_398 {Encoded : Type} (self : registration.PublishedBeaconInit Encoded) :
+theorem operation_405 {Encoded : Type} (self : registration.PublishedBeaconInit Encoded) :
     ∃ result, registration.PublishedBeaconInit.into_parts (Encoded := Encoded) self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.PublishedBeaconInit_into_parts_total
 
 -- Extracted operation: registration.PublishedServerResponse.into_parts
-theorem operation_399 {Encoded : Type} (self : registration.PublishedServerResponse Encoded) :
+theorem operation_406 {Encoded : Type} (self : registration.PublishedServerResponse Encoded) :
     ∃ result, registration.PublishedServerResponse.into_parts (Encoded := Encoded) self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.PublishedServerResponse_into_parts_total
 
+-- Extracted operation: registration.RejectedResponse.abort
+theorem operation_407 (self : registration.RejectedResponse) :
+    ∃ result, registration.RejectedResponse.abort self = ok result := by
+  apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.RejectedResponse_abort_total
+
+-- Extracted operation: registration.RejectedResponse.into_pending
+theorem operation_408 (self : registration.RejectedResponse) :
+    ∃ result, registration.RejectedResponse.into_pending self = ok result := by
+  apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.RejectedResponse_into_pending_total
+
 -- Extracted operation: registration.ResponseHash.request
-theorem operation_400 (self : registration.ResponseHash) :
+theorem operation_409 (self : registration.ResponseHash) :
     ∃ result, registration.ResponseHash.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.ResponseHash_request_total
 
 -- Extracted operation: registration.ResponseHash.resume
-theorem operation_401 (self : registration.ResponseHash)
+theorem operation_410 (self : registration.ResponseHash)
   (digest : core.option.Option (Array Std.U8 64#usize)) :
     ∃ result, registration.ResponseHash.resume self digest = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationResponse.ResponseHash_resume_total
 
 -- Extracted operation: registration.ResponseMldsaVerification.request
-theorem operation_402 (self : registration.ResponseMldsaVerification) :
+theorem operation_411 (self : registration.ResponseMldsaVerification) :
     ∃ result, registration.ResponseMldsaVerification.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.ResponseMldsaVerification_request_total
 
 -- Extracted operation: registration.ResponseMldsaVerification.resume
-theorem operation_403 (self : registration.ResponseMldsaVerification) (verified : Bool) :
+theorem operation_412 (self : registration.ResponseMldsaVerification) (verified : Bool) :
     ∃ result, registration.ResponseMldsaVerification.resume self verified = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.ResponseMldsaVerification_resume_total
 
 -- Extracted operation: registration.ResponsePacket.from_slices
-theorem operation_404 (identity_key : Slice Std.U8) (ephemeral_key : Slice Std.U8)
+theorem operation_413 (identity_key : Slice Std.U8) (ephemeral_key : Slice Std.U8)
   (kem_cipher_text : Slice Std.U8) (key_id : Std.U64)
   (application : Slice Std.U8) (signature : Slice Std.U8) :
     ∃ result, registration.ResponsePacket.from_slices identity_key ephemeral_key kem_cipher_text key_id application signature = ok result := by
   apply BeaconcryptCore.PanicFreedom.Registration.ResponsePacket_from_slices_total
 
 -- Extracted operation: registration.ServerAdHash.request
-theorem operation_405 (self : registration.ServerAdHash) :
+theorem operation_414 (self : registration.ServerAdHash) :
     ∃ result, registration.ServerAdHash.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.ServerAdHash_request_total
 
 -- Extracted operation: registration.ServerAdHash.resume
-theorem operation_406 (self : registration.ServerAdHash)
+theorem operation_415 (self : registration.ServerAdHash)
   (digest : core.option.Option (Array Std.U8 64#usize)) :
     ∃ result, registration.ServerAdHash.resume self digest = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.ServerAdHash_resume_total
 
 -- Extracted operation: registration.ServerInitialKdf.request
-theorem operation_407 (self : registration.ServerInitialKdf) :
+theorem operation_416 (self : registration.ServerInitialKdf) :
     ∃ result, registration.ServerInitialKdf.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.ServerInitialKdf_request_total
 
 -- Extracted operation: registration.ServerInitialKdf.resume
-theorem operation_408 (self : registration.ServerInitialKdf)
+theorem operation_417 (self : registration.ServerInitialKdf)
   (response : core.option.Option pqxdh.concrete.InitialRatchetKdfResponse) :
     ∃ result, registration.ServerInitialKdf.resume self response = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.ServerInitialKdf_resume_total
 
 -- Extracted operation: registration.ServerInitialSeal.request
-theorem operation_409 (self : registration.ServerInitialSeal) :
+theorem operation_418 (self : registration.ServerInitialSeal) :
     ∃ result, registration.ServerInitialSeal.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.ServerInitialSeal_request_total
 
 -- Extracted operation: registration.ServerInitialSeal.resume
-theorem operation_410 (self : registration.ServerInitialSeal)
+theorem operation_419 (self : registration.ServerInitialSeal)
   (response : core.option.Option ratchet.RatchetKdfResponse) :
     ∃ result, registration.ServerInitialSeal.resume self response = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.ServerInitialSeal_resume_total
 
 -- Extracted operation: registration.ServerRecordAead.request
-theorem operation_411 (self : registration.ServerRecordAead) :
+theorem operation_420 (self : registration.ServerRecordAead) :
     ∃ result, registration.ServerRecordAead.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.ServerRecordAead_request_total
 
 -- Extracted operation: registration.ServerRecordAead.resume
-theorem operation_412 (self : registration.ServerRecordAead)
+theorem operation_421 (self : registration.ServerRecordAead)
   (detached : core.option.Option ((Slice Std.U8) × (Array Std.U8 16#usize))) :
     ∃ result, registration.ServerRecordAead.resume self detached = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.ServerRecordAead_resume_total
 
 -- Extracted operation: registration.ServerRecordCommitment.resume
-theorem operation_413 (self : registration.ServerRecordCommitment)
+theorem operation_422 (self : registration.ServerRecordCommitment)
   (commitment1 : core.option.Option (Array Std.U8 64#usize)) :
     ∃ result, registration.ServerRecordCommitment.resume self commitment1 = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.ServerRecordCommitment_resume_total
 
 -- Extracted operation: registration.ServerRecordCommitment.transcript
-theorem operation_414 (self : registration.ServerRecordCommitment) :
+theorem operation_423 (self : registration.ServerRecordCommitment) :
     ∃ result, registration.ServerRecordCommitment.transcript self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.ServerRecordCommitment_transcript_total
 
 -- Extracted operation: registration.ServerRecordCommitment.transcript_mut
-theorem operation_415 (self : registration.ServerRecordCommitment) :
+theorem operation_424 (self : registration.ServerRecordCommitment) :
     ∃ result, registration.ServerRecordCommitment.transcript_mut self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.ServerRecordCommitment_transcript_mut_total
 
 -- Extracted operation: registration.ServerRecordWrite.request
-theorem operation_416 (self : registration.ServerRecordWrite) :
+theorem operation_425 (self : registration.ServerRecordWrite) :
     ∃ result, registration.ServerRecordWrite.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.ServerRecordWrite_request_total
 
 -- Extracted operation: registration.ServerRecordWrite.resume
-theorem operation_417 (self : registration.ServerRecordWrite)
+theorem operation_426 (self : registration.ServerRecordWrite)
   (ciphertext : core.option.Option (Slice Std.U8)) :
     ∃ result, registration.ServerRecordWrite.resume self ciphertext = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.ServerRecordWrite_resume_total
 
 -- Extracted operation: registration.ServerResponseHash.request
-theorem operation_418 (self : registration.ServerResponseHash) :
+theorem operation_427 (self : registration.ServerResponseHash) :
     ∃ result, registration.ServerResponseHash.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.ServerResponseHash_request_total
 
 -- Extracted operation: registration.ServerResponseHash.resume
-theorem operation_419 (self : registration.ServerResponseHash)
+theorem operation_428 (self : registration.ServerResponseHash)
   (digest : core.option.Option (Array Std.U8 64#usize)) :
     ∃ result, registration.ServerResponseHash.resume self digest = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.ServerResponseHash_resume_total
 
 -- Extracted operation: registration.ServerResponseReady.message
-theorem operation_420 (self : registration.ServerResponseReady) :
+theorem operation_429 (self : registration.ServerResponseReady) :
     ∃ result, registration.ServerResponseReady.message self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.ServerResponseReady_message_total
 
 -- Extracted operation: registration.ServerResponseReady.publish
-theorem operation_421 {Encoded : Type} (self : registration.ServerResponseReady)
+theorem operation_430 {Encoded : Type} (self : registration.ServerResponseReady)
   (encoded : core.option.Option Encoded) :
     ∃ result, registration.ServerResponseReady.publish (Encoded := Encoded) self encoded = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.ServerResponseReady_publish_total
 
 -- Extracted operation: registration.ServerResponseSigning.request
-theorem operation_422 (self : registration.ServerResponseSigning) :
+theorem operation_431 (self : registration.ServerResponseSigning) :
     ∃ result, registration.ServerResponseSigning.request self = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.ServerResponseSigning_request_total
 
 -- Extracted operation: registration.ServerResponseSigning.resume
-theorem operation_423 (self : registration.ServerResponseSigning)
+theorem operation_432 (self : registration.ServerResponseSigning)
   (signature : core.option.Option (Slice Std.U8)) :
     ∃ result, registration.ServerResponseSigning.resume self signature = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.ServerResponseSigning_resume_total
 
 -- Extracted operation: registration.begin_beacon_completion
-theorem operation_424 (agreement1 : agreement.BeaconAgreement) :
+theorem operation_433 (agreement1 : agreement.BeaconAgreement) :
     ∃ result, registration.begin_beacon_completion agreement1 = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.begin_beacon_completion_total
 
 -- Extracted operation: registration.begin_beacon_init
-theorem operation_425 (control : pqxdh.BeaconFresh) (inputs : pqxdh.BeaconStartInputs)
+theorem operation_434 (control : pqxdh.BeaconFresh) (inputs : pqxdh.BeaconStartInputs)
   (coins : pqxdh.BeaconCoins) (server_pin : session.ServerAuthenticationPin) :
     ∃ result, registration.begin_beacon_init control inputs coins server_pin = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationSigningContinuations.begin_beacon_init_total
 
 -- Extracted operation: registration.begin_init_authentication
-theorem operation_426 (server_pin : session.ServerAuthenticationPin)
+theorem operation_435 (server_pin : session.ServerAuthenticationPin)
   (packet : registration.InitPacket) :
     ∃ result, registration.begin_init_authentication server_pin packet = ok result := by
   apply BeaconcryptCore.PanicFreedom.Registration.begin_init_authentication_total
 
 -- Extracted operation: registration.begin_response_authentication
-theorem operation_427 (pending : registration.BeaconPending)
+theorem operation_436 (pending : registration.BeaconPending)
   (packet : core.option.Option registration.ResponsePacket) :
     ∃ result, registration.begin_response_authentication pending packet = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationResponse.begin_response_authentication_total
 
 -- Extracted operation: registration.begin_server_completion
-theorem operation_428 (control : pqxdh.ServerState) (current_pin : session.ServerAuthenticationPin)
+theorem operation_437 (control : pqxdh.ServerState) (current_pin : session.ServerAuthenticationPin)
   (availability : pqxdh.KeyIdAvailability)
   (agreement1 : agreement.ServerAgreement) (application : Slice Std.U8) :
     ∃ result, registration.begin_server_completion control current_pin availability agreement1 application = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.begin_server_completion_total
 
 -- Extracted operation: registration.begin_server_pin
-theorem operation_429 (binding : pqxdh.ServerBinding) (public_key : Array Std.U8 1952#usize) :
+theorem operation_438 (binding : pqxdh.ServerBinding) (public_key : Array Std.U8 1952#usize) :
     ∃ result, registration.begin_server_pin binding public_key = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.begin_server_pin_total
 
 -- Extracted operation: registration.normalize_beacon_open
-theorem operation_430 (agreement1 : agreement.BeaconAgreement)
+theorem operation_439 (agreement1 : agreement.BeaconAgreement)
   (effect : record_effects.RecordReceiveEffect) :
     ∃ result, registration.normalize_beacon_open agreement1 effect = ok result := by
   apply BeaconcryptCore.PanicFreedom.RegistrationPublication.normalize_beacon_open_total
 
+-- Extracted operation: registration.reject_response
+theorem operation_440 (pending : registration.BeaconPending) :
+    ∃ result, registration.reject_response pending = ok result := by
+  apply BeaconcryptCore.PanicFreedom.RegistrationTrivial.reject_response_total
+
 -- Extracted operation: session.CompletedRegistrationBinding.finish
-theorem operation_431 (self : session.CompletedRegistrationBinding) (assigned_key_id : Std.U64) :
+theorem operation_441 (self : session.CompletedRegistrationBinding) (assigned_key_id : Std.U64) :
     ∃ result, session.CompletedRegistrationBinding.finish self assigned_key_id = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.CompletedRegistrationBinding_finish_total
 
 -- Extracted operation: session.CompletedRegistrationBinding.impl.associated_data
-theorem operation_432 (self : session.CompletedRegistrationBinding) :
+theorem operation_442 (self : session.CompletedRegistrationBinding) :
     ∃ result, session.CompletedRegistrationBinding.impl.associated_data self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.CompletedRegistrationBinding_associated_data_total
 
 -- Extracted operation: session.CompletedRegistrationBinding.impl.init_hash
-theorem operation_433 (self : session.CompletedRegistrationBinding) :
+theorem operation_443 (self : session.CompletedRegistrationBinding) :
     ∃ result, session.CompletedRegistrationBinding.impl.init_hash self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.CompletedRegistrationBinding_init_hash_total
 
 -- Extracted operation: session.CompletedRegistrationBinding.impl.server_pin
-theorem operation_434 (self : session.CompletedRegistrationBinding) :
+theorem operation_444 (self : session.CompletedRegistrationBinding) :
     ∃ result, session.CompletedRegistrationBinding.impl.server_pin self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.CompletedRegistrationBinding_server_pin_total
 
 -- Extracted operation: session.RegistrationBinding.ad_transcript
-theorem operation_435 (self : session.RegistrationBinding)
+theorem operation_445 (self : session.RegistrationBinding)
   (response : authentication.AdResponseFields) :
     ∃ result, session.RegistrationBinding.ad_transcript self response = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.RegistrationBinding_ad_transcript_total
 
 -- Extracted operation: session.RegistrationBinding.complete
-theorem operation_436 (self : session.RegistrationBinding)
+theorem operation_446 (self : session.RegistrationBinding)
   (transcript_hash : Array Std.U8 64#usize) :
     ∃ result, session.RegistrationBinding.complete self transcript_hash = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.RegistrationBinding_complete_total
 
 -- Extracted operation: session.RegistrationBinding.impl.init_hash
-theorem operation_437 (self : session.RegistrationBinding) :
+theorem operation_447 (self : session.RegistrationBinding) :
     ∃ result, session.RegistrationBinding.impl.init_hash self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.RegistrationBinding_init_hash_total
 
 -- Extracted operation: session.RegistrationBinding.impl.server_pin
-theorem operation_438 (self : session.RegistrationBinding) :
+theorem operation_448 (self : session.RegistrationBinding) :
     ∃ result, session.RegistrationBinding.impl.server_pin self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.RegistrationBinding_server_pin_total
 
 -- Extracted operation: session.RegistrationBinding.matches_server
-theorem operation_439 (self : session.RegistrationBinding)
+theorem operation_449 (self : session.RegistrationBinding)
   (current : session.ServerAuthenticationPin) :
     ∃ result, session.RegistrationBinding.matches_server self current = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.RegistrationBinding_matches_server_total
 
 -- Extracted operation: session.RegistrationBinding.new
-theorem operation_440 (server_pin : session.ServerAuthenticationPin)
+theorem operation_450 (server_pin : session.ServerAuthenticationPin)
   (init_hash : Array Std.U8 64#usize)
   (init_fields : authentication.OwnedInitFields) :
     ∃ result, session.RegistrationBinding.new server_pin init_hash init_fields = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.RegistrationBinding_new_total
 
 -- Extracted operation: session.ServerAuthenticationPin.Insts.CoreCloneClone.clone
-theorem operation_441 (self : session.ServerAuthenticationPin) :
+theorem operation_451 (self : session.ServerAuthenticationPin) :
     ∃ result, session.ServerAuthenticationPin.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.ServerAuthenticationPin_clone_total
 
 -- Extracted operation: session.ServerAuthenticationPin.impl.binding
-theorem operation_442 (self : session.ServerAuthenticationPin) :
+theorem operation_452 (self : session.ServerAuthenticationPin) :
     ∃ result, session.ServerAuthenticationPin.impl.binding self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.ServerAuthenticationPin_binding_total
 
 -- Extracted operation: session.ServerAuthenticationPin.impl.public_key
-theorem operation_443 (self : session.ServerAuthenticationPin) :
+theorem operation_453 (self : session.ServerAuthenticationPin) :
     ∃ result, session.ServerAuthenticationPin.impl.public_key self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.ServerAuthenticationPin_public_key_total
 
 -- Extracted operation: session.ServerAuthenticationPin.new
-theorem operation_444 (binding : pqxdh.ServerBinding) (public_key : Array Std.U8 1952#usize) :
+theorem operation_454 (binding : pqxdh.ServerBinding) (public_key : Array Std.U8 1952#usize) :
     ∃ result, session.ServerAuthenticationPin.new binding public_key = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.ServerAuthenticationPin_new_total
 
 -- Extracted operation: session.SessionBinding.Insts.CoreCloneClone.clone
-theorem operation_445 (self : session.SessionBinding) :
+theorem operation_455 (self : session.SessionBinding) :
     ∃ result, session.SessionBinding.Insts.CoreCloneClone.clone self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.SessionBinding_clone_total
 
 -- Extracted operation: session.SessionBinding.from_trusted_metadata
-theorem operation_446 (server_binding : pqxdh.ServerBinding) (assigned_key_id : Std.U64)
+theorem operation_456 (server_binding : pqxdh.ServerBinding) (assigned_key_id : Std.U64)
   (beacon_identity_public_key : Array Std.U8 32#usize)
   (session_transcript_hash : Array Std.U8 64#usize) :
     ∃ result, session.SessionBinding.from_trusted_metadata server_binding assigned_key_id beacon_identity_public_key session_transcript_hash = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.SessionBinding_from_trusted_metadata_total
 
 -- Extracted operation: session.SessionBinding.impl.assigned_key_id
-theorem operation_447 (self : session.SessionBinding) :
+theorem operation_457 (self : session.SessionBinding) :
     ∃ result, session.SessionBinding.impl.assigned_key_id self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.SessionBinding_assigned_key_id_total
 
 -- Extracted operation: session.SessionBinding.impl.associated_data
-theorem operation_448 (self : session.SessionBinding) :
+theorem operation_458 (self : session.SessionBinding) :
     ∃ result, session.SessionBinding.impl.associated_data self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.SessionBinding_associated_data_total
 
 -- Extracted operation: session.SessionBinding.impl.beacon_identity_public_key
-theorem operation_449 (self : session.SessionBinding) :
+theorem operation_459 (self : session.SessionBinding) :
     ∃ result, session.SessionBinding.impl.beacon_identity_public_key self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.SessionBinding_beacon_identity_public_key_total
 
 -- Extracted operation: session.SessionBinding.impl.server_binding
-theorem operation_450 (self : session.SessionBinding) :
+theorem operation_460 (self : session.SessionBinding) :
     ∃ result, session.SessionBinding.impl.server_binding self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.SessionBinding_server_binding_total
 
 -- Extracted operation: session.SessionBinding.impl.session_transcript_hash
-theorem operation_451 (self : session.SessionBinding) :
+theorem operation_461 (self : session.SessionBinding) :
     ∃ result, session.SessionBinding.impl.session_transcript_hash self = ok result := by
   apply BeaconcryptCore.PanicFreedom.SessionBinding.SessionBinding_session_transcript_hash_total
 
 -- Extracted operation: transport.CborLength.bytes
-theorem operation_452 (self : transport.CborLength) (byte_length : Std.Usize) :
+theorem operation_462 (self : transport.CborLength) (byte_length : Std.Usize) :
     ∃ result, transport.CborLength.bytes self byte_length = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.cbor_length_bytes_total
 
 -- Extracted operation: transport.CborLength.finish
-theorem operation_453 (self : transport.CborLength) :
+theorem operation_463 (self : transport.CborLength) :
     ∃ result, transport.CborLength.finish self = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.cbor_length_finish_total
 
 -- Extracted operation: transport.CborLength.integer
-theorem operation_454 (self : transport.CborLength) (value : Std.U64) :
+theorem operation_464 (self : transport.CborLength) (value : Std.U64) :
     ∃ result, transport.CborLength.integer self value = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.cbor_length_integer_total
 
 -- Extracted operation: transport.CborLength.new
-theorem operation_455  :
+theorem operation_465  :
     ∃ result, transport.CborLength.new  = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.cbor_length_new_total
 
 -- Extracted operation: transport.admit_frame
-theorem operation_456 (sequence : Std.U64) (sender : Std.U64) (ciphertext : Slice Std.U8)
+theorem operation_466 (sequence : Std.U64) (sender : Std.U64) (ciphertext : Slice Std.U8)
   (expected_sender : Std.U64) :
     ∃ result, transport.admit_frame sequence sender ciphertext expected_sender = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.admit_frame_total
 
 -- Extracted operation: transport.argument_len
-theorem operation_457 (value : Std.U64) :
+theorem operation_467 (value : Std.U64) :
     ∃ result, transport.argument_len value = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.argument_len_total
 
 -- Extracted operation: transport.complete_message_size_admitted
-theorem operation_458 (length : Std.Usize) :
+theorem operation_468 (length : Std.Usize) :
     ∃ result, transport.complete_message_size_admitted length = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.complete_message_size_admitted_total
 
 -- Extracted operation: transport.encoded_frame_len
-theorem operation_459 (sequence : Std.U64) (sender : Std.U64) (ciphertext_length : Std.Usize) :
+theorem operation_469 (sequence : Std.U64) (sender : Std.U64) (ciphertext_length : Std.Usize) :
     ∃ result, transport.encoded_frame_len sequence sender ciphertext_length = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.encoded_frame_len_total
 
 -- Extracted operation: transport.encoded_init_len
-theorem operation_460 (lengths : Array Std.Usize 4#usize) :
+theorem operation_470 (lengths : Array Std.Usize 4#usize) :
     ∃ result, transport.encoded_init_len lengths = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.encoded_init_len_total
 
 -- Extracted operation: transport.encoded_response_len
-theorem operation_461 (lengths : Array Std.Usize 5#usize) (assigned_key_id : Std.U64) :
+theorem operation_471 (lengths : Array Std.Usize 5#usize) (assigned_key_id : Std.U64) :
     ∃ result, transport.encoded_response_len lengths assigned_key_id = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.encoded_response_len_total
 
 -- Extracted operation: transport.normalize_registration_application
-theorem operation_462 (application : core.option.Option (Slice Std.U8)) :
+theorem operation_472 (application : core.option.Option (Slice Std.U8)) :
     ∃ result, transport.normalize_registration_application application = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.normalize_registration_application_total
 
 -- Extracted operation: transport.protected_frame_len
-theorem operation_463 (plaintext_length : Std.Usize) (sequence : Std.U64) (sender : Std.U64) :
+theorem operation_473 (plaintext_length : Std.Usize) (sequence : Std.U64) (sender : Std.U64) :
     ∃ result, transport.protected_frame_len plaintext_length sequence sender = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.protected_frame_len_total
 
 -- Extracted operation: transport.registration_response_len
-theorem operation_464 (application_length : Std.Usize) (assigned_key_id : Std.U64) :
+theorem operation_474 (application_length : Std.Usize) (assigned_key_id : Std.U64) :
     ∃ result, transport.registration_response_len application_length assigned_key_id = ok result := by
   apply BeaconcryptCore.PanicFreedom.Transport.registration_response_len_total
 
@@ -2961,7 +3017,17 @@ run_cmd do
       ``operation_461,
       ``operation_462,
       ``operation_463,
-      ``operation_464
+      ``operation_464,
+      ``operation_465,
+      ``operation_466,
+      ``operation_467,
+      ``operation_468,
+      ``operation_469,
+      ``operation_470,
+      ``operation_471,
+      ``operation_472,
+      ``operation_473,
+      ``operation_474
     ] do
     for dependency in ← Lean.collectAxioms declaration do
       unless allowed.contains dependency do

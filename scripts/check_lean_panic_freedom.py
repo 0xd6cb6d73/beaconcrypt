@@ -17,8 +17,8 @@ import check_core_source_coverage
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9.]*\Z")
 DECLARATION = re.compile(r"^(?:@\[[^\]]*\]\s*)?def\s+([\w.]+)", re.M)
-# Reviewed current transcript AD151/CTX227 model and distinct initial/message KDF domains; historical identity-only ideal models retain explicit width boundaries.
-IDEAL_MODEL_DIGEST = "81be6c676d862d46f12ee70ab249309312f4d87cd40e6877998bb0d703204a7e"
+# Reviewed current transcript AD151/CTX227 model and distinct initial/message KDF domains; historical identity-only ideal models retain explicit width boundaries. The ratchet receive model evicts the oldest skipped keys instead of refusing gaps (owner-approved 2026-12-04).
+IDEAL_MODEL_DIGEST = "d37ace06918adc0dcf5611c59515720f2cd04e3a215a6d55cba0e21173ed1496"
 
 
 def check_models(proof_root: Path) -> None:
