@@ -7,7 +7,7 @@
       ],
       "execution_boundary": "normality requires a selected interpreter plus correspondence and execution contracts",
       "native_RustM_totality_certificate": false,
-      "sha256": "c76c81281d9a7448d5e0843f0ff89c87274f982f87b328f23d3652fa6a18c51b"
+      "sha256": "022c97ea96fd174b4dccc5596bd11d22a69426e43846355263a6555b2277b7f1"
     },
     "AdapterBeaconConstructorRequestExtraction": {
       "classification": "interpreter-request-or-observation-lift",

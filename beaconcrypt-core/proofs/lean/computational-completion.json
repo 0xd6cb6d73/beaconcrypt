@@ -3734,6 +3734,9 @@
         "theorem body_owners",
         "theorem raw_safe",
         "theorem raw_owners",
+        "theorem env_pool",
+        "theorem authentication_env",
+        "theorem rejected_pool",
         "theorem body_ready"
       ],
       "guards": [
@@ -3744,7 +3747,10 @@
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.body_owners' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.body_owners",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.raw_safe' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.raw_safe",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.raw_owners' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.raw_owners",
-        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.body_ready' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.body_ready"
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.body_ready' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.body_ready",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.env_pool' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.env_pool",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.authentication_env' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.authentication_env",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.rejected_pool' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.rejected_pool"
       ]
     },
     {
@@ -3864,6 +3870,7 @@
       "path": "beaconcrypt-core/proofs/lean/BeaconcryptCore/Computational/RegistrationNativeFinishTerminalTree.lean",
       "category": "handwritten-lean",
       "declarations": [
+        "theorem reject_tree",
         "theorem abort_tree",
         "theorem install_tree",
         "theorem execute_exact"
@@ -3871,7 +3878,8 @@
       "guards": [
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishTerminalTree.abort_tree' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishTerminalTree.abort_tree",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishTerminalTree.install_tree' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishTerminalTree.install_tree",
-        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishTerminalTree.execute_exact' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishTerminalTree.execute_exact"
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishTerminalTree.execute_exact' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishTerminalTree.execute_exact",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishTerminalTree.reject_tree' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishTerminalTree.reject_tree"
       ]
     },
     {
@@ -12971,6 +12979,9 @@
         "private theorem phase_keeps",
         "theorem create",
         "private theorem abort_return",
+        "private theorem keeps_from",
+        "private theorem bind_from",
+        "private theorem restore_from",
         "theorem finish",
         "private theorem beacon",
         "theorem handler"
@@ -13367,11 +13378,15 @@
       "category": "handwritten-lean",
       "declarations": [
         "theorem install_exact",
+        "private theorem updatePhase_run",
+        "private theorem restore_list",
+        "theorem finishWith_rejected_public",
         "theorem legacy"
       ],
       "guards": [
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformBeaconFinish.install_exact' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformBeaconFinish.install_exact",
-        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformBeaconFinish.legacy' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformBeaconFinish.legacy"
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformBeaconFinish.legacy' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformBeaconFinish.legacy",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformBeaconFinish.finishWith_rejected_public' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformBeaconFinish.finishWith_rejected_public"
       ]
     },
     {
@@ -22251,6 +22266,8 @@
       "path": "beaconcrypt-core/proofs/lean/BeaconcryptCore/Computational/RegistrationNativePlatformLorIdealBeaconFinish.lean",
       "category": "handwritten-lean",
       "declarations": [
+        "private theorem rejected_run",
+        "private theorem pure_apply_state",
         "theorem effects_source",
         "theorem finish_source"
       ],
@@ -22263,6 +22280,8 @@
       "path": "beaconcrypt-core/proofs/lean/BeaconcryptCore/Computational/RegistrationNativePlatformLorIdealBeaconMap.lean",
       "category": "handwritten-lean",
       "declarations": [
+        "private theorem rejected_run",
+        "private theorem pure_apply_state",
         "private theorem effects",
         "theorem afterPrepared_source",
         "theorem phase_source",
@@ -22492,6 +22511,8 @@
       "path": "beaconcrypt-core/proofs/lean/BeaconcryptCore/Computational/RegistrationNativePlatformLorIdealOrdinaryFinish.lean",
       "category": "handwritten-lean",
       "declarations": [
+        "private theorem rejected_run",
+        "private theorem pure_apply_state",
         "theorem effects",
         "theorem demand",
         "theorem afterPrepared_source",
@@ -29242,6 +29263,9 @@
         "private theorem abort_return",
         "private theorem install_keeps",
         "private theorem after_keeps",
+        "private theorem keeps_from",
+        "private theorem bind_from",
+        "private theorem restore_from",
         "theorem finish",
         "theorem native_finish",
         "private theorem map_apply",
@@ -31318,6 +31342,7 @@
         "private theorem authentication_zero",
         "private theorem record_zero",
         "private theorem updatePhase_zero",
+        "private theorem restore_zero",
         "private theorem afterAuthentication_zero",
         "theorem finish_zero",
         "theorem beacon_bound",
@@ -33044,6 +33069,7 @@
         "private theorem continuation_safe",
         "private theorem afterAuthentication_safe",
         "private theorem rejected_safe",
+        "private theorem restored_safe",
         "private theorem choice_safe",
         "private theorem active_safe",
         "theorem finish_safe"
@@ -33896,12 +33922,14 @@
       "declarations": [
         "theorem prefix_quiet",
         "theorem rejected_quiet",
+        "theorem restored_quiet",
         "theorem source_factor"
       ],
       "guards": [
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.prefix_quiet' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.prefix_quiet",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.rejected_quiet",
-        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.source_factor' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.source_factor"
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.source_factor' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.source_factor",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconPrefix.restored_quiet"
       ]
     },
     {
@@ -37386,6 +37414,7 @@
       "category": "handwritten-lean",
       "declarations": [
         "private theorem lift_run",
+        "private theorem map_run",
         "private theorem pure_run",
         "theorem after",
         "theorem accepted",
@@ -37400,7 +37429,9 @@
     {
       "path": "beaconcrypt-core/proofs/lean/BeaconcryptCore/Computational/RegistrationNativePlatformPublicAdapterFinishLoggedClosedSource.lean",
       "category": "handwritten-lean",
-      "declarations": [],
+      "declarations": [
+        "theorem after"
+      ],
       "guards": [
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterFinishLoggedClosedSource.first' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterFinishLoggedClosedSource.first",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterFinishLoggedClosedSource.code' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterFinishLoggedClosedSource.code",
@@ -37680,6 +37711,7 @@
       "declarations": [
         "private theorem lift_run",
         "private theorem pure_run",
+        "private theorem map_run",
         "theorem first_run",
         "theorem after_cut",
         "theorem accepted_cut",
@@ -37719,6 +37751,7 @@
       "category": "handwritten-lean",
       "declarations": [
         "private theorem lift_run",
+        "private theorem map_run",
         "private theorem pure_run",
         "private theorem after",
         "private theorem accepted",
@@ -50224,6 +50257,7 @@
       "declarations": [
         "theorem prepare_frontend_hash",
         "private theorem rejected_frontend_hash",
+        "private theorem restored_frontend_hash",
         "private theorem choice_tail_hash",
         "theorem active_tail_hash",
         "theorem prepare_tail_hash"
@@ -50245,6 +50279,7 @@
         "private theorem response_frontend_admin",
         "private theorem prepare_frontend_admin",
         "private theorem rejected_frontend_admin",
+        "private theorem restored_frontend_admin",
         "private theorem choice_tail_admin",
         "private theorem active_tail_admin",
         "theorem prepare_tail_admin"
@@ -50259,6 +50294,7 @@
       "declarations": [
         "theorem prepare_frontend_coins",
         "private theorem rejected_frontend_coins",
+        "private theorem restored_frontend_coins",
         "private theorem choice_tail_coins",
         "theorem active_tail_coins",
         "theorem prepare_tail_coins"
@@ -50497,6 +50533,7 @@
         "private theorem rejected_fee",
         "theorem prefix_prepare_fee",
         "private theorem after_authentication_fee",
+        "private theorem restored_fee",
         "private theorem choice_fee",
         "private theorem active_fee",
         "private theorem finish_body_fee",
@@ -53528,6 +53565,7 @@
         "private theorem authentication_install_free",
         "private theorem prefix_install_free",
         "private theorem rejected_install_free",
+        "private theorem restored_install_free",
         "theorem beacon_prefix_hidden_free",
         "theorem beacon_rejected_hidden_free",
         "private theorem choice_hidden_free",
@@ -54889,6 +54927,7 @@
         "theorem entryAfter_stable",
         "theorem prepare_stable",
         "theorem rejected_stable",
+        "theorem restored_stable",
         "theorem worldTail_program",
         "theorem masked_view",
         "theorem front_of_tail",
@@ -55672,6 +55711,7 @@
         "theorem finish_restrict_frozen",
         "theorem finish_route_frozen",
         "theorem finish_frontend_indices",
+        "private theorem front_restored",
         "theorem finish_choice_indices",
         "theorem finish_active_indices",
         "private theorem finish_get_indices",
@@ -56325,6 +56365,7 @@
         "theorem kk_authentication",
         "theorem kk_prepare",
         "theorem kk_rejected",
+        "theorem kk_restored",
         "theorem kk_record_read",
         "theorem kk_opening",
         "theorem kk_install",
@@ -56624,6 +56665,7 @@
         "theorem rankUp_trans",
         "theorem rankUp_append",
         "theorem rankUp_set",
+        "theorem rankUp_restore",
         "theorem phaseSame_refl",
         "theorem phaseSame_trans",
         "theorem phaseSame_get",
@@ -62471,6 +62513,7 @@
         "private theorem map_apply",
         "private theorem lift_old_map",
         "private theorem nested_map",
+        "private theorem effect_value",
         "theorem abort_value",
         "theorem terminal"
       ],
@@ -71331,6 +71374,7 @@
         "private theorem pending_step_valid_map",
         "private theorem update_cached_map",
         "theorem resume_map",
+        "private theorem vacant_map",
         "theorem begin_map",
         "theorem normalResume_map",
         "theorem normalBegin_map",
@@ -72600,8 +72644,12 @@
         "private theorem native_prepare_authentication_run",
         "theorem prepare_authentication_source",
         "theorem prepare_authentication_prefix",
+        "theorem restored_base_run",
+        "theorem restored_base_source",
+        "theorem restored_base_prefix",
         "private theorem prepare_map_run",
         "private theorem finished_rejected_source",
+        "private theorem finished_restored_source",
         "theorem prepare_choice_source",
         "theorem prepare_choice_prefix"
       ],
@@ -72609,6 +72657,9 @@
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.prepareAuthentication' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.prepareAuthentication",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.prepare_authentication_source' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.prepare_authentication_source",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.prepare_authentication_prefix' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.prepare_authentication_prefix",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.restored_base_run' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.restored_base_run",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.restored_base_source' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.restored_base_source",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.restored_base_prefix' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.restored_base_prefix",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.prepareChoice' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.prepareChoice",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.prepare_choice_source' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.prepare_choice_source",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.prepare_choice_prefix' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsCtxSlot.Component.BeaconFinish.prepare_choice_prefix"
@@ -77978,6 +78029,8 @@
       "category": "handwritten-lean",
       "declarations": [
         "private theorem finished_rejected_source",
+        "private theorem beacon_restored_source",
+        "private theorem finished_restored_source",
         "theorem prepare_choice_source",
         "theorem prepare_active_source",
         "theorem prepare_finish_source",
@@ -81993,9 +82046,13 @@
     {
       "path": "beaconcrypt-core/proofs/lean/BeaconcryptCore/Computational/RegistrationNativePlatformPublicAdapterLiveFsHandleWordFinishPrepare.lean",
       "category": "handwritten-lean",
-      "declarations": [],
+      "declarations": [
+        "theorem beacon_restored_run"
+      ],
       "guards": [
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.beaconRejectedH' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.beaconRejectedH",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.beaconRestoredH' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.beaconRestoredH",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.beacon_restored_run' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.beacon_restored_run",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.prepareChoiceH' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.prepareChoiceH",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.prepareActiveH' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.prepareActiveH",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.prepareFinishH' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleWord.prepareFinishH"
@@ -82547,6 +82604,7 @@
         "private theorem preparation_queries",
         "theorem beacon_phase_cost",
         "theorem beacon_rejected_cost",
+        "private theorem beacon_restored_cost",
         "private theorem prepare_choice_budget",
         "theorem finish_prepare_cost",
         "theorem beacon_install_kernel_cost",
@@ -84648,6 +84706,8 @@
       "category": "handwritten-lean",
       "declarations": [
         "theorem finish_rejected_view",
+        "theorem projected_owners_restored",
+        "theorem finish_restored_view",
         "theorem finish_choice_view",
         "theorem finish_active_view",
         "theorem finish_active_owner_exact",
@@ -87062,6 +87122,7 @@
         "private theorem install_safe",
         "private theorem authentication_program",
         "private theorem prepare_auth_safe",
+        "private theorem restored_safe",
         "private theorem choice_safe",
         "private theorem active_safe",
         "private theorem prepared_safe",
@@ -88336,6 +88397,7 @@
         "private theorem install_safe",
         "private theorem authentication_program",
         "private theorem prepare_auth_safe",
+        "private theorem restored_safe",
         "private theorem choice_safe",
         "private theorem active_safe",
         "private theorem prepared_safe",
@@ -94954,8 +95016,8 @@
         "private theorem authentication_owner_frame",
         "theorem authentication_owners",
         "theorem prepareAuthentication_owners",
-        "private theorem prepareChoice_frame",
         "theorem prepareChoice_owners",
+        "private theorem restore_after_abort",
         "theorem prepareActive_owners",
         "theorem prepareActive_at"
       ],
@@ -98595,6 +98657,7 @@
         "theorem metadata_opening_initial",
         "theorem metadata_install",
         "theorem metadata_post",
+        "private theorem metadata_restored",
         "theorem metadata_prepare_choice",
         "theorem metadata_prepare_active",
         "theorem metadata_prepare_finish",
@@ -100960,6 +101023,7 @@
       "path": "beaconcrypt-core/proofs/lean/BeaconcryptCore/Computational/RegistrationNativePlatformPublicAdapterLiveFsReachabilityControlsReceiveAheadFinishBeacon.lean",
       "category": "handwritten-lean",
       "declarations": [
+        "private theorem lift_map",
         "private theorem body_direct",
         "private theorem lower_map",
         "private theorem direct_record",
@@ -101376,6 +101440,7 @@
       "path": "beaconcrypt-core/proofs/lean/BeaconcryptCore/Computational/RegistrationNativePlatformPublicAdapterLiveFsReachabilityControlsResidualFinish.lean",
       "category": "handwritten-lean",
       "declarations": [
+        "private theorem lift_map",
         "private theorem body_direct",
         "private theorem lower_map",
         "private theorem authentication_shape",
@@ -102567,6 +102632,7 @@
         "theorem frontend_support",
         "theorem frontend_frame",
         "theorem rejected_result",
+        "theorem restored_result",
         "theorem native_simulation_support",
         "theorem prepare_shape",
         "theorem continuation_completed"
@@ -102577,7 +102643,8 @@
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.rejected_result' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.rejected_result",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.native_simulation_support' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.native_simulation_support",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.prepare_shape' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.prepare_shape",
-        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.continuation_completed' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.continuation_completed"
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.continuation_completed' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.continuation_completed",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.restored_result' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomFinish.restored_result"
       ]
     },
     {
@@ -102630,6 +102697,7 @@
         "private theorem abort_keeps",
         "private theorem readonly_keeps",
         "private theorem abort_pure_keeps",
+        "private theorem restored_keeps",
         "private theorem install_keeps",
         "private theorem prepare_keeps",
         "private theorem afterAgreement_keeps",
@@ -103171,6 +103239,7 @@
         "private theorem afterAgreement_keeps",
         "theorem afterAgreement_done",
         "theorem rejected_done",
+        "theorem restored_done",
         "theorem prepare_done",
         "theorem prepare_consumes"
       ],
@@ -103178,7 +103247,8 @@
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.afterAgreement_done' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.afterAgreement_done",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.rejected_done' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.rejected_done",
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.prepare_done' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.prepare_done",
-        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.prepare_consumes' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.prepare_consumes"
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.prepare_consumes' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.prepare_consumes",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.restored_done' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsRootIndexBeaconAtomTags.restored_done"
       ]
     },
     {
@@ -103500,6 +103570,7 @@
         "private theorem abort_keeps",
         "private theorem readonly_keeps",
         "private theorem abort_pure_keeps",
+        "private theorem restored_keeps",
         "private theorem install_keeps",
         "private theorem prepare_keeps",
         "private theorem afterAgreement_keeps",
@@ -105164,6 +105235,7 @@
         "private theorem build_pin_receipt",
         "private theorem prefix_facts",
         "private theorem lower_keys",
+        "private theorem lift_map",
         "private theorem body_direct",
         "private theorem authentication_shape",
         "private theorem agreement_root",
@@ -113120,6 +113192,7 @@
       "path": "beaconcrypt-core/proofs/lean/BeaconcryptCore/Computational/RegistrationNativePlatformSecretWordAtomOwnerAttempts.lean",
       "category": "handwritten-lean",
       "declarations": [
+        "private theorem trace_bound",
         "private theorem trace_cost",
         "theorem query_credit",
         "theorem program_credit",
@@ -113140,6 +113213,7 @@
         "private theorem abort_free",
         "theorem complete",
         "private theorem map_apply",
+        "private theorem lower_support",
         "theorem local_finish"
       ],
       "guards": [
@@ -114217,16 +114291,16 @@
         "private theorem program_keeps",
         "private theorem chosen_keeps",
         "private theorem complete_keeps",
+        "theorem complete_terminal",
         "private theorem prepared_keeps",
         "private theorem phase_keeps'",
-        "private theorem authenticated_keeps",
-        "private theorem suffix_keeps",
         "theorem finish_terminal",
         "theorem finish_consumes"
       ],
       "guards": [
         "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordOwnerFinishCredit.finish_terminal' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordOwnerFinishCredit.finish_terminal",
-        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordOwnerFinishCredit.finish_consumes' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordOwnerFinishCredit.finish_consumes"
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordOwnerFinishCredit.finish_consumes' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordOwnerFinishCredit.finish_consumes",
+        "/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordOwnerFinishCredit.complete_terminal' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformSecretWordOwnerFinishCredit.complete_terminal"
       ]
     },
     {
@@ -120992,6 +121066,7 @@
       "declarations": [
         "theorem simulation_support",
         "theorem aborted_eq",
+        "theorem outputEnding_ofResult",
         "theorem record_output",
         "theorem accepted_output",
         "theorem program_output",
@@ -121001,6 +121076,7 @@
       "guards": [
         "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.simulation_support' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.simulation_support",
         "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.aborted_eq' does not depend on any axioms -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.aborted_eq",
+        "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.outputEnding_ofResult' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.outputEnding_ofResult",
         "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.record_output' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.record_output",
         "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.accepted_output' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.accepted_output",
         "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.program_output' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.program_output",
@@ -121185,11 +121261,13 @@
       "declarations": [
         "theorem record_source",
         "theorem accepted_source",
+        "theorem restored_self",
         "theorem source_active"
       ],
       "guards": [
         "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishTree.record_source' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicFinishTree.record_source",
         "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishTree.accepted_source' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicFinishTree.accepted_source",
+        "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishTree.restored_self' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicFinishTree.restored_self",
         "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishTree.source_active' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicFinishTree.source_active"
       ]
     },
@@ -122738,6 +122816,7 @@
       "path": "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/AdapterPublicWrapperChildren.lean",
       "category": "handwritten-lean",
       "declarations": [
+        "theorem authenticate_response_bridge",
         "theorem init_run",
         "theorem response_run",
         "theorem init_writer_run",
@@ -122746,6 +122825,7 @@
         "theorem same_verification"
       ],
       "guards": [
+        "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicWrapperChildren.authenticate_response_bridge' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicWrapperChildren.authenticate_response_bridge",
         "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicWrapperChildren.init_run' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicWrapperChildren.init_run",
         "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicWrapperChildren.response_run' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicWrapperChildren.response_run",
         "/-- info: 'BeaconcryptCore.Refinement.AdapterPublicWrapperChildren.init_writer_run' depends on axioms: [propext,\n Classical.choice,\n Quot.sound] -/\n#guard_msgs in\n#print axioms BeaconcryptCore.Refinement.AdapterPublicWrapperChildren.init_writer_run",

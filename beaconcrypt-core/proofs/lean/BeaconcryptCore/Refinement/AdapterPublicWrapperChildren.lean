@@ -123,6 +123,12 @@ theorem same_verification (authentication : QueryImpl AuthenticationSpec m)
 
 end BeaconcryptCore.Refinement.AdapterPublicWrapperChildren
 
+/-- info: 'BeaconcryptCore.Refinement.AdapterPublicWrapperChildren.authenticate_response_bridge' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Refinement.AdapterPublicWrapperChildren.authenticate_response_bridge
+
 /-- info: 'BeaconcryptCore.Refinement.AdapterPublicWrapperChildren.init_run' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/

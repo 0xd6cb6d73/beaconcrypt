@@ -268,6 +268,18 @@ end BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.body_ready
 
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.env_pool' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.env_pool
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.authentication_env' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.authentication_env
+
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeFinishBodySafety.rejected_pool' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/

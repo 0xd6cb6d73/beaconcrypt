@@ -52,7 +52,7 @@ declare -A expected_category_counts=(
 	[control]=19
 	[generated-lean]=83
 	[generated-proverif]=1
-	[handwritten-lean]=10684
+	[handwritten-lean]=10692
 	[handwritten-proverif]=298
 	[inventory]=3
 	[lean-control]=75
@@ -560,8 +560,8 @@ require_occurrence_count 48 '_to_bitstring' \
 	"${handwritten_proverif[@]}"
 
 transcript_interface=proofs/pro-verif/production-transcript-interface.pvl
-# The ML-DSA increment adds thirty facts and seven explicit scope/layout facts.
-require_line_count 564 '^\(\* @beaconcrypt-fidelity-v1 ' "$transcript_interface" \
+# The ML-DSA increment adds thirty facts and seven explicit scope/layout facts; the receive-eviction update (fa9b6f50) adds three receive-fixture facts.
+require_line_count 567 '^\(\* @beaconcrypt-fidelity-v1 ' "$transcript_interface" \
 	"canonical production transcript fact"
 require_line_count 30 '^\(\* @beaconcrypt-fidelity-v1 mldsa\.' \
 	"$transcript_interface" "ML-DSA transcript fact"
@@ -577,7 +577,7 @@ require_line_count 56 '^\(\* @beaconcrypt-fidelity-v1 endpoint\.' \
 	"$transcript_interface" "endpoint frame-context transcript fact"
 require_line_count 38 '^\(\* @beaconcrypt-fidelity-v1 ratchet\.driver\.' \
 	"$transcript_interface" "ratchet effect-driver transcript fact"
-require_line_count 46 '^\(\* @beaconcrypt-fidelity-v1 ratchet\.receive_fixture\.' \
+require_line_count 49 '^\(\* @beaconcrypt-fidelity-v1 ratchet\.receive_fixture\.' \
 	"$transcript_interface" "finite receive-state fixture transcript fact"
 require_line_count 60 '^\(\* @beaconcrypt-fidelity-v1 registration\.lifecycle\.' \
 	"$transcript_interface" "registration lifecycle transcript fact"
@@ -699,11 +699,11 @@ require_occurrence_count 1 'event\s+BeaconBundleInitiated\(initiated_bundle\)' \
 	"beacon authenticated-bundle emitter" proofs/pro-verif/environment.pvl
 require_occurrence_count 1 'event\s+ServerBundleAccepted\(accepted_bundle\)' \
 	"server authenticated-bundle emitter" proofs/pro-verif/environment.pvl
-require_line_count 36 '^event ' proofs/pro-verif/environment.pvl \
+require_line_count 38 '^event ' proofs/pro-verif/environment.pvl \
 	"handwritten event"
 require_line_count 2 '^table ' proofs/pro-verif/environment.pvl \
 	"handwritten table"
-require_line_count 17 '^free ' proofs/pro-verif/environment.pvl \
+require_line_count 18 '^free ' proofs/pro-verif/environment.pvl \
 	"handwritten free name/channel"
 require_line_count 14 '^let [A-Z]' proofs/pro-verif/environment.pvl \
 	"handwritten process"
@@ -795,16 +795,16 @@ require_occurrence_count 1 \
 	proofs/pro-verif/reachability-queries.pvl
 require_line_count 5 '^query ' proofs/pro-verif/compromise-queries.pvl \
 	"compromise query"
-require_line_count 17 '^query ' proofs/pro-verif/failed-receive-queries.pvl \
+require_line_count 23 '^query ' proofs/pro-verif/failed-receive-queries.pvl \
 	"state-neutral receive query"
-require_line_count 12 '^query ' \
+require_line_count 14 '^query ' \
 	proofs/pro-verif/failed-receive-reachability-queries.pvl \
 	"state-neutral receive reachability query"
 require_occurrence_count 1 \
 	'query\s+transcript: establishment_transcript_t,\s*plaintext: bitstring;\s*event\(MaliciousRegistrationCommitted\(transcript,\s*plaintext\)\)\.' \
 	"state-neutral malicious establishment reachability query" \
 	proofs/pro-verif/failed-receive-reachability-queries.pvl
-require_line_count 9 '^query ' \
+require_line_count 10 '^query ' \
 	proofs/pro-verif/failed-receive-compromise-queries.pvl \
 	"state-neutral receive compromise query"
 require_line_count 2 '^query ' \
@@ -1518,7 +1518,7 @@ for ratchet_driver_mutation_family in \
 	require_occurrence_count 1 "$ratchet_driver_mutation_family" \
 		"ratchet effect-driver ${ratchet_driver_mutation_family} mutation family" "$fidelity_test" "$record_fidelity_effects"
 done
-require_line_count 1 '^const FINITE_RECEIVE_STATE_FIXTURE_MUTATION_COUNT: usize = 1_230;$' \
+require_line_count 1 '^const FINITE_RECEIVE_STATE_FIXTURE_MUTATION_COUNT: usize = 1_510;$' \
 	"$fidelity_test" "finite receive-state fixture exact mutation count"
 require_occurrence_count 1 \
 	'(?s)fn finite_receive_state_fixture_mutation_matrix_is_complete_and_rejected\(\) \{.*?assert_eq!\(mutation_count, FINITE_RECEIVE_STATE_FIXTURE_MUTATION_COUNT\);\s*\}' \
@@ -1591,7 +1591,7 @@ for initial_ratchet_mutation_family in \
 	require_occurrence_count 1 "$initial_ratchet_mutation_family" \
 		"initial-ratchet ${initial_ratchet_mutation_family} mutation family" "$fidelity_test" "$record_fidelity_effects"
 done
-require_line_count 1 '^const LATER_REGISTRATION_MUTATION_COUNT: usize = 387;$' \
+require_line_count 1 '^const LATER_REGISTRATION_MUTATION_COUNT: usize = 389;$' \
 	"$fidelity_test" "later-sequence registration exact mutation count"
 require_occurrence_count 1 \
 	'(?s)fn later_registration_mutation_matrix_is_complete_and_rejected\(\) \{.*?assert_eq!\(mutation_count, LATER_REGISTRATION_MUTATION_COUNT\);\s*\}' \
@@ -1729,11 +1729,11 @@ def once(text, value, label):
     require(text.count(value) == 1, label)
 
 expected_counts = {'ADDITIONAL': 53,
- 'AUTHENTICATION': 37,
+ 'AUTHENTICATION': 42,
  'NATIVE_AUTHENTICATION': 7,
  'AGREEMENT': 8,
  'COMPLETION': 9,
- 'BEACON_LIFECYCLE': 19,
+ 'BEACON_LIFECYCLE': 21,
  'SERVER_LIFECYCLE': 5,
  'DH_REQUESTS': 8,
  'NATIVE_AGREEMENT': 7,
@@ -1807,8 +1807,28 @@ reviewed = {'AUTHENTICATION': [("impl<'a> InitPacket",
                      'MLDSA pinned response verification before KEM, DH and installation'),
                     ("impl<'a> ResponseMldsaVerification",
                      'resume',
-                     'if!verified{returnErr(self.pending.abort());}',
+                     'if!verified{returnErr(reject_response(self.pending));}',
                      'MLDSA pinned response verification before KEM, DH and installation'),
+                    ('',
+                     'begin_response_authentication',
+                     'letpacket=matchpacket{Some(packet)=>packet,None=>returnErr(reject_response(pending)),};',
+                     'registration missing or malformed response packet keeps the pending registration'),
+                    ('',
+                     'begin_response_authentication',
+                     'letapplication_len=matchu64::try_from(packet.application.len()){Ok(length)=>length,Err(_)=>returnErr(reject_response(pending)),};',
+                     'registration response length conversion failure keeps the pending registration'),
+                    ("impl<'a> ResponseHash",
+                     'resume',
+                     'letdigest=matchdigest{Some(digest)=>digest,None=>returnErr(reject_response(self.pending)),};',
+                     'registration response transcript hash failure keeps the pending registration'),
+                    ('impl RejectedResponse',
+                     'into_pending',
+                     'self.pending',
+                     'registration rejected response returns its intact pending registration'),
+                    ('',
+                     'reject_response',
+                     'RejectedResponse{pending}',
+                     'registration rejection retains the exact pending registration'),
                     ('impl BeaconInitState',
                      'fields',
                      'InitFields{identity_key:self.started.message.identity_key(),pre_key:&self.pre_key,one_time_key:&self.one_time_key,pq_key:&self.pq_key,}',
@@ -1916,7 +1936,7 @@ reviewed = {'AUTHENTICATION': [("impl<'a> InitPacket",
                             '.sign_deterministic(request.input,&request.context)',
                             'MLDSA signing context and input'),
                            ('authenticate_response',
-                            'letverified=verify_requested(&pending.request());letpending=pending.resume(verified)?',
+                            'letverified=verify_requested(&pending.request());letpending=matchpending.resume(verified){Ok(pending)=>pending,Err(rejected)=>returnErr(ResponseFailure::Rejected(rejected)),};',
                             'MLDSA actual response verifier response')],
  'COMPLETION': [('',
                  'begin_beacon_completion',
@@ -2189,8 +2209,8 @@ selected_additional = [('core-pqxdh',
  ('auth',
   '',
   'authenticate_response',
-  'begin_response_authentication(pending,packet)?;letdigest=execute_hash(&pending.request());letpending=pending.resume(digest)?;letverified=verify_requested(&pending.request());letpending=pending.resume(verified)?;letdigest=execute_hash(&pending.request());pending.resume(digest)',
-  'MLDSA native response hash-before-verification order'),
+  'matchbeaconcrypt_core::registration::begin_response_authentication(pending,packet){Ok(pending)=>pending,Err(rejected)=>returnErr(ResponseFailure::Rejected(rejected)),};letdigest=execute_hash(&pending.request());letpending=matchpending.resume(digest){Ok(pending)=>pending,Err(rejected)=>returnErr(ResponseFailure::Rejected(rejected)),};letverified=verify_requested(&pending.request());letpending=matchpending.resume(verified){Ok(pending)=>pending,Err(rejected)=>returnErr(ResponseFailure::Rejected(rejected)),};letdigest=execute_hash(&pending.request());matchpending.resume(digest){Ok(authenticated)=>Ok(authenticated),Err(aborted)=>Err(ResponseFailure::Aborted(aborted)),}',
+  'MLDSA native response hash-before-verification order; pre-verification failures Rejected, AD hash failure Aborted'),
  ('pqxdh',
   '',
   'execute_agreement',
@@ -2305,9 +2325,9 @@ for name, statements in {
 # These validators enforce the current signature/hash order and reject retired Beacon credential stages.
 authentication = function(source, "authentication")
 for statement in [
-    'require_ordered_once(&response,&["begin_response_authentication(pending,packet)?","letverified=verify_requested(&pending.request());","letpending=pending.resume(verified)?;","letdigest=execute_hash(&pending.request());pending.resume(digest)",],"registrationresponsesignaturebeforeADhash",)?;',
+    'require_ordered_once(&response,&["begin_response_authentication(pending,packet){Ok(pending)=>pending,Err(rejected)=>returnErr(ResponseFailure::Rejected(rejected)),};","letverified=verify_requested(&pending.request());","letpending=matchpending.resume(verified){Ok(pending)=>pending,Err(rejected)=>returnErr(ResponseFailure::Rejected(rejected)),};","letdigest=execute_hash(&pending.request());matchpending.resume(digest){Ok(authenticated)=>Ok(authenticated),Err(aborted)=>Err(ResponseFailure::Aborted(aborted)),}",],"registrationresponsesignaturebeforeADhash",)?;',
     'forretiredin["InitMldsaVerification","InitAuthentication::MldsaVerificationRequested","InitServerFingerprint","beacon_mldsa","FingerprintRequested","MldsaSigningRequested",]{ifcore.contains(retired){',
-    'require_ordered_once(&verified,&["if!verified{returnErr(self.pending.abort());}","self.pending.binding.ad_transcript(","Ok(BeaconAdHash{",],"registrationverifiedServerresponsebeforeADhashing",)?;',
+    'require_ordered_once(&verified,&["if!verified{returnErr(reject_response(self.pending));}","self.pending.binding.ad_transcript(","Ok(BeaconAdHash{",],"registrationverifiedServerresponsebeforeADhashing",)?;',
     'require_ordered_once(&beacon_hash,&["None=>returnErr(self.pending.abort())","binding:self.pending.binding.complete(digest)",],"registrationBeaconfailedhashcannotcreatefinalAD",)?;',
     'require_ordered_once(&server_hash,&["None=>returnErr(crate::pqxdh::server_abort_candidate(&self.candidate))","start_server_candidate_ratchet_kdf(","binding:self.binding.complete(digest)",],"registrationServerfailedhashcannotinitializesession",)?;',
 ]:
@@ -2334,10 +2354,10 @@ for statement in [
     "contracts.extend_from_slice(ADDITIONAL);", "inAUTHENTICATION.iter().chain(COMPLETION)",
     "inAGREEMENT", "inNATIVE_AUTHENTICATION", "inBEACON_LIFECYCLE", "inDH_REQUESTS", "inNATIVE_AGREEMENT",
     "ifwanted.contains(from)", "wanted.replacen(from,to,1)",
-    'assert_eq!(count,491,"reviewedregistrationcoverageunexpectedlychanged");',
+    'assert_eq!(count,504,"reviewedregistrationcoverageunexpectedlychanged");',
 ]:
-    once(matrix, statement, f"491 exact operand/continuation controls: {statement}")
-once(function(source, "registration_failure_bypass_and_publication_order_controls_are_rejected"), "assert_eq!(count,31);", "31 failure/bypass/order controls")
+    once(matrix, statement, f"504 exact operand/continuation controls: {statement}")
+once(function(source, "registration_failure_bypass_and_publication_order_controls_are_rejected"), "assert_eq!(count,34);", "34 failure/bypass/order controls")
 once(function(source, "registration_wire_fields_and_attached_signature_roles_cannot_be_substituted"), "assert_eq!(checked,54);", "54 field/signature-role substitution controls")
 capabilities = function(source, "registration_capabilities_keep_private_provenance_and_native_erasure")
 for statement in ["pubstructAuthenticatedInit", "pubstructAuthenticatedResponse", "pubstructBeaconPending", "ZeroizeOnDrop"]:
@@ -2539,7 +2559,7 @@ for statement in ["if!declaration{breakstart;}", "b';'ifparentheses==0&&brackets
     once(function(transport, "replace_body"), statement, f"transport source mutation skips trait declarations: {statement}")
 once(function(transport, "replace_body"), "source.replace_range(open+1..end-1,body);", "transport mutations replace the actual Rust body")
 
-print("Registration/record/peer/transport fidelity inventory: 58 synchronized inputs, 32+5+3+2+1 tests, 623 registration plus 272 record plus 110 peer plus 57 transport negative controls; 87 original record control names retained")
+print("Registration/record/peer/transport fidelity inventory: 58 synchronized inputs, 32+5+3+2+1 tests, 639 registration plus 272 record plus 110 peer plus 57 transport negative controls; 87 original record control names retained")
 PY_REGISTRATION_FIDELITY
 
 require_line_count 1 \
@@ -2786,21 +2806,40 @@ require_occurrence_count 1 \
 	'let\s+maximum_gap_state\s*=\s*receive_state\(\s*capacity_sequence_52,\s*capacity_chain_53,\s*capacity_cache_51\s*\)' \
 	"successful maximum-gap 50-entry state" \
 	proofs/pro-verif/environment.pvl
+# Since fa9b6f50 the full cache no longer refuses sequence 54: a forged frame is rejected at AEAD from the unchanged full-cache state, and the authentic frame evicts exactly the oldest key (sequence 2), compacts survivors 3..51 in order and caches 53. The evicted sequence is then rejected like a replay and the surviving cached 51 is consumed.
 require_occurrence_count 1 \
-	'event\s+ReceiveCapacityRejected\(\s*capacity_session,\s*capacity_sequence_54,\s*capacity_rejected_frame,\s*maximum_gap_state\s*\)' \
-	"state-neutral capacity rejection" \
+	'event\s+ReceiveEvictionForgeryRejected\(\s*capacity_session,\s*capacity_sequence_54,\s*capacity_forged_frame,\s*maximum_gap_state\s*\)' \
+	"state-neutral eviction-leg forgery rejection" \
 	proofs/pro-verif/environment.pvl
 require_occurrence_count 1 \
-	'let\s+released_state\s*=\s*receive_state\(\s*capacity_sequence_52,\s*capacity_chain_53,\s*capacity_cache_50\s*\)' \
-	"cached success releases one capacity slot" \
+	'let\s+survivor_cache_3\s*=\s*receive_cache_entry\(\s*capacity_sequence_3,\s*capacity_material_3,\s*capacity_cache_empty\s*\)' \
+	"eviction drops the oldest cached sequence 2" \
+	proofs/pro-verif/environment.pvl
+for surviving_sequence in {4..51}; do
+	require_occurrence_count 1 \
+		'let\s+survivor_cache_'"${surviving_sequence}"'\s*=\s*receive_cache_entry\(\s*capacity_sequence_'"${surviving_sequence}"',\s*capacity_material_'"${surviving_sequence}"',\s*survivor_cache_'"$((surviving_sequence - 1))"'\s*\)' \
+		"eviction compacts surviving sequence ${surviving_sequence} in order" \
+		proofs/pro-verif/environment.pvl
+done
+require_occurrence_count 1 \
+	'let\s+evicting_cache\s*=\s*receive_cache_entry\(\s*capacity_sequence_53,\s*capacity_material_53,\s*survivor_cache_51\s*\)' \
+	"evicting future skipped-key publication" \
 	proofs/pro-verif/environment.pvl
 require_occurrence_count 1 \
-	'let\s+after_release_cache\s*=\s*receive_cache_entry\(\s*capacity_sequence_53,\s*capacity_material_53,\s*capacity_cache_50\s*\)' \
-	"post-release future skipped-key publication" \
+	'let\s+evicting_state\s*=\s*receive_state\(\s*capacity_sequence_54,\s*capacity_chain_55,\s*evicting_cache\s*\)' \
+	"evicting future target consumption state" \
 	proofs/pro-verif/environment.pvl
 require_occurrence_count 1 \
-	'let\s+after_release_state\s*=\s*receive_state\(\s*capacity_sequence_54,\s*capacity_chain_55,\s*after_release_cache\s*\)' \
-	"post-release future target consumption state" \
+	'event\s+ReceiveCachedKeyEvicted\(\s*capacity_session,\s*capacity_sequence_2,\s*capacity_material_2,\s*capacity_sequence_54,\s*maximum_gap_state,\s*evicting_state\s*\)' \
+	"authenticated eviction of exactly the oldest cached key" \
+	proofs/pro-verif/environment.pvl
+require_occurrence_count 1 \
+	'event\s+ReceiveEvictedKeyRejected\(\s*capacity_session,\s*capacity_sequence_2,\s*evicted_frame,\s*evicting_state\s*\)' \
+	"evicted sequence rejected from the eviction state" \
+	proofs/pro-verif/environment.pvl
+require_occurrence_count 1 \
+	'let\s+consumed_state\s*=\s*receive_state\(\s*capacity_sequence_54,\s*capacity_chain_55,\s*consumed_cache\s*\)' \
+	"surviving cached consumption state" \
 	proofs/pro-verif/environment.pvl
 reject_matches "successful receive target remains cached" \
 	'receive_cache_entry\(\s*(?:target_sequence|capacity_sequence_(?:52|54))\b' \
@@ -6305,9 +6344,9 @@ done
 # HB-101: live sequence-one source tokens, functional worker operations and actual owner contexts.
 live_sequence_module=proofs/lean/BeaconcryptCore/Refinement/LiveSequenceOne.lean
 require_line_count 1 '^import BeaconcryptCore.Refinement.LiveSequenceOne$' proofs/lean/BeaconcryptCore.lean "LiveSequenceOne root import"
-require_line_count 23 '^theorem ' "$live_sequence_module" "LiveSequenceOne theorem inventory"
-require_line_count 23 '^#guard_msgs in$' "$live_sequence_module" "LiveSequenceOne guarded dependencies"
-for theorem_name in RelativeFutureResult.live_cache RelativeFutureResult.live_represents live_cached_represents live_cached_material live_cached_open live_future_open live_receive_prepare ReceiveKdfTrace.live_interpretation LiveOpenRefines.finish_represents live_receive_interpretation live_send_prepare live_send_interpretation live_source_step live_source_trace live_client_trace live_supported_client live_initialize_beacon live_prepared_one live_sequence_one LiveStep.session LiveTrace.session live_commit_binding live_authenticated_client; do
+require_line_count 24 '^theorem ' "$live_sequence_module" "LiveSequenceOne theorem inventory"
+require_line_count 24 '^#guard_msgs in$' "$live_sequence_module" "LiveSequenceOne guarded dependencies"
+for theorem_name in RelativeFutureResult.live_cache RelativeFutureResult.live_represents RelativeFutureResult.live_evicting live_cached_represents live_cached_material live_cached_open live_future_open live_receive_prepare ReceiveKdfTrace.live_interpretation LiveOpenRefines.finish_represents live_receive_interpretation live_send_prepare live_send_interpretation live_source_step live_source_trace live_client_trace live_supported_client live_initialize_beacon live_prepared_one live_sequence_one LiveStep.session LiveTrace.session live_commit_binding live_authenticated_client; do
 	require_line_count 1 "^#print axioms beaconcrypt_core.ratchet.concrete.${theorem_name}$" "$live_sequence_module" "live sequence-one dependency ${theorem_name}"
 	require_line_count 1 "^theorem ${theorem_name}([[:space:]]|$)" "$live_sequence_module" "live sequence-one theorem ${theorem_name}"
 done
@@ -21678,7 +21717,7 @@ done
 require_line_count 4 '^query ' proofs/pro-verif/registration-set-admission-queries.pvl "arbitrary admission correspondences"
 require_line_count 8 '^query ' proofs/pro-verif/registration-set-response-queries.pvl "arbitrary response correspondences"
 require_line_count 1 '^set maxHyp = 2\.$' proofs/pro-verif/registration-set-response-queries.pvl "sound Horn overapproximation setting"
-require_line_count 9 '^query ' proofs/pro-verif/registration-beacon-admission-queries.pvl "Beacon admission correspondences and explicit unknown"
+require_line_count 10 '^query ' proofs/pro-verif/registration-beacon-admission-queries.pvl "Beacon admission correspondences and explicit unknown"
 require_line_count 8 '^query ' proofs/pro-verif/registration-beacon-control-queries.pvl "Beacon admission concrete controls"
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/PqxdhServerAuthCtxHandler.lean
@@ -49112,11 +49151,12 @@ require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.Registratio
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationBeaconReferenceCompiler.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationBeaconReferenceCompiler$' proofs/lean/BeaconcryptCore.lean "RegistrationBeaconReferenceCompiler root import"
 require_line_count 2 '^theorem ' "$selected_source_module" "RegistrationBeaconReferenceCompiler theorem inventory"
-require_line_count 2 '^#guard_msgs in$' "$selected_source_module" "RegistrationBeaconReferenceCompiler guarded dependencies"
+require_line_count 3 '^#guard_msgs in$' "$selected_source_module" "RegistrationBeaconReferenceCompiler guarded dependencies"
 require_line_count 1 '^theorem restore_erase([[:space:]]|$)' "$selected_source_module" "RegistrationBeaconReferenceCompiler theorem restore_erase"
 require_line_count 1 '^theorem erase_restore([[:space:]]|$)' "$selected_source_module" "RegistrationBeaconReferenceCompiler theorem erase_restore"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationBeaconReferenceCompiler\.restore_erase$' "$selected_source_module" "RegistrationBeaconReferenceCompiler dependency BeaconcryptCore.Computational.RegistrationBeaconReferenceCompiler.restore_erase"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationBeaconReferenceCompiler\.erase_restore$' "$selected_source_module" "RegistrationBeaconReferenceCompiler dependency BeaconcryptCore.Computational.RegistrationBeaconReferenceCompiler.erase_restore"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationBeaconReferenceCompiler\.Preparation\.after_ofResult$' "$selected_source_module" "RegistrationBeaconReferenceCompiler dependency BeaconcryptCore.Computational.RegistrationBeaconReferenceCompiler.Preparation.after_ofResult"
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationBeaconReferenceCompletion.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationBeaconReferenceCompletion$' proofs/lean/BeaconcryptCore.lean "RegistrationBeaconReferenceCompletion root import"
@@ -59911,16 +59951,18 @@ require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.Registratio
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationNativeSecretWordAtomLifecycleBeaconCaps.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationNativeSecretWordAtomLifecycleBeaconCaps$' proofs/lean/BeaconcryptCore.lean "RegistrationNativeSecretWordAtomLifecycleBeaconCaps root import"
-require_line_count 4 '^theorem ' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps theorem inventory"
-require_line_count 4 '^#guard_msgs in$' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps guarded dependencies"
+require_line_count 5 '^theorem ' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps theorem inventory"
+require_line_count 5 '^#guard_msgs in$' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps guarded dependencies"
 require_line_count 1 '^theorem collect_bound([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps theorem collect_bound"
 require_line_count 1 '^theorem preparation_bound([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps theorem preparation_bound"
 require_line_count 1 '^theorem complete_free([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps theorem complete_free"
 require_line_count 1 '^theorem finish_bound([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps theorem finish_bound"
+require_line_count 1 '^theorem preparation_paths([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps theorem preparation_paths"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordAtomLifecycleBeaconCaps\.collect_bound$' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomLifecycleBeaconCaps.collect_bound"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordAtomLifecycleBeaconCaps\.preparation_bound$' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomLifecycleBeaconCaps.preparation_bound"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordAtomLifecycleBeaconCaps\.complete_free$' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomLifecycleBeaconCaps.complete_free"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordAtomLifecycleBeaconCaps\.finish_bound$' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomLifecycleBeaconCaps.finish_bound"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordAtomLifecycleBeaconCaps\.preparation_paths$' "$selected_source_module" "RegistrationNativeSecretWordAtomLifecycleBeaconCaps dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordAtomLifecycleBeaconCaps.preparation_paths"
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationNativeSecretWordAtomLifecycleOwner.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationNativeSecretWordAtomLifecycleOwner$' proofs/lean/BeaconcryptCore.lean "RegistrationNativeSecretWordAtomLifecycleOwner root import"
@@ -61159,33 +61201,41 @@ require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.Registratio
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationNativeSecretWordLifecycleBeaconCaps.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleBeaconCaps$' proofs/lean/BeaconcryptCore.lean "RegistrationNativeSecretWordLifecycleBeaconCaps root import"
-require_line_count 6 '^theorem ' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps theorem inventory"
-require_line_count 6 '^#guard_msgs in$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps guarded dependencies"
+require_line_count 7 '^theorem ' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps theorem inventory"
+require_line_count 7 '^#guard_msgs in$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps guarded dependencies"
 require_line_count 1 '^theorem collector_one([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps theorem collector_one"
 require_line_count 1 '^theorem decapsulation_handle([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps theorem decapsulation_handle"
 require_line_count 1 '^theorem collect_bound([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps theorem collect_bound"
 require_line_count 1 '^theorem preparation_bound([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps theorem preparation_bound"
 require_line_count 1 '^theorem complete_free([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps theorem complete_free"
 require_line_count 1 '^theorem finish_bound([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps theorem finish_bound"
+require_line_count 1 '^theorem preparation_paths([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps theorem preparation_paths"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleBeaconCaps\.collector_one$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleBeaconCaps.collector_one"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleBeaconCaps\.decapsulation_handle$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleBeaconCaps.decapsulation_handle"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleBeaconCaps\.collect_bound$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleBeaconCaps.collect_bound"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleBeaconCaps\.preparation_bound$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleBeaconCaps.preparation_bound"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleBeaconCaps\.complete_free$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleBeaconCaps.complete_free"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleBeaconCaps\.finish_bound$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleBeaconCaps.finish_bound"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleBeaconCaps\.preparation_paths$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleBeaconCaps dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleBeaconCaps.preparation_paths"
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationNativeSecretWordLifecycleCore.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleCore$' proofs/lean/BeaconcryptCore.lean "RegistrationNativeSecretWordLifecycleCore root import"
-require_line_count 4 '^theorem ' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore theorem inventory"
-require_line_count 4 '^#guard_msgs in$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore guarded dependencies"
+require_line_count 7 '^theorem ' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore theorem inventory"
+require_line_count 7 '^#guard_msgs in$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore guarded dependencies"
 require_line_count 1 '^theorem erased([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore theorem erased"
 require_line_count 1 '^theorem count_bound([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore theorem count_bound"
 require_line_count 1 '^theorem source_support([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore theorem source_support"
 require_line_count 1 '^theorem program_credit([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore theorem program_credit"
+require_line_count 1 '^theorem monitor_map([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore theorem monitor_map"
+require_line_count 1 '^theorem monitor_transport([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore theorem monitor_transport"
+require_line_count 1 '^theorem program_credit_paths([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore theorem program_credit_paths"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleCore\.erased$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.erased"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleCore\.count_bound$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.count_bound"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleCore\.source_support$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.source_support"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleCore\.program_credit$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.program_credit"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleCore\.monitor_map$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.monitor_map"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleCore\.monitor_transport$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.monitor_transport"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleCore\.program_credit_paths$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleCore dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleCore.program_credit_paths"
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationNativeSecretWordLifecycleCounter.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleCounter$' proofs/lean/BeaconcryptCore.lean "RegistrationNativeSecretWordLifecycleCounter root import"
@@ -61230,12 +61280,14 @@ require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.Registratio
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationNativeSecretWordLifecycleOwnerFinish.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleOwnerFinish$' proofs/lean/BeaconcryptCore.lean "RegistrationNativeSecretWordLifecycleOwnerFinish root import"
-require_line_count 2 '^theorem ' "$selected_source_module" "RegistrationNativeSecretWordLifecycleOwnerFinish theorem inventory"
-require_line_count 2 '^#guard_msgs in$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleOwnerFinish guarded dependencies"
+require_line_count 3 '^theorem ' "$selected_source_module" "RegistrationNativeSecretWordLifecycleOwnerFinish theorem inventory"
+require_line_count 3 '^#guard_msgs in$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleOwnerFinish guarded dependencies"
 require_line_count 1 '^theorem reference_terminal([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleOwnerFinish theorem reference_terminal"
 require_line_count 1 '^theorem reference_consumes([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleOwnerFinish theorem reference_consumes"
+require_line_count 1 '^theorem continuation_terminal([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordLifecycleOwnerFinish theorem continuation_terminal"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleOwnerFinish\.reference_terminal$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleOwnerFinish dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleOwnerFinish.reference_terminal"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleOwnerFinish\.reference_consumes$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleOwnerFinish dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleOwnerFinish.reference_consumes"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleOwnerFinish\.continuation_terminal$' "$selected_source_module" "RegistrationNativeSecretWordLifecycleOwnerFinish dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordLifecycleOwnerFinish.continuation_terminal"
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationNativeSecretWordLifecycleOwnerPhase.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationNativeSecretWordLifecycleOwnerPhase$' proofs/lean/BeaconcryptCore.lean "RegistrationNativeSecretWordLifecycleOwnerPhase root import"
@@ -61736,12 +61788,16 @@ require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.Registratio
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationNativeSecretWordOwnerCreditFinish.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationNativeSecretWordOwnerCreditFinish$' proofs/lean/BeaconcryptCore.lean "RegistrationNativeSecretWordOwnerCreditFinish root import"
-require_line_count 2 '^theorem ' "$selected_source_module" "RegistrationNativeSecretWordOwnerCreditFinish theorem inventory"
-require_line_count 2 '^#guard_msgs in$' "$selected_source_module" "RegistrationNativeSecretWordOwnerCreditFinish guarded dependencies"
+require_line_count 4 '^theorem ' "$selected_source_module" "RegistrationNativeSecretWordOwnerCreditFinish theorem inventory"
+require_line_count 4 '^#guard_msgs in$' "$selected_source_module" "RegistrationNativeSecretWordOwnerCreditFinish guarded dependencies"
 require_line_count 1 '^theorem finish_terminal([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordOwnerCreditFinish theorem finish_terminal"
 require_line_count 1 '^theorem finish_consumes([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordOwnerCreditFinish theorem finish_consumes"
+require_line_count 1 '^theorem continuation_terminal([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordOwnerCreditFinish theorem continuation_terminal"
+require_line_count 1 '^theorem preparation_consumes([[:space:]]|$)' "$selected_source_module" "RegistrationNativeSecretWordOwnerCreditFinish theorem preparation_consumes"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordOwnerCreditFinish\.finish_terminal$' "$selected_source_module" "RegistrationNativeSecretWordOwnerCreditFinish dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish.finish_terminal"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordOwnerCreditFinish\.finish_consumes$' "$selected_source_module" "RegistrationNativeSecretWordOwnerCreditFinish dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish.finish_consumes"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordOwnerCreditFinish\.continuation_terminal$' "$selected_source_module" "RegistrationNativeSecretWordOwnerCreditFinish dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish.continuation_terminal"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeSecretWordOwnerCreditFinish\.preparation_consumes$' "$selected_source_module" "RegistrationNativeSecretWordOwnerCreditFinish dependency BeaconcryptCore.Computational.RegistrationNativeSecretWordOwnerCreditFinish.preparation_consumes"
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationNativeSecretWordOwnerCreditRoster.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationNativeSecretWordOwnerCreditRoster$' proofs/lean/BeaconcryptCore.lean "RegistrationNativeSecretWordOwnerCreditRoster root import"
@@ -73527,9 +73583,9 @@ require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.Registratio
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationResponseExecutor.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationResponseExecutor$' proofs/lean/BeaconcryptCore.lean 'BeaconcryptCore.Computational.RegistrationResponseExecutor root import'
-require_line_count 12 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor public theorem roster'
-require_line_count 12 '^#guard_msgs in$' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor exact message guard roster'
-require_line_count 12 '^#print axioms ' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor exact axiom print roster'
+require_line_count 13 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor public theorem roster'
+require_line_count 13 '^#guard_msgs in$' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor exact message guard roster'
+require_line_count 13 '^#print axioms ' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor exact axiom print roster'
 require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+completedBinding_run([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor theorem completedBinding_run'
 require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+completedBinding_pin([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor theorem completedBinding_pin'
 require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+completedBinding_initHash([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor theorem completedBinding_initHash'
@@ -73542,6 +73598,7 @@ require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem
 require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+accepted_receipt([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor theorem accepted_receipt'
 require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+accepted_trial([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor theorem accepted_trial'
 require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+origin_split([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor theorem origin_split'
+require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+adResult_map_ok([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor theorem adResult_map_ok'
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationResponseExecutor\.begin_malformed$' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor dependency BeaconcryptCore.Computational.RegistrationResponseExecutor.begin_malformed'
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationResponseExecutor\.execute_some$' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor dependency BeaconcryptCore.Computational.RegistrationResponseExecutor.execute_some'
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationResponseExecutor\.accepted_receipt$' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor dependency BeaconcryptCore.Computational.RegistrationResponseExecutor.accepted_receipt'
@@ -73554,6 +73611,7 @@ require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.Registratio
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationResponseExecutor\.completedBinding_consistent$' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor dependency BeaconcryptCore.Computational.RegistrationResponseExecutor.completedBinding_consistent'
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationResponseExecutor\.ad_accept_exact$' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor dependency BeaconcryptCore.Computational.RegistrationResponseExecutor.ad_accept_exact'
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationResponseExecutor\.accepted_ad_receipt$' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor dependency BeaconcryptCore.Computational.RegistrationResponseExecutor.accepted_ad_receipt'
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationResponseExecutor\.adResult_map_ok$' "$selected_source_module" 'BeaconcryptCore.Computational.RegistrationResponseExecutor dependency BeaconcryptCore.Computational.RegistrationResponseExecutor.adResult_map_ok'
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationResponseHashBounds.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationResponseHashBounds$' proofs/lean/BeaconcryptCore.lean 'BeaconcryptCore.Computational.RegistrationResponseHashBounds root import'
@@ -73752,9 +73810,9 @@ require_line_count 1 '^#print axioms BeaconcryptCore\.Refinement\.AdapterPublicS
 
 selected_source_module=proofs/lean/BeaconcryptCore/Refinement/AdapterResponseAuthentication.lean
 require_line_count 1 '^import BeaconcryptCore\.Refinement\.AdapterResponseAuthentication$' proofs/lean/BeaconcryptCore.lean 'BeaconcryptCore.Refinement.AdapterResponseAuthentication root import'
-require_line_count 9 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication public theorem roster'
-require_line_count 9 '^#guard_msgs in$' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication exact message guard roster'
-require_line_count 9 '^#print axioms ' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication exact axiom print roster'
+require_line_count 10 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication public theorem roster'
+require_line_count 10 '^#guard_msgs in$' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication exact message guard roster'
+require_line_count 10 '^#print axioms ' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication exact axiom print roster'
 require_line_count 1 '^set_option warningAsError true$' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication strict warnings'
 require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+replies_forwarded([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication theorem replies_forwarded'
 require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+admission_rejected([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication theorem admission_rejected'
@@ -73765,6 +73823,7 @@ require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem
 require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+successful_response_trace([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication theorem successful_response_trace'
 require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+successful_response_retains_pending_packet([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication theorem successful_response_retains_pending_packet'
 require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+successful_response_was_verified([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication theorem successful_response_was_verified'
+require_line_count 1 '^(@\[[^]]+\][[:space:]]+)?(protected[[:space:]]+)?(theorem|lemma)[[:space:]]+failure_outcomes([[:space:]]|$)' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication theorem failure_outcomes'
 require_line_count 1 '^#print axioms BeaconcryptCore\.Refinement\.AdapterResponseAuthentication\.replies_forwarded$' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication dependency BeaconcryptCore.Refinement.AdapterResponseAuthentication.replies_forwarded'
 require_line_count 1 '^#print axioms BeaconcryptCore\.Refinement\.AdapterResponseAuthentication\.admission_rejected$' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication dependency BeaconcryptCore.Refinement.AdapterResponseAuthentication.admission_rejected'
 require_line_count 1 '^#print axioms BeaconcryptCore\.Refinement\.AdapterResponseAuthentication\.missing_packet_rejected$' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication dependency BeaconcryptCore.Refinement.AdapterResponseAuthentication.missing_packet_rejected'
@@ -73774,6 +73833,7 @@ require_line_count 1 '^#print axioms BeaconcryptCore\.Refinement\.AdapterRespons
 require_line_count 1 '^#print axioms BeaconcryptCore\.Refinement\.AdapterResponseAuthentication\.successful_response_trace$' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication dependency BeaconcryptCore.Refinement.AdapterResponseAuthentication.successful_response_trace'
 require_line_count 1 '^#print axioms BeaconcryptCore\.Refinement\.AdapterResponseAuthentication\.successful_response_retains_pending_packet$' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication dependency BeaconcryptCore.Refinement.AdapterResponseAuthentication.successful_response_retains_pending_packet'
 require_line_count 1 '^#print axioms BeaconcryptCore\.Refinement\.AdapterResponseAuthentication\.successful_response_was_verified$' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication dependency BeaconcryptCore.Refinement.AdapterResponseAuthentication.successful_response_was_verified'
+require_line_count 1 '^#print axioms BeaconcryptCore\.Refinement\.AdapterResponseAuthentication\.failure_outcomes$' "$selected_source_module" 'BeaconcryptCore.Refinement.AdapterResponseAuthentication dependency BeaconcryptCore.Refinement.AdapterResponseAuthentication.failure_outcomes'
 
 selected_source_module=proofs/lean/BeaconcryptCore/Refinement/AdapterServerConstructorGeneration.lean
 require_line_count 1 '^import BeaconcryptCore\.Refinement\.AdapterServerConstructorGeneration$' proofs/lean/BeaconcryptCore.lean 'BeaconcryptCore.Refinement.AdapterServerConstructorGeneration root import'

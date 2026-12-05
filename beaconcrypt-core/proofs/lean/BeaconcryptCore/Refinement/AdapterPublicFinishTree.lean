@@ -166,6 +166,12 @@ end BeaconcryptCore.Refinement.AdapterPublicFinishTree
 #guard_msgs in
 #print axioms BeaconcryptCore.Refinement.AdapterPublicFinishTree.accepted_source
 
+/-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishTree.restored_self' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Refinement.AdapterPublicFinishTree.restored_self
+
 /-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishTree.source_active' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/

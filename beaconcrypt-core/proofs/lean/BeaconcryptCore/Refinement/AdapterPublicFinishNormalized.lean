@@ -178,6 +178,12 @@ end BeaconcryptCore.Refinement.AdapterPublicFinishNormalized
 #guard_msgs in
 #print axioms BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.aborted_eq
 
+/-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.outputEnding_ofResult' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.outputEnding_ofResult
+
 /-- info: 'BeaconcryptCore.Refinement.AdapterPublicFinishNormalized.record_output' depends on axioms: [propext,
  Classical.choice,
  Quot.sound] -/

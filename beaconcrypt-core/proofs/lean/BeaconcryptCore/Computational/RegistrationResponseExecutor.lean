@@ -361,3 +361,9 @@ end BeaconcryptCore.Computational.RegistrationResponseExecutor
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationResponseExecutor.accepted_ad_receipt
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationResponseExecutor.adResult_map_ok' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationResponseExecutor.adResult_map_ok
