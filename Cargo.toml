@@ -4,13 +4,13 @@ members = ["beaconcrypt", "beaconcrypt-core", "beaconcrypt-crypto", "beaconcrypt
 default-members = ["beaconcrypt"]
 
 [workspace.package]
-version = "0.7.4"
+version = "0.7.5"
 
 # Internal crates release in lockstep. Path dependencies still need a version for crates.io.
 [workspace.dependencies]
-beaconcrypt-core = { version = "=0.7.4", path = "beaconcrypt-core" }
-beaconcrypt-crypto = { version = "=0.7.4", path = "beaconcrypt-crypto", default-features = false }
-beaconcrypt-parse = { version = "=0.7.4", path = "beaconcrypt-parse" }
+beaconcrypt-core = { version = "=0.7.5", path = "beaconcrypt-core" }
+beaconcrypt-crypto = { version = "=0.7.5", path = "beaconcrypt-crypto", default-features = false }
+beaconcrypt-parse = { version = "=0.7.5", path = "beaconcrypt-parse" }
 
 [profile.release]
 strip = true

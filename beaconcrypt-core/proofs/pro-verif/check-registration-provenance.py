@@ -141,11 +141,11 @@ SOURCE_SHA256 = {
     "beaconcrypt-crypto/src/crypto_sign.rs": "8340a01b3c081ab79c621785cd4c6193b8af1fa483a4cd726b00ddc172fa011c",
     "beaconcrypt-crypto/src/lib.rs": "5d808be88690164585ab2c5c17f84396789defbf694694ab3150e709b7debc7f",
     "beaconcrypt-crypto/Cargo.toml": "408f5c3a1ae9ebebdaa273ab325fb98f79d879911ae75cff9caaa97716b91833",
-    "Cargo.lock": "947a2c4d574964e86272c21fec9134c785c20d5ab7705a0fa3ddeaf2de629e9a",
+    "Cargo.lock": "e8e56383f5c5594424731bb293b69da928723efa20f1a66c301f8f116fd2d70b",
     "beaconcrypt/src/collections.rs": "2eac87345a8673bad9fe89e705a65eb0f20c6ac67a2516872fedd599576b8334",
     "beaconcrypt/src/lib.rs": "59b2239615ff5c4bfa10db7a7162b078db5abdd10f143f9a3624937a6ff4a3ba",
     "beaconcrypt/Cargo.toml": "e075cbde90059c64e55db74b67058b96e39a6acfb5ef71ec899a4871230a4df8",
-    "Cargo.toml": "baa4d4d540f9b4f6f12f4a5389ede791660368e60d5365e66ff167f945e23c48",
+    "Cargo.toml": "06823a3bd5bf973092824355d0bf031da4d8086e10cb3c13f9bf20ed8350fbc9",
 }
 
 

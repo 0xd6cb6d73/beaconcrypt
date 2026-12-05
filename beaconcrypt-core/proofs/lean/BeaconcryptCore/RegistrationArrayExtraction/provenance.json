@@ -437,8 +437,8 @@
       "source_composition": "complete byte-identical original auxiliary module plus appended constructor helpers",
       "source_correspondence_proved": false,
       "source_sha256": {
-        "Cargo.lock": "947a2c4d574964e86272c21fec9134c785c20d5ab7705a0fa3ddeaf2de629e9a",
-        "Cargo.toml": "baa4d4d540f9b4f6f12f4a5389ede791660368e60d5365e66ff167f945e23c48",
+        "Cargo.lock": "e8e56383f5c5594424731bb293b69da928723efa20f1a66c301f8f116fd2d70b",
+        "Cargo.toml": "06823a3bd5bf973092824355d0bf031da4d8086e10cb3c13f9bf20ed8350fbc9",
         "beaconcrypt-core/Cargo.toml": "79b591e5a72e79c63115aed6722e22639817a03173907fedfd526f87fb378ee8",
         "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/RegistrationConstructorGuards.lean": "7a99f81f8a8dcb672aa1e5cc388d03f15fc07583ab4f0649294cd69069151984",
         "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/RegistrationShallowGuards.lean": "56e0f02977d341df7a5bf9417345fa6dd85cec6675edf8840f356ffda67e7e9b",
@@ -560,7 +560,7 @@
     "prepared_sha256": {
       "beaconcrypt-parse/src/extraction_registration_aux.rs": "54c96037fb1e849dcb0d8fd4834d040335acace29195a9d7515eae388a8c86fd",
       "beaconcrypt-parse/src/lib.rs": "d37c3c234f1b216c52e3b2d868198c97ccd03bb11bf14298b4b7a684d5a511b5",
-      "registration-shallow-base-correspondence.json": "3f8b114bf4120ab7765533f90363cfcfd8e6d714379e04b50eee5dc0a59485bb"
+      "registration-shallow-base-correspondence.json": "0c1cbda26ffb6b18284517415ad90329672ee064f79e533dca08c03e7051f380"
     },
     "public_codec_law_proved": false,
     "rotation_law_proved": false,
@@ -631,8 +631,8 @@
     ],
     "source_correspondence_proved": false,
     "source_sha256": {
-      "Cargo.lock": "947a2c4d574964e86272c21fec9134c785c20d5ab7705a0fa3ddeaf2de629e9a",
-      "Cargo.toml": "baa4d4d540f9b4f6f12f4a5389ede791660368e60d5365e66ff167f945e23c48",
+      "Cargo.lock": "e8e56383f5c5594424731bb293b69da928723efa20f1a66c301f8f116fd2d70b",
+      "Cargo.toml": "06823a3bd5bf973092824355d0bf031da4d8086e10cb3c13f9bf20ed8350fbc9",
       "beaconcrypt-core/Cargo.toml": "79b591e5a72e79c63115aed6722e22639817a03173907fedfd526f87fb378ee8",
       "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/RegistrationArrayPlatform.lean": "8ca7a5c88ce865d5df54c16bce3335899691698e23c973ad2168a2997a44bcf3",
       "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/RegistrationConstructorGuards.lean": "7a99f81f8a8dcb672aa1e5cc388d03f15fc07583ab4f0649294cd69069151984",
@@ -675,21 +675,21 @@
     }
   },
   "source_sha256": {
-    "Cargo.lock": "947a2c4d574964e86272c21fec9134c785c20d5ab7705a0fa3ddeaf2de629e9a",
-    "Cargo.toml": "baa4d4d540f9b4f6f12f4a5389ede791660368e60d5365e66ff167f945e23c48",
+    "Cargo.lock": "e8e56383f5c5594424731bb293b69da928723efa20f1a66c301f8f116fd2d70b",
+    "Cargo.toml": "06823a3bd5bf973092824355d0bf031da4d8086e10cb3c13f9bf20ed8350fbc9",
     "beaconcrypt-core/Cargo.toml": "79b591e5a72e79c63115aed6722e22639817a03173907fedfd526f87fb378ee8",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/RegistrationArrayPlatform.lean": "8ca7a5c88ce865d5df54c16bce3335899691698e23c973ad2168a2997a44bcf3",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/RegistrationConstructorGuards.lean": "7a99f81f8a8dcb672aa1e5cc388d03f15fc07583ab4f0649294cd69069151984",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/Refinement/RegistrationShallowGuards.lean": "56e0f02977d341df7a5bf9417345fa6dd85cec6675edf8840f356ffda67e7e9b",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/RegistrationPrimitiveExtraction/Funs.lean": "420a86b604c684215dfc91ecb2e2a2a9ab2e7a90991ff52d13c83f468852402e",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/RegistrationPrimitiveExtraction/Types.lean": "953c3ff6fb0cbdc01ebb4adf78c2b843b8c4bf237f903c023da4e4b77d0a3027",
-    "beaconcrypt-core/proofs/lean/BeaconcryptCore/RegistrationPrimitiveExtraction/provenance.json": "a6dbee89fce70a2eaab7fc087573aaaf2da848a3d762375f6225245100522dba",
+    "beaconcrypt-core/proofs/lean/BeaconcryptCore/RegistrationPrimitiveExtraction/provenance.json": "8c04f9256a123df34c6c5858cda165ee98fc0dd309ac1a405cf5174a0c7044da",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/RegistrationSchemaExtraction/Funs.lean": "877818585d4bdf81753ed0cf26f08fac944287a2ddb1eb078dfa70abfadadc1f",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/RegistrationSchemaExtraction/Types.lean": "d2ad96deb1f3fbc28f60b73eb1220871f1b3e67196b27dd55732fe63a636690b",
-    "beaconcrypt-core/proofs/lean/BeaconcryptCore/RegistrationSchemaExtraction/provenance.json": "b0f787d420a504b3a781fdd676f4b4e3f216cf3ebce322a1d79f71b895fba1d4",
+    "beaconcrypt-core/proofs/lean/BeaconcryptCore/RegistrationSchemaExtraction/provenance.json": "47863025726c824e5e0bdc46b2d80ba4c3324a543047195095815f3f2b1bd832",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/RegistrationShallowExtraction/Funs.lean": "8fcea9b7304b7e458a59143f617b75d6c407145abb2ba19133c0034dd4fbc665",
     "beaconcrypt-core/proofs/lean/BeaconcryptCore/RegistrationShallowExtraction/Types.lean": "3bcac375ff20710d32f84196f1297f759023edb55145078d1c88ae4169ad2d46",
-    "beaconcrypt-core/proofs/lean/BeaconcryptCore/RegistrationShallowExtraction/provenance.json": "ff25ec10ef50e0ddc0736d87fdc48a267cc210a9788faab76f2dc23ecf280b4a",
+    "beaconcrypt-core/proofs/lean/BeaconcryptCore/RegistrationShallowExtraction/provenance.json": "2f9a0c26138e2cdca5429e7646165e799dcfcea1f6fbd6f7825b3b62d6995924",
     "beaconcrypt-core/src/agreement.rs": "7abf5bb56eb76ed461d52d0d6efff8bb18f165cc6831417a4f78f6e4d0672fa6",
     "beaconcrypt-core/src/authentication.rs": "eef28a2a39d5134528173e40d22d02f9846319d2c2d67dc4b0e60d14d6637659",
     "beaconcrypt-core/src/commitment.rs": "ca2e0a3eb7ce3712b1933a8bc6f548fa9fff5093a677ee6f7fb8bcdf090a162d",
