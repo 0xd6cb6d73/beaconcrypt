@@ -1,0 +1,74 @@
+-- SPDX-License-Identifier: 0BSD
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsAmbient
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsCallbacks
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsEvaluate
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsInvariant
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsLowInvariant
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsLowSource
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsNativeCalls
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsNativeFrames
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsNativeKdf
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsNativeRoutes
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsNativeWork
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsOwnerEvaluate
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsPreservation
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsRecordMask
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsRecordSource
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsRoutesEvaluate
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsWordDispatch
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsWorldEvaluate
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsWorldNative
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecordsWorldSource
+/-! The full ordinary query class satisfies the original view-layer source comparison and both invariant fields. All four public record commands and both oversized-send forms retain complete replies, observations, routing, look-ahead, rollback, retries, frame journals and reached state. -/
+open CoreModels Aeneas OracleComp OracleSpec
+open Aeneas.Std hiding namespace core alloc
+open RustM beaconcrypt_core
+open BeaconcryptCore.Refinement
+set_option autoImplicit false
+set_option warningAsError true
+set_option backward.isDefEq.respectTransparency false
+namespace BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords
+open RegistrationNativePlatformPublicAdapterLiveFsHandleWord
+open RegistrationNativePlatformPublicAdapterLiveFsHandleClient (tau lower)
+variable {n : Nat} {source : RegistrationNativeMldsa.Source} {P KemSK I E : Type} {base : OracleSpec I}
+variable [primitives : AdapterSealPrimitive.Operations]
+variable (cfg : Runtime n source P KemSK E base) (index : Nat)
+variable {budget : PqxdhDeploymentInterface.Budget}
+variable (target : RegistrationNativePlatformPublicAdapterLiveFsEvents.Session budget)
+
+theorem ordinary_word : ∀ root query state, queryClass query = .ordinary → InvW cfg.setup.hmac state →
+    Prod.map id (projW cfg.setup.source root) <$> simulateQ (cells cfg root)
+      ((simulateQ (wordH cfg index target) (tau (interp cfg root) query)).run state) =
+      (wordB cfg index target root query).run (projW cfg.setup.source root state) := by
+  intro root query state belongs _prior
+  obtain ⟨parsed, low, rfl⟩ := ordinary_shape query belongs
+  have compared := low_ordinary_source cfg index root parsed low belongs state
+  simp only [tau, simulateQ_map, simulateQ_spec_query, wordH, StateT.run_map,
+    Functor.map_map, wordB, lower, Prod.map_def, id_eq] at compared ⊢
+  convert compared using 1
+  rfl
+
+/-- Every actual ordinary query discharges the original source and invariant layer fields without a caller method or callback equation. -/
+theorem laws : ClassLaws cfg index target .ordinary :=
+  ⟨ordinary_presH cfg index target, ordinary_presB cfg index target, ordinary_word cfg index target⟩
+
+end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.ordinary_word' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.ordinary_word
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.laws' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.laws
+
+#guard_full_output_values BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.laws includes [BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.low_ordinary_source, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.ordinary_presH, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.ordinary_presB, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.record_inv, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.record_source, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.world_record_source, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.receive_native, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.send_native, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.byte_record_work_mask_input, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.server_frame_source, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.beacon_frame_source]
+
+#guard_full_output_values BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.record_source includes [BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.get_native_run, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.finish_record_work_source, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.byte_record_work_mask_input]
+
+#guard_full_output_values BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.receive_native includes [BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.receive_kdf, BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.receive_open]
+
+#guard_full_output_values BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsHandleRecords.receive_native includes [BeaconcryptCore.Computational.RawCtxChainReceive.execute_native]

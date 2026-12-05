@@ -1,0 +1,32 @@
+-- SPDX-License-Identifier: 0BSD
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadSecurity
+/-! Compiled-value guards for the final initial-payload left-or-right endpoint `InitialPayloadSecurity.lor_with_resources`. The positive guard checks that the endpoint's proof value reaches the full-output CTX validation reduction and its random-continuation bound, the full-output resource certificate (through the known-key validation bills and the slot resource theorem), the finite CTX privacy bound, the experiment-to-ordinary-profile compilers, the opaque hidden material comparison, the stage-level hidden-to-CTX join used by the slot partition, the ideal and no-slot common laws of the fairness hops and the skeleton-shaped nonce bound. The negative guard checks that it does not reach the legacy prefix-validation reduction, the record-lift integrity loss, the legacy initial-payload CTX provider client or the CTX loss with an infinite residual. This module declares nothing. -/
+set_option autoImplicit false
+set_option warningAsError true
+namespace BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadSecurityValueGuards
+
+#guard_full_output_values RegistrationNativePlatformPublicAdapterInitialPayloadSecurity.lor_with_resources includes [
+  AdaptiveCtxFullOutputValidation.validationReduction,
+  CtxNonceAeadFullOutputValidation.randomValidationContinuation_le,
+  RegistrationNativePlatformPublicAdapterKnownKeyCtxPrivacy.validation_bills,
+  AdaptiveCtxFullOutputValidation.validationReduction_uniform_bound,
+  RegistrationNativePlatformPublicAdapterInitialPayloadLorSlotResources.slot_resources,
+  RegistrationNativePlatformPublicAdapterLiveFsCtxPrivacy.privacy,
+  RegistrationNativePlatformPublicAdapterInitialPayloadGameCompiler.guessing_ordinary,
+  RegistrationNativePlatformPublicAdapterInitialPayloadGameCompiler.eligible_ordinary,
+  RegistrationNativePlatformPublicAdapterInitialPayloadProfileCompiler.source_ordinary,
+  RegistrationNativePlatformG3UniformOpaqueSource.source_distance,
+  RegistrationNativePlatformPublicAdapterInitialPayloadMaterialComparison.source_distance,
+  RegistrationNativePlatformPublicAdapterInitialPayloadLorJoin.stage_ctx,
+  RegistrationNativePlatformPublicAdapterInitialPayloadLorJoin.program_join,
+  RegistrationNativePlatformPublicAdapterInitialPayloadLorIdealCommon.ideal_common,
+  RegistrationNativePlatformPublicAdapterInitialPayloadLorNoneCommon.none_common,
+  RegistrationNativePlatformPublicAdapterInitialPayloadLorNonce.nonce_bound_decision]
+
+#guard_full_output_values RegistrationNativePlatformPublicAdapterInitialPayloadSecurity.lor_with_resources excludes [
+  AdaptiveCtxPrefixValidation.validationReduction,
+  PqxdhRecordLiftIdeal.integrityLoss,
+  RegistrationNativePlatformPublicAdapterInitialPayloadCtxProvider.client,
+  RegistrationNativePlatformPublicAdapterInitialPayloadLorSlotCtx.ctxLoss]
+
+end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadSecurityValueGuards

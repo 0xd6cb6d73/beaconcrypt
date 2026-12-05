@@ -1,0 +1,71 @@
+-- SPDX-License-Identifier: 0BSD
+import BeaconcryptCore.Computational.FullOutputValidationValueGuards
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterFullOutputSecurity
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterRecordFullOutputSecurity
+/-! Declaration-value controls for the current public source LOR and APP endpoints. The resource-returning endpoints must reach both the distinct full-output cryptographic reduction and its actual public-source byte/challenger certificates. Imports and declaration types do not satisfy these checks. -/
+set_option autoImplicit false
+set_option warningAsError true
+set_option maxRecDepth 8192
+set_option maxHeartbeats 4000000
+
+namespace BeaconcryptCore.Computational
+
+#guard_full_output_values RegistrationNativePlatformPublicAdapterFullOutputSecurity.lor_with_resources includes [
+  AdaptiveCtxFullOutputValidation.validationReduction,
+  CtxNonceAeadFullOutputValidation.validationInput,
+  CtxNonceAeadFullOutputValidation.randomValidationContinuation_le,
+  RegistrationNativePlatformPublicAdapterSecurity.profile_event,
+  RegistrationNativePlatformG3PlaintextBudgets.public_selected_plaintextBound,
+  AdaptiveCtxFullOutputResourceBounds.validation_resources,
+  AdaptiveCtxFullOutputQueryBounds.validationReduction_plaintext_bound,
+  AdaptiveCtxFullOutputQueryBounds.validationRandom_uniform_bound]
+
+#guard_full_output_values RegistrationNativePlatformPublicAdapterFullOutputSecurity.app_weighted_with_resources includes [
+  AdaptiveCtxFullOutputValidation.validationReduction,
+  CtxNonceAeadFullOutputValidation.validationInput,
+  CtxNonceAeadFullOutputValidation.randomValidationContinuation_le,
+  RegistrationNativePlatformPublicAdapterSecurity.profile_event,
+  RegistrationNativePlatformG3PlaintextBudgets.public_selected_plaintextBound,
+  AdaptiveCtxFullOutputResourceBounds.validation_resources,
+  AdaptiveCtxFullOutputQueryBounds.validationReduction_plaintext_bound,
+  AdaptiveCtxFullOutputQueryBounds.validationRandom_uniform_bound]
+
+#guard_full_output_values RegistrationNativePlatformPublicAdapterSecurity.lor excludes [
+  AdaptiveCtxFullOutputValidation.validationReduction,
+  AdaptiveCtxFullOutputResourceBounds.validation_resources]
+
+#guard_full_output_values RegistrationNativePlatformPublicAdapterSecurity.app_weighted excludes [
+  AdaptiveCtxFullOutputValidation.validationReduction,
+  AdaptiveCtxFullOutputResourceBounds.validation_resources]
+
+#guard_full_output_values RegistrationNativePlatformPublicAdapterRecordFullOutputSecurity.bound_with_resources includes [
+  AdaptiveCtxFullOutputValidation.validationReduction,
+  CtxNonceAeadFullOutputValidation.validationInput,
+  CtxNonceAeadFullOutputValidation.randomValidationContinuation_le,
+  RegistrationNativePlatformPublicAdapterSecurity.profile_event,
+  RegistrationNativePlatformG3PlaintextBudgets.public_selected_plaintextBound,
+  AdaptiveCtxFullOutputResourceBounds.validation_resources,
+  AdaptiveCtxFullOutputQueryBounds.validationReduction_plaintext_bound,
+  AdaptiveCtxFullOutputQueryBounds.validationRandom_uniform_bound]
+
+#guard_full_output_values RegistrationNativePlatformPublicAdapterRecordSecurity.bound excludes [
+  AdaptiveCtxFullOutputValidation.validationReduction,
+  AdaptiveCtxFullOutputResourceBounds.validation_resources]
+
+-- The full-output source transport retains the actual dynamic session installation.
+#guard_full_output_values RegistrationNativePlatformPublicAdapterFullOutputSecurity.lor_with_resources includes [
+  RegistrationNativePlatformSelectiveEntropyStartup.program_source,
+  RegistrationNativePlatformG3UniformRecordProgram.real_source,
+  RegistrationNativePlatformRecordPackageSource.real_source,
+  PqxdhRecordLiftProtocol.initial_schedule_source,
+  RegistrationHiddenInstall.install,
+  PqxdhRecordLiftInterface.PeerBinding.ofSession]
+
+-- The constructed public source performs both owned hash continuations.
+#guard_full_output_values RegistrationNativePlatformPublicAdapterExecution.profile includes [
+  RegistrationNativePlatformPublicAdapterBuildProgram.adHash,
+  beaconcrypt_core.registration.ServerAdHash.resume,
+  beaconcrypt_core.registration.BeaconAdHash.resume,
+  beaconcrypt_core.session.RegistrationBinding.complete]
+
+end BeaconcryptCore.Computational

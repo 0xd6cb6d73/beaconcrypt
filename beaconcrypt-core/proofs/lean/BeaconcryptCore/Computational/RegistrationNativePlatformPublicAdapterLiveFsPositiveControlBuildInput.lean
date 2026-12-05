@@ -1,0 +1,226 @@
+-- SPDX-License-Identifier: 0BSD
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsPositiveControlBuildAdmission
+/-! The actual selected-root first-phase prefix retains its complete sequential witnesses and the pin, control and Server-store fields needed by the next one-use Build. Its physical wrapper must derive constructor fields from the same attached packet and its own Ready, retaining the single original preparation draw. -/
+open CoreModels Aeneas OracleComp OracleSpec
+open Aeneas.Std hiding namespace core alloc
+open RustM beaconcrypt_core
+open BeaconcryptCore.Refinement
+set_option autoImplicit false
+set_option warningAsError true
+namespace BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsPositiveControl
+open RegistrationNativePlatformPublicAdapterLiveFsHandleWord
+open RegistrationNativePlatformPublicAdapterLiveFsHandleRoots
+open RegistrationNativePlatformPublicAdapterLiveFsCellService.CellService (Handle)
+local notation "control" => RegistrationNativePlatformPublicAdapterInitialPayloadControlTypes.source
+attribute [local instance] RegistrationNativePlatformPublicAdapterInitialPayloadControlOperations.sealing
+attribute [local irreducible] RegistrationAuthenticationExecutor.begin
+variable {n : Nat}
+
+/-- One actual cold raw prefix carries the same published packet, selected-root token, immutable receipt and complete sequential states. -/
+def SelectedBuildInputSupports
+    (initial : RegistrationNativeExperiment.Initial n Unit control)
+    (world : RegistrationNativePlatformPublicAdapterLiveFsCellService.CellService.World)
+    (stop : RegistrationNativePlatformPublicAdapterLiveFsEvents.Direction → Nat)
+    (edPin : Array U8 32#usize) (mlPin : Array U8 1952#usize) (keyId : U64)
+    (seed root : PqxdhSecretInputKdf.RootOutput) : Prop :=
+  let cfg := controlRuntime initial controlPrepared
+  let before := cold (KemSK := Unit) (RegistrationNativeKemServerState.project initial.state, ())
+  let cells := RegistrationNativePlatformPublicAdapterLiveFsCellService.CellService.impl cfg.setup.source world stop +
+    RegistrationNativePlatformPublicAdapterLiveFsCellService.CellService.coins
+  ∃ createdAfter bytes published packet keys ready after,
+    ∃ fits : (TranscriptAuthParts.absSlice bytes).length ≤ Usize.max,
+    ((some before.1.1.beacons.length, []), createdAfter) ∈ support (simulateQ cells
+      ((lowH cfg 0 before.1.1.parsedAccepts (.inl (.inr (.create edPin.to_slice mlPin.to_slice keyId)))).run before)) ∧
+    ((some (TranscriptAuthParts.absSlice bytes), []), published) ∈ support (simulateQ cells
+      ((lowH cfg 0 createdAfter.1.1.parsedAccepts (.inl (.inr (.bundle before.1.1.beacons.length)))).run createdAfter)) ∧
+    creationView published = (0, none) ∧
+    RegistrationNativeWire.readInit RegistrationNativeConcreteCodec.wire (TranscriptAuthParts.absSlice bytes) = some packet ∧
+    PqxdhEd25519EufCma.parseIdentity (PqxdhRefinement.absBytes packet.identity_key) =
+      some (cfg.setup.joint.publicKeys seed).ed25519 ∧
+    PqxdhDeploymentPublishedTuple.candidateTuple (RegistrationRootInput.candidate packet) = some keys ∧
+    (TranscriptAuthParts.absSlice bytes).length = 1490 ∧
+    ((.ok (some 0), [some .root]), after) ∈ support (simulateQ cells
+      ((acceptH cfg.setup cfg.checks cfg.representation cfg.created.seed cfg.selected cfg.pairs cfg.publicKey
+        cfg.challenge true cfg.reserveRegistration 0 packet).run published)) ∧
+    ((some 0, [some .root]), after) ∈ support (simulateQ cells
+      ((lowH cfg 0 published.1.1.parsedAccepts (.inl (.inr (.accept
+        (RegistrationNativePlatformOrdinarySourceRouting.plaintext (TranscriptAuthParts.absSlice bytes) fits))))).run published)) ∧
+    after.1.1.server.sessions = [some ready] ∧ ready.agreement.binding.server_pin = before.1.1.server.pin ∧
+    after.1.1.roots ready.reference = .root ∧
+    RegistrationNativePlatformPublicAdapterLiveFsHandleProvenance.TokenReceipt
+      ([], published) ([some .root], after) 0 ∧ InvW cfg.setup.hmac after ∧
+    after.1.1.server.pin = before.1.1.server.pin ∧ after.1.1.server.control = before.1.1.server.control ∧
+    ∃ selected, (projW cfg.setup.source root after).1.1.1.server.world.world.1.server = some selected ∧
+      ∀ key, selected.records.server.peers key = none
+
+set_option backward.isDefEq.respectTransparency false in
+private theorem raw_publication_frontend_image
+    (initial : RegistrationNativeExperiment.Initial n Unit control)
+    (cells : QueryImpl (RegistrationNativePlatformPublicAdapterLiveFsCellService.CellService.Spec + unifSpec) ProbComp) (parsedCreate parsedBundle : Nat)
+    (edPin : Array U8 32#usize) (mlPin : Array U8 1952#usize) (keyId : U64) (owner : Nat)
+    (before createdAfter published : StateH n control Unit Unit)
+    (createdReply : Option Nat × List (Option Handle)) (bundledReply : Option Pqxdh.Bytes × List (Option Handle)) :
+    let cfg := controlRuntime initial controlPrepared
+    (createdReply, createdAfter) ∈ support (simulateQ cells
+      ((lowH cfg 0 parsedCreate (.inl (.inr (.create edPin.to_slice mlPin.to_slice keyId)))).run before)) →
+    (bundledReply, published) ∈ support (simulateQ cells
+      ((lowH cfg 0 parsedBundle (.inl (.inr (.bundle owner)))).run createdAfter)) →
+    frontendImage published = frontendImage before := by
+  dsimp only
+  intro created bundled
+  let cfg := controlRuntime initial controlPrepared
+  rw [raw_create_run, simulateQ_map, support_map] at created
+  obtain ⟨actualCreate, createdMember, createdEq⟩ := created
+  have createdImage := create_image cfg.setup cfg.checks cfg.representation cfg.created cfg.selected cfg.pairs
+    cfg.publicKey cfg.challenge edPin mlPin keyId before actualCreate
+    (PqxdhDeploymentEnvironment.support_simulateQ_subset _ _ createdMember)
+  have first : frontendImage createdAfter = frontendImage before :=
+    (congrArg frontendImage (congrArg Prod.snd createdEq)).symm.trans createdImage
+  rw [raw_bundle_run, simulateQ_map, support_map] at bundled
+  obtain ⟨actualBundle, bundledMember, bundledEq⟩ := bundled
+  have bundledImage := bundle_image cfg.setup cfg.checks cfg.representation cfg.created cfg.selected cfg.pairs
+    cfg.publicKey cfg.challenge cfg.writer owner createdAfter actualBundle
+    (PqxdhDeploymentEnvironment.support_simulateQ_subset _ _ bundledMember)
+  exact ((congrArg frontendImage (congrArg Prod.snd bundledEq)).symm.trans bundledImage).trans first
+
+/-- Actual original publication derives the matching key and first-root state internally before the same selected public Accept. -/
+theorem publication_build_input_supported
+    (initial : RegistrationNativeExperiment.Initial n Unit control)
+    (world : RegistrationNativePlatformPublicAdapterLiveFsCellService.CellService.World)
+    (stop : RegistrationNativePlatformPublicAdapterLiveFsEvents.Direction → Nat)
+    (edPin : Array U8 32#usize) (mlPin : Array U8 1952#usize) (keyId : U64)
+    (seed : PqxdhSecretInputKdf.RootOutput)
+    (initialEmpty : initial.state.server.consumed = []) (initialAttempt : initial.state.parsedAccepts = 0)
+    (root : PqxdhSecretInputKdf.RootOutput) (selected : PqxdhRecordLiftWorld.Server)
+    (found : (projW (controlRuntime initial controlPrepared).setup.source root
+      (cold (KemSK := Unit) (RegistrationNativeKemServerState.project initial.state, ()))).1.1.1.server.world.world.1.server = some selected)
+    (vacant : ∀ key, selected.records.server.peers key = none) :
+    SelectedBuildInputSupports initial world stop edPin mlPin keyId seed root := by
+  dsimp only [SelectedBuildInputSupports]
+  let cfg := controlRuntime initial controlPrepared
+  let before := cold (KemSK := Unit) (RegistrationNativeKemServerState.project initial.state, ())
+  let cells := RegistrationNativePlatformPublicAdapterLiveFsCellService.CellService.impl cfg.setup.source world stop +
+    RegistrationNativePlatformPublicAdapterLiveFsCellService.CellService.coins
+  have prior := publication_selected_supported initial controlPrepared world stop edPin mlPin keyId seed 0
+    initialEmpty initialAttempt
+  dsimp only [RawFirstPhaseSupports] at prior
+  obtain ⟨createdAfter, bytes, published, packet, keys, _oldReady, _oldObserved, _oldAfter, fits,
+    created, bundled, metadata, decoded, identityRead, tupleRead, size, _oldAccepted,
+    _oldSessions, _oldBinding, _oldReceipt, _oldInv⟩ := prior
+  have state := publication_firstRootState initial cells before.1.1.parsedAccepts createdAfter.1.1.parsedAccepts
+    edPin mlPin keyId before.1.1.beacons.length createdAfter published
+    (some before.1.1.beacons.length, []) (some (TranscriptAuthParts.absSlice bytes), []) initialEmpty created bundled
+  have selected := control_raw_publication_pq initial world stop 0 before.1.1.parsedAccepts
+    createdAfter.1.1.parsedAccepts edPin mlPin keyId (some before.1.1.beacons.length, [])
+    createdAfter published (TranscriptAuthParts.absSlice bytes) [] packet created bundled decoded
+  have matching : keys.pqKey = cfg.publicKey := by
+    change keys.pqKey = PqxdhHypothesisWitness.zeroKemKey
+    exact Option.some.inj (by simpa only [tupleRead, Option.map_some] using selected)
+  have image := raw_publication_frontend_image initial cells before.1.1.parsedAccepts createdAfter.1.1.parsedAccepts
+    edPin mlPin keyId before.1.1.beacons.length before createdAfter published
+    (some before.1.1.beacons.length, []) (some (TranscriptAuthParts.absSlice bytes), []) created bundled
+  have roster := congrArg (fun value => value.sessions) image
+  change published.1.1.server.sessions = [] at roster
+  have pin := congrArg (fun value => value.pin) image
+  obtain ⟨ready, after, accepted, stored, binding, rooted, afterPin, afterControl⟩ := control_accept_h_root_supported
+    initial controlPrepared world stop packet (cfg.setup.joint.publicKeys seed).ed25519 keys
+    identityRead tupleRead matching published state
+  have acceptedZero : ((.ok (some 0), [some .root]), after) ∈ support (simulateQ cells
+      ((acceptH cfg.setup cfg.checks cfg.representation cfg.created.seed cfg.selected cfg.pairs cfg.publicKey
+        cfg.challenge true cfg.reserveRegistration 0 packet).run published)) := by
+    simpa only [roster, List.length_nil] using accepted
+  have sessions : after.1.1.server.sessions = [some ready] := by
+    simpa only [roster, List.nil_append] using stored
+  have inputBytes : TranscriptAuthParts.absSlice
+      (RegistrationNativePlatformOrdinarySourceRouting.plaintext (TranscriptAuthParts.absSlice bytes) fits) =
+      TranscriptAuthParts.absSlice bytes := by
+    simp [RegistrationNativePlatformOrdinarySourceRouting.plaintext, TranscriptAuthParts.absSlice,
+      List.map_map, Function.comp_def]
+  have ordinal : published.1.1.parsedAccepts = 0 := congrArg Prod.fst metadata
+  have exposed : decide (published.1.1.parsedAccepts = cfg.selectedAccept) = true := by
+    change decide (published.1.1.parsedAccepts = 0) = true
+    rw [ordinal]
+    rfl
+  have rawSupported := raw_accept_supported cfg 0 published.1.1.parsedAccepts cells
+    (RegistrationNativePlatformOrdinarySourceRouting.plaintext (TranscriptAuthParts.absSlice bytes) fits) packet
+    (by rw [inputBytes]; exact decoded) 0 [some .root] published after (by rw [exposed]; exact acceptedZero)
+  have receipt := RegistrationNativePlatformPublicAdapterLiveFsHandleProvenance.accept_success cfg.setup cfg.checks
+    cfg.representation cfg.created.seed cfg.selected cfg.pairs cfg.publicKey cfg.challenge true 0 cfg.reserveRegistration
+    packet published ((.ok (some 0), [some .root]), after) 0
+    (PqxdhDeploymentEnvironment.support_simulateQ_subset _ _ acceptedZero) rfl
+  have invariant := accept_inv_simulated cfg.setup cfg.checks cfg.representation cfg.created.seed cfg.selected cfg.pairs
+    cfg.publicKey cfg.challenge true cfg.reserveRegistration 0 cells packet published
+    ((.ok (some 0), [some .root]), after) state.1 acceptedZero
+  refine ⟨createdAfter, bytes, published, packet, keys, ready, after, fits, created, bundled, metadata, decoded,
+    identityRead, tupleRead, size, acceptedZero, rawSupported, sessions, binding.trans pin, rooted, receipt, invariant, ?_⟩
+  refine ⟨afterPin.trans pin, afterControl.trans (congrArg (fun value => value.control) image), ?_⟩
+  have store := raw_first_phase_server_store cfg cells 0 before.1.1.parsedAccepts
+    createdAfter.1.1.parsedAccepts published.1.1.parsedAccepts edPin mlPin keyId before.1.1.beacons.length
+    (RegistrationNativePlatformOrdinarySourceRouting.plaintext (TranscriptAuthParts.absSlice bytes) fits) packet
+    (by rw [inputBytes]; exact decoded) before createdAfter published after
+    (some before.1.1.beacons.length, []) (some 0, [some .root]) (some (TranscriptAuthParts.absSlice bytes), [])
+    created bundled rawSupported
+  exact ⟨_, (server_store_render cfg.setup.source root before after store).trans found, vacant⟩
+
+section Physical
+open RegistrationNativePlatformPublicAdapterInitialPayloadControlTypes
+attribute [local instance] material platform allocator ed
+  RegistrationNativePlatformPublicAdapterLiveDisclosureControlContainers.containers
+  RegistrationNativePlatformPublicAdapterLiveDisclosureControlContainers.originalContainers
+  RegistrationNativePlatformPublicAdapterInitialPayloadControlContainers.lookup
+  RegistrationNativePlatformPublicAdapterLiveDisclosureControlSampling.originalGenerators
+  RegistrationNativePlatformPublicAdapterLiveDisclosureControlStartup.serverStandard
+attribute [local irreducible] RegistrationNativePlatformPublicAdapterRecordReachabilityTestStartup.sampler
+
+/-- One genuine physical packet, its own Ready and the original one Prepared draw internally supply the actual selected-root raw prefix. -/
+theorem physical_prepared_build_input_supported (serverSeed beaconSeed root : PqxdhSecretInputKdf.RootOutput)
+    (world : RegistrationNativePlatformPublicAdapterLiveFsCellService.CellService.World)
+    (stop : RegistrationNativePlatformPublicAdapterLiveFsEvents.Direction → Nat)
+    (edPin : Array U8 32#usize) (mlPin : Array U8 1952#usize) (keyId : U64) :
+    ∃ physical ∈ support (RegistrationNativePlatformPublicAdapterRecordReachabilityTestStartup.sampler
+        (n := n) controlTag controlHmac),
+      ∃ ready : AdapterServerConstructorInitialized.Ready n Unit Unit control,
+        physical.val.1.ready = some ready ∧ ready.initial.created.seed = serverSeed ∧ ready.initial.state.beacons = [] ∧
+        ∃ prepared ∈ support (RegistrationNativePlatformPublicAdapterArchivalIndexedExtract.prepare
+            (RegistrationNativePlatformPublicAdapterLiveDisclosureControlTaggedKemCore.setup controlTag controlHmac)
+            controlBudget.create controlTarget.2),
+          prepared = controlPrepared ∧ SelectedBuildInputSupports ready.initial world stop edPin mlPin keyId beaconSeed root := by
+  let : PublicWrapperPlatform.CryptoOperations :=
+    RegistrationNativePlatformPublicAdapterLiveDisclosureControlTaggedKemCore.cryptography controlTag controlHmac
+  let : PublicWrapperPlatform.LocalOperations :=
+    RegistrationNativePlatformPublicAdapterLiveDisclosureControlOperations.localOperations controlHmac
+  let : AdapterPublicWrapperRequestMonad.CryptoOperations (AdapterPublicWrapperRustT.RustT ProbComp) :=
+    RegistrationNativePlatformPublicAdapterLiveDisclosureControlTaggedKemCore.originalCrypto controlTag controlHmac
+  let : AdapterPublicWrapperRequestMonad.LocalOperations (AdapterPublicWrapperRustT.RustT (StateT Unit ProbComp)) :=
+    RegistrationNativePlatformPublicAdapterLiveDisclosureControlSampling.originalLocal controlHmac
+  obtain ⟨physical, sampled, ready, returned, retained⟩ := physical_seed_support (n := n) serverSeed
+  obtain ⟨_owned, owners, _sessions, consumed, _counter, _pin, _configured⟩ := control_ready_fields physical ready returned
+  have attempt := control_ready_attempt physical ready returned
+  obtain ⟨selected, found, vacant⟩ := control_cold_server_fields physical ready returned
+    (controlRuntime ready.initial controlPrepared).setup.source root
+  have supported := publication_build_input_supported ready.initial world stop edPin mlPin keyId beaconSeed
+    consumed attempt root selected found vacant
+  refine ⟨physical, sampled, ready, returned, retained, owners, controlPrepared, ?_, rfl, supported⟩
+  rw [control_prepare_run, mem_support_pure_iff]
+
+end Physical
+
+end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsPositiveControl
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsPositiveControl.SelectedBuildInputSupports' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsPositiveControl.SelectedBuildInputSupports
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsPositiveControl.publication_build_input_supported' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsPositiveControl.publication_build_input_supported
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsPositiveControl.physical_prepared_build_input_supported' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveFsPositiveControl.physical_prepared_build_input_supported

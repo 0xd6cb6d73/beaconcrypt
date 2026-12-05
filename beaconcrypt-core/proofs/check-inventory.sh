@@ -52,7 +52,7 @@ declare -A expected_category_counts=(
 	[control]=19
 	[generated-lean]=83
 	[generated-proverif]=1
-	[handwritten-lean]=6901
+	[handwritten-lean]=10684
 	[handwritten-proverif]=298
 	[inventory]=3
 	[lean-control]=75
@@ -54764,8 +54764,8 @@ require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.Registratio
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationNativeKemBeaconFootprint.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint$' proofs/lean/BeaconcryptCore.lean "RegistrationNativeKemBeaconFootprint root import"
-require_line_count 9 '^theorem ' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem inventory"
-require_line_count 9 '^#guard_msgs in$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint guarded dependencies"
+require_line_count 17 '^theorem ' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem inventory"
+require_line_count 17 '^#guard_msgs in$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint guarded dependencies"
 require_line_count 1 '^theorem simulate_zero([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem simulate_zero"
 require_line_count 1 '^theorem effect_zero([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem effect_zero"
 require_line_count 1 '^theorem sample_zero([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem sample_zero"
@@ -54775,6 +54775,14 @@ require_line_count 1 '^theorem create_bound([[:space:]]|$)' "$selected_source_mo
 require_line_count 1 '^theorem outgoing_zero([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem outgoing_zero"
 require_line_count 1 '^theorem bundle_zero([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem bundle_zero"
 require_line_count 1 '^theorem finish_zero([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem finish_zero"
+require_line_count 1 '^theorem finishWith_zero([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem finishWith_zero"
+require_line_count 1 '^theorem primitive_quiet([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem primitive_quiet"
+require_line_count 1 '^theorem authentication_quiet([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem authentication_quiet"
+require_line_count 1 '^theorem record_quiet([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem record_quiet"
+require_line_count 1 '^theorem updateEnv_quiet([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem updateEnv_quiet"
+require_line_count 1 '^theorem modify_quiet([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem modify_quiet"
+require_line_count 1 '^theorem get_quiet([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem get_quiet"
+require_line_count 1 '^theorem abort_quiet([[:space:]]|$)' "$selected_source_module" "RegistrationNativeKemBeaconFootprint theorem abort_quiet"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.simulate_zero$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.simulate_zero"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.effect_zero$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.effect_zero"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.sample_zero$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.sample_zero"
@@ -54784,6 +54792,14 @@ require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.Registratio
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.outgoing_zero$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.outgoing_zero"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.bundle_zero$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.bundle_zero"
 require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.finish_zero$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.finish_zero"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.finishWith_zero$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.finishWith_zero"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.primitive_quiet$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.primitive_quiet"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.authentication_quiet$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.authentication_quiet"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.record_quiet$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.record_quiet"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.updateEnv_quiet$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.updateEnv_quiet"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.modify_quiet$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.modify_quiet"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.get_quiet$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.get_quiet"
+require_line_count 1 '^#print axioms BeaconcryptCore\.Computational\.RegistrationNativeKemBeaconFootprint\.abort_quiet$' "$selected_source_module" "RegistrationNativeKemBeaconFootprint dependency BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.abort_quiet"
 
 selected_source_module=proofs/lean/BeaconcryptCore/Computational/RegistrationNativeKemBirthCreateShape.lean
 require_line_count 1 '^import BeaconcryptCore\.Computational\.RegistrationNativeKemBirthCreateShape$' proofs/lean/BeaconcryptCore.lean "RegistrationNativeKemBirthCreateShape root import"

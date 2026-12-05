@@ -66,7 +66,10 @@ def negative_source_guard(root: str, proof: str, proof_name: str) -> str:
 
 
 BRANCH_GUARD_DIRECTORY = "beaconcrypt-core/proofs/lean/BeaconcryptCore/Computational/"
-REVIEWED_NEGATIVE_SOURCE_GUARDS = {
+# Each path maps to one reviewed snippet or to a tuple of them. Every registered
+# snippet must occur exactly once in its module and is the only accepted use of a
+# non-dependency `#guard_msgs in` there.
+REVIEWED_NEGATIVE_SOURCE_GUARDS: dict[str, str | tuple[str, ...]] = {
     SOURCE_VALUE_GUARD_PATH: NEGATIVE_SOURCE_VALUE_GUARD,
     BRANCH_GUARD_DIRECTORY
     + "RegistrationNativePlatformPublicAdapterFinishObservedSourceGuards.lean": negative_source_guard(
@@ -87,6 +90,249 @@ REVIEWED_NEGATIVE_SOURCE_GUARDS = {
         "BeaconcryptCore.Refinement.AdapterPublicServerBuildObservedBody.source",
         "BeaconcryptCore.Refinement.AdapterPublicServerBuildObservedBody.source",
     ),
+    # Compiled declaration-value negative controls: each path lists every
+    # expected-error snippet in that module, copied byte-exactly from the source.
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterArchivalIndexedValueGuards.lean": (
+        "/-- error: full-output endpoint BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalRootReferenceProgram.program_source does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalRootReferenceMemoSource.program_source through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_full_output_values RegistrationNativePlatformPublicAdapterArchivalRootReferenceProgram.program_source includes [\n"
+        "  RegistrationNativePlatformPublicAdapterArchivalRootReferenceMemoSource.program_source]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconValueGuards.lean": (
+        "/-- error: full-output endpoint BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalRootReferenceEntry.beacon_source does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconFinishSource.finish_source through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_full_output_values RegistrationNativePlatformPublicAdapterArchivalRootReferenceEntry.beacon_source includes [\n"
+        "  RegistrationNativePlatformPublicAdapterArchivalRootReferenceBeaconFinishSource.finish_source]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterArchivalSourceSeedRootDirectValueGuards.lean": (
+        "/-- error: unfiltered-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalSourceSeedRootDirectTyped.program does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalRootServer.program_real through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_unfiltered_source_values RegistrationNativePlatformPublicAdapterArchivalSourceSeedRootDirectTyped.program includes [RegistrationNativePlatformPublicAdapterArchivalRootServer.program_real]",
+        "/-- error: unfiltered-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalSourceSeedRootDirectBase.root_keeps does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalSourceSeedRootDirectTyped.program through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_unfiltered_source_values RegistrationNativePlatformPublicAdapterArchivalSourceSeedRootDirectBase.root_keeps includes [RegistrationNativePlatformPublicAdapterArchivalSourceSeedRootDirectTyped.program]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterArchivalSourceSeedValueGuards.lean": (
+        "/-- error: unfiltered-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalSourceSeedStartup.initialized does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalSourceSeedTyped.program through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_unfiltered_source_values RegistrationNativePlatformPublicAdapterArchivalSourceSeedStartup.initialized includes [RegistrationNativePlatformPublicAdapterArchivalSourceSeedTyped.program]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadControlReachabilityValueGuards.lean": (
+        "/-- error: control-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadControlReachabilityPublicPrefix.public_J does not reach BeaconcryptCore.Computational.RegistrationNativeBeaconFrontend.create through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_control_source_values RegistrationNativePlatformPublicAdapterInitialPayloadControlReachabilityPublicPrefix.public_J includes [RegistrationNativeBeaconFrontend.create]",
+        "/-- error: control-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadControlReachabilityCheck.check_iff does not reach BeaconcryptCore.Computational.RegistrationNativePlatformSourceAccept.accept through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_control_source_values RegistrationNativePlatformPublicAdapterInitialPayloadControlReachabilityCheck.check_iff includes [RegistrationNativePlatformSourceAccept.accept]",
+        "/-- error: control-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadControlClient.admissible does not reach BeaconcryptCore.Computational.RegistrationServerNativeSource.agree through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_control_source_values RegistrationNativePlatformPublicAdapterInitialPayloadControlClient.admissible includes [RegistrationServerNativeSource.agree]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadCtxProviderValueGuards.lean": (
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadCtxProvider.route_known does not reach BeaconcryptCore.Computational.AdaptiveCtxFullOutputValidation.validationReduction through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadCtxProvider.route_known includes [AdaptiveCtxFullOutputValidation.validationReduction]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadIdealFrontendValueGuards.lean": (
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadIdealFairness.independent_guess does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadIdealFrontendHandler.query_source through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadIdealFairness.independent_guess includes [\n"
+        "  RegistrationNativePlatformPublicAdapterInitialPayloadIdealFrontendHandler.query_source]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadMaterialComparison.publicResult does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadNativeClient.Monitor.application through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadMaterialComparison.publicResult includes [\n"
+        "  RegistrationNativePlatformPublicAdapterInitialPayloadNativeClient.Monitor.application]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureReconstructionFreshness.initial_descriptor does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureSourceAuthorities.initial through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterLiveDisclosureReconstructionFreshness.initial_descriptor includes [\n"
+        "  RegistrationNativePlatformPublicAdapterLiveDisclosureSourceAuthorities.initial]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadIdealSelectedValueGuards.lean": (
+        "/-- error: unfiltered-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadIdealPublic.challenge_equal does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadIdealSelectedStage.application_equal through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_unfiltered_source_values RegistrationNativePlatformPublicAdapterInitialPayloadIdealPublic.challenge_equal includes [RegistrationNativePlatformPublicAdapterInitialPayloadIdealSelectedStage.application_equal]",
+        "/-- error: unfiltered-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadIdealRecordCompiler.publicQuery does not reach BeaconcryptCore.Computational.AdaptiveCtxDynamicKnownKeys.KnownCall.key through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_unfiltered_source_values RegistrationNativePlatformPublicAdapterInitialPayloadIdealRecordCompiler.publicQuery includes [AdaptiveCtxDynamicKnownKeys.KnownCall.key]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadIdealSourceValueGuards.lean": (
+        "/-- error: unfiltered-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadIdealSelectedStage.application_equal does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadIdealSelectedSource.source_law through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_unfiltered_source_values RegistrationNativePlatformPublicAdapterInitialPayloadIdealSelectedStage.application_equal includes [RegistrationNativePlatformPublicAdapterInitialPayloadIdealSelectedSource.source_law]",
+        "/-- error: unfiltered-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadIdealStageSource.chargePublic does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadNativeClient.Monitor.application through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_unfiltered_source_values RegistrationNativePlatformPublicAdapterInitialPayloadIdealStageSource.chargePublic includes [RegistrationNativePlatformPublicAdapterInitialPayloadNativeClient.Monitor.application]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadOriginValueGuards.lean": (
+        "/-- error: full-output endpoint BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadOriginNativeBound.source_bound does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadOriginSourceBound.public_bound through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_full_output_values RegistrationNativePlatformPublicAdapterInitialPayloadOriginNativeBound.source_bound includes [\n"
+        "  RegistrationNativePlatformPublicAdapterInitialPayloadOriginSourceBound.public_bound]",
+        "/-- error: full-output endpoint BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadOriginDesignation.ordinary does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadOriginTraceNative.native through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_full_output_values RegistrationNativePlatformPublicAdapterInitialPayloadOriginDesignation.ordinary includes [\n"
+        "  RegistrationNativePlatformPublicAdapterInitialPayloadOriginTraceNative.native]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionHistoryValueGuards.lean": (
+        "/-- error: full-output endpoint BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionActual.server does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionExecution.initialized through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_full_output_values RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionActual.server includes [\n"
+        "  RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionExecution.initialized]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionOwnersValueGuards.lean": (
+        "/-- error: full-output endpoint BeaconcryptCore.Computational.RegistrationNativePlatformOwnerInvariants.initialized does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionOwnersExecution.initialized through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_full_output_values RegistrationNativePlatformOwnerInvariants.initialized includes [\n"
+        "  RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionOwnersExecution.initialized]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionSplitValueGuards.lean": (
+        "/-- error: full-output endpoint BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionPublicTuple.split does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionSplit.initialized through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_full_output_values RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionPublicTuple.split includes [\n"
+        "  RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionSplit.initialized]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionTargetValueGuards.lean": (
+        "/-- error: full-output endpoint BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionActual.server does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionTarget.initialized through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_full_output_values RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionActual.server includes [\n"
+        "  RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionTarget.initialized]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionValueGuards.lean": (
+        "/-- error: full-output endpoint BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionInput.agreement does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionActual.server through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_full_output_values RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionInput.agreement includes [\n"
+        "  RegistrationNativePlatformPublicAdapterInitialPayloadSourceProtectionActual.server]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadUnfilteredSourceValueGuards.lean": (
+        "/-- error: unfiltered-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadStageClosureSource.erase does not reach BeaconcryptCore.Computational.RegistrationNativePlatformServerRestrictedService.branch through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_unfiltered_source_values RegistrationNativePlatformPublicAdapterInitialPayloadStageClosureSource.erase includes [RegistrationNativePlatformServerRestrictedService.branch]",
+        "/-- error: unfiltered-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadWarmCtxSource.client_source does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadUnfilteredWarmService.source through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_unfiltered_source_values RegistrationNativePlatformPublicAdapterInitialPayloadWarmCtxSource.client_source includes [RegistrationNativePlatformPublicAdapterInitialPayloadUnfilteredWarmService.source]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadValueGuards.lean": (
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadRuntime.ordinary_erase does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadCtx.fromAead_ctx through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadRuntime.ordinary_erase includes [RegistrationNativePlatformPublicAdapterInitialPayloadCtx.fromAead_ctx]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadKnownWorld.handler does not reach BeaconcryptCore.Computational.AdaptiveCtxDynamicKnownKeys.sourceImpl through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadKnownWorld.handler includes [AdaptiveCtxDynamicKnownKeys.sourceImpl]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadKnownWorldExecution.client does not reach BeaconcryptCore.Computational.AdaptiveCtxDynamicKnownKeys.sourceImpl through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadKnownWorldExecution.client includes [AdaptiveCtxDynamicKnownKeys.sourceImpl]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadMaskedBackend.handler does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadMaskedDemand.embed through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadMaskedBackend.handler includes [RegistrationNativePlatformPublicAdapterInitialPayloadMaskedDemand.embed]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadFrontendClosure.typedClient does not reach BeaconcryptCore.Computational.AdaptiveCtxDynamicKnownKeys.sourceImpl through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadFrontendClosure.typedClient includes [AdaptiveCtxDynamicKnownKeys.sourceImpl]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadFrontendClosure.typedClient does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadMaskedDemand.embed through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadFrontendClosure.typedClient includes [RegistrationNativePlatformPublicAdapterInitialPayloadMaskedDemand.embed]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile does not reach BeaconcryptCore.Computational.AdaptiveCtxDynamicKnownKeys.sourceImpl through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile includes [AdaptiveCtxDynamicKnownKeys.sourceImpl]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadMaskedDemand.embed through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile includes [RegistrationNativePlatformPublicAdapterInitialPayloadMaskedDemand.embed]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadFinishStageSource.opening_source does not reach beaconcrypt_core.registration.BeaconRecordAead.finish through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadFinishStageSource.opening_source includes [beaconcrypt_core.registration.BeaconRecordAead.finish]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadMaskedDemandSource.restore through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile includes [RegistrationNativePlatformPublicAdapterInitialPayloadMaskedDemandSource.restore]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournal.record through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile includes [RegistrationNativePlatformPublicAdapterInitialPayloadRecordJournal.record]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadOpeningJournal.finish through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile includes [RegistrationNativePlatformPublicAdapterInitialPayloadOpeningJournal.finish]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadHighAcceptAuthReceipts.accepted_mem does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureRootAuthentication.accepted through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadHighAcceptAuthReceipts.accepted_mem includes [RegistrationNativePlatformPublicAdapterLiveDisclosureRootAuthentication.accepted]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadStageServerJournal.sourceRecord through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile includes [RegistrationNativePlatformPublicAdapterInitialPayloadStageServerJournal.sourceRecord]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadStageOpeningJournal.finish through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterInitialPayloadCtxClient.compile includes [RegistrationNativePlatformPublicAdapterInitialPayloadStageOpeningJournal.finish]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordReceipts.retained_recorded does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordAgreement.drive through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterArchivalWordReceipts.retained_recorded includes [RegistrationNativePlatformPublicAdapterArchivalWordAgreement.drive]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordNoAtom.agreement_safe does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordNoAtomDriver.drive through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterArchivalWordNoAtom.agreement_safe includes [RegistrationNativePlatformPublicAdapterArchivalWordNoAtomDriver.drive]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordNoAtomRetention.atoms does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordServer.typedAccept through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterArchivalWordNoAtomRetention.atoms includes [RegistrationNativePlatformPublicAdapterArchivalWordServer.typedAccept]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordRetainedQuietLiteral.literal_quiet does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterArchivalWordBeaconFreeFinish.finish through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterArchivalWordRetainedQuietLiteral.literal_quiet includes [RegistrationNativePlatformPublicAdapterArchivalWordBeaconFreeFinish.finish]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadWarmFullSourceValueGuards.lean": (
+        "/-- error: unfiltered-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadWarmCtxSource.client_source does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadWarmClientSource.client_source through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_unfiltered_source_values RegistrationNativePlatformPublicAdapterInitialPayloadWarmCtxSource.client_source includes [RegistrationNativePlatformPublicAdapterInitialPayloadWarmClientSource.client_source]",
+        "/-- error: unfiltered-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadWarmNetworkSource.networkValue does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadNativeClient.Monitor.application through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_unfiltered_source_values RegistrationNativePlatformPublicAdapterInitialPayloadWarmNetworkSource.networkValue includes [RegistrationNativePlatformPublicAdapterInitialPayloadNativeClient.Monitor.application]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadWarmSdkValueGuards.lean": (
+        "/-- error: unfiltered-source fact BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadWarmCtxSource.client_source does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterInitialPayloadWarmServerProgram.build_source through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_unfiltered_source_values RegistrationNativePlatformPublicAdapterInitialPayloadWarmCtxSource.client_source includes [RegistrationNativePlatformPublicAdapterInitialPayloadWarmServerProgram.build_source]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterLiveDisclosureReconstructionValueGuards.lean": (
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureFreshness.RecordFresh does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureKnowledge.Derivable through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterLiveDisclosureFreshness.RecordFresh includes [RegistrationNativePlatformPublicAdapterLiveDisclosureKnowledge.Derivable]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureReconstructionFreshness.Fresh does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureTimedFreshness.earlier through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterLiveDisclosureReconstructionFreshness.Fresh includes [RegistrationNativePlatformPublicAdapterLiveDisclosureTimedFreshness.earlier]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconValueGuards.lean": (
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconAdministrative.terminal_supported does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconTerminalPure.terminal_stage through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconAdministrative.terminal_supported includes [\n"
+        "  RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconTerminalPure.terminal_stage]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureRootJoint.query_support does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconJoint.sample_erase through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterLiveDisclosureRootJoint.query_support includes [\n"
+        "  RegistrationNativePlatformPublicAdapterLiveDisclosureRootBeaconJoint.sample_erase]",
+    ),
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterLiveDisclosureSourceAuthorityValueGuards.lean": (
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureSourceAuthorityMembership.initial_ed does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureRootIdentityExecution.initialized through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterLiveDisclosureSourceAuthorityMembership.initial_ed includes [\n"
+        "  RegistrationNativePlatformPublicAdapterLiveDisclosureRootIdentityExecution.initialized]",
+        "/-- error: initial-payload pilot BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureSourceAuthorities.initial_descriptor does not reach BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLiveDisclosureRootIdentity.authenticate through declaration values -/\n"
+        "#guard_msgs in\n"
+        "#guard_initial_payload_values RegistrationNativePlatformPublicAdapterLiveDisclosureSourceAuthorities.initial_descriptor includes [\n"
+        "  RegistrationNativePlatformPublicAdapterLiveDisclosureRootIdentity.authenticate]",
+    ),
 }
 
 
@@ -105,6 +351,9 @@ PROOF_VALUE_CONTROL_NAMES = (
     "nestedTypeArgumentOnly",
     "letTypeOnly",
     "wrappedIgnored",
+)
+FULL_OUTPUT_VALUE_GUARD_PATH = (
+    BRANCH_GUARD_DIRECTORY + "FullOutputValidationValueGuards.lean"
 )
 REVIEWED_NEGATIVE_SOURCE_GUARD_GROUPS = {
     SOURCE_VALUE_GUARD_PATH: (
@@ -131,11 +380,66 @@ REVIEWED_NEGATIVE_SOURCE_GUARD_GROUPS = {
         )
         for name in PROOF_VALUE_CONTROL_NAMES
     ),
+    FULL_OUTPUT_VALUE_GUARD_PATH: tuple(
+        "/-- error: full-output endpoint BeaconcryptCore.Computational."
+        "FullOutputValidationValueGuards.Controls."
+        + name
+        + " does not reach BeaconcryptCore.Computational."
+        "FullOutputValidationValueGuards.Controls.anchor through declaration values -/\n"
+        "#guard_msgs in\n#guard_full_output_values "
+        + name
+        + " includes [anchor]"
+        for name in PROOF_VALUE_CONTROL_NAMES
+    ),
 }
+
+
+# Preserve upstream AD and value-control groups in the same exact registry.
+REVIEWED_NEGATIVE_SOURCE_GUARDS.update(REVIEWED_NEGATIVE_SOURCE_GUARD_GROUPS)
+
+# Retain every original initial-payload negative while registering the same
+# reviewed type/liveness controls as the native and full-output walkers.
+INITIAL_PAYLOAD_VALUE_GUARD_PATH = (
+    BRANCH_GUARD_DIRECTORY
+    + "RegistrationNativePlatformPublicAdapterInitialPayloadValueGuards.lean"
+)
+REVIEWED_NEGATIVE_SOURCE_GUARDS[INITIAL_PAYLOAD_VALUE_GUARD_PATH] += tuple(
+    "/-- error: initial-payload pilot BeaconcryptCore.Computational."
+    "RegistrationNativePlatformPublicAdapterInitialPayloadValueGuards.Controls."
+    + name
+    + " does not reach BeaconcryptCore.Computational."
+    "RegistrationNativePlatformPublicAdapterInitialPayloadValueGuards.Controls.anchor "
+    "through declaration values -/\n"
+    "#guard_msgs in\n#guard_initial_payload_values "
+    + name
+    + " includes [anchor]"
+    for name in PROOF_VALUE_CONTROL_NAMES
+)
 
 
 def fail(message: str) -> None:
     raise ValueError(message)
+
+
+NEGATIVE_GUARD = "\n#guard_msgs in\n"
+
+
+def reviewed_negative_guards(name: str) -> tuple[str, ...]:
+    """Return the exact reviewed negative snippets registered for one module."""
+    reviewed = REVIEWED_NEGATIVE_SOURCE_GUARDS.get(name, ())
+    snippets = (reviewed,) if isinstance(reviewed, str) else reviewed
+    if not isinstance(snippets, tuple) or len(set(snippets)) != len(snippets):
+        fail(f"duplicate or malformed reviewed negative registry: {name}")
+    for snippet in snippets:
+        if (
+            not isinstance(snippet, str)
+            or not snippet.startswith("/-- error: ")
+            or snippet.count("#guard_msgs") != 1
+            or snippet.count(" -/" + NEGATIVE_GUARD) != 1
+            or snippet.count("/--") != 1
+        ):
+            fail(f"malformed reviewed negative control: {name}")
+    return snippets
 
 
 def read_manifest(root: Path = ROOT) -> dict:
@@ -173,6 +477,8 @@ def guard_blocks(text: str) -> list[str]:
 
 def check_roster(root: Path = ROOT, manifest: dict | None = None) -> None:
     manifest = read_manifest(root) if manifest is None else manifest
+    for reviewed in REVIEWED_NEGATIVE_SOURCE_GUARDS:
+        reviewed_negative_guards(reviewed)
     entries = manifest["artifacts"]
     paths = [entry["path"] for entry in entries]
     if paths != sorted(set(paths)):
@@ -209,18 +515,15 @@ def check_roster(root: Path = ROOT, manifest: dict | None = None) -> None:
             fail(f"exact guarded dependency roster changed: {name}")
         if len(blocks) != len(re.findall(r"^#print axioms ", text, re.MULTILINE)):
             fail(f"unguarded dependency output: {name}")
-        reviewed_negative = REVIEWED_NEGATIVE_SOURCE_GUARDS.get(name)
-        reviewed_group = REVIEWED_NEGATIVE_SOURCE_GUARD_GROUPS.get(name)
-        reviewed_negatives = reviewed_group or (
-            (reviewed_negative,) if reviewed_negative else ()
-        )
-        negative_counts = [text.count(control) for control in reviewed_negatives]
-        if any(count > 1 for count in negative_counts):
-            fail(f"duplicate source dependency negative control: {name}")
-        if reviewed_group and any(count != 1 for count in negative_counts):
-            fail(f"missing or changed reviewed source negative control: {name}")
-        negative_guards = sum(negative_counts)
-        if len(blocks) + negative_guards != len(
+        negative_guards = set()
+        for snippet in reviewed_negative_guards(name):
+            occurrences = text.count(snippet)
+            if occurrences > 1:
+                fail(f"duplicate source dependency negative control: {name}")
+            if occurrences == 0:
+                fail(f"reviewed negative control missing: {name}")
+            negative_guards.add(text.index(snippet) + snippet.index(NEGATIVE_GUARD))
+        if len(blocks) + len(negative_guards) != len(
             re.findall(r"^#guard_msgs in$", text, re.MULTILINE)
         ):
             fail(f"unreviewed message guard: {name}")

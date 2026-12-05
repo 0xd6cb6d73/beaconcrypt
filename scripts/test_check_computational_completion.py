@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 import check_computational_completion as gate
 
@@ -94,31 +95,112 @@ class RosterTests(unittest.TestCase):
         self.negative_source_fixture()
         self.rejected(self.text + gate.NEGATIVE_SOURCE_VALUE_GUARD + "\n")
 
+    def reviewed_module_fixture(self, name, snippets):
+        target = self.root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        text = "set_option warningAsError true\n" + "".join(
+            snippet + "\n\n" for snippet in snippets
+        )
+        target.write_text(text)
+        module = (
+            name.removeprefix("beaconcrypt-core/proofs/lean/")
+            .removesuffix(".lean")
+            .replace("/", ".")
+        )
+        (self.root / gate.LEAN_ROOT).write_text("import " + module + "\n")
+        manifest = copy.deepcopy(self.manifest)
+        manifest["artifacts"][0].update(path=name, declarations=[], guards=[])
+        return target, text, manifest
+
     def test_each_branch_negative_is_exact_and_module_scoped(self):
-        for name, snippet in gate.REVIEWED_NEGATIVE_SOURCE_GUARDS.items():
+        registry = gate.REVIEWED_NEGATIVE_SOURCE_GUARDS
+        self.assertTrue(any(isinstance(value, tuple) for value in registry.values()))
+        for name in registry:
+            snippets = gate.reviewed_negative_guards(name)
             with self.subTest(module=name):
-                target = self.root / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                controls = gate.REVIEWED_NEGATIVE_SOURCE_GUARD_GROUPS.get(
-                    name, (snippet,)
-                )
-                text = "set_option warningAsError true\n" + "\n".join(controls) + "\n"
-                target.write_text(text)
-                module = (
-                    name.removeprefix("beaconcrypt-core/proofs/lean/")
-                    .removesuffix(".lean")
-                    .replace("/", ".")
-                )
-                (self.root / gate.LEAN_ROOT).write_text("import " + module + "\n")
-                manifest = copy.deepcopy(self.manifest)
-                manifest["artifacts"][0].update(path=name, declarations=[], guards=[])
+                target, text, manifest = self.reviewed_module_fixture(name, snippets)
                 gate.check_roster(self.root, manifest)
-                for changed in (
-                    text.replace("does not reach", "reaches"),
-                    text + snippet + "\n",
+                for snippet in snippets:
+                    for changed in (
+                        text.replace(
+                            snippet, snippet.replace("does not reach", "reaches")
+                        ),
+                        text + snippet + "\n",
+                        text.replace(snippet + "\n\n", ""),
+                    ):
+                        target.write_text(changed)
+                        with self.assertRaises(ValueError):
+                            gate.check_roster(self.root, manifest)
+                    target.write_text(text)
+
+    def test_unregistered_value_negative_rejected(self):
+        name = (
+            gate.BRANCH_GUARD_DIRECTORY
+            + "RegistrationNativePlatformPublicAdapterInitialPayloadValueGuards.lean"
+        )
+        snippets = gate.reviewed_negative_guards(name)
+        self.assertEqual(len(snippets), 27)
+        target, text, manifest = self.reviewed_module_fixture(name, snippets)
+        gate.check_roster(self.root, manifest)
+        foreign = gate.reviewed_negative_guards(
+            gate.BRANCH_GUARD_DIRECTORY
+            + "RegistrationNativePlatformPublicAdapterArchivalIndexedValueGuards.lean"
+        )[0]
+        unregistered = (
+            "/-- error: initial-payload pilot BeaconcryptCore.Computational.A.b "
+            "does not reach BeaconcryptCore.Computational.C.d through declaration "
+            "values -/\n#guard_msgs in\n#guard_initial_payload_values A.b includes [C.d]"
+        )
+        for extra in (foreign, unregistered, gate.NEGATIVE_SOURCE_VALUE_GUARD):
+            with self.subTest(extra=extra[:60]):
+                target.write_text(text + extra + "\n")
+                with self.assertRaisesRegex(ValueError, "unreviewed message guard"):
+                    gate.check_roster(self.root, manifest)
+
+    def test_registered_value_negative_missing_rejected(self):
+        name = (
+            gate.BRANCH_GUARD_DIRECTORY
+            + "RegistrationNativePlatformPublicAdapterInitialPayloadValueGuards.lean"
+        )
+        snippets = gate.reviewed_negative_guards(name)
+        _, _, manifest = self.reviewed_module_fixture(name, snippets[1:])
+        with self.assertRaisesRegex(ValueError, "reviewed negative control missing"):
+            gate.check_roster(self.root, manifest)
+
+    def test_duplicated_value_negative_rejected(self):
+        name = (
+            gate.BRANCH_GUARD_DIRECTORY
+            + "RegistrationNativePlatformPublicAdapterInitialPayloadValueGuards.lean"
+        )
+        snippets = gate.reviewed_negative_guards(name)
+        _, _, manifest = self.reviewed_module_fixture(name, snippets + snippets[:1])
+        with self.assertRaisesRegex(ValueError, "duplicate source dependency"):
+            gate.check_roster(self.root, manifest)
+
+    def test_reviewed_negative_registry_rejects_duplicates_and_bad_shape(self):
+        name = (
+            gate.BRANCH_GUARD_DIRECTORY
+            + "RegistrationNativePlatformPublicAdapterInitialPayloadValueGuards.lean"
+        )
+        snippet = gate.reviewed_negative_guards(name)[0]
+        _, _, manifest = self.reviewed_module_fixture(name, [snippet])
+        for value in (
+            (snippet, snippet),
+            [snippet],
+            (snippet.replace("/-- error: ", "/-- info: "),),
+            (
+                snippet
+                + "\n#guard_msgs in\n#guard_initial_payload_values A.b includes []",
+            ),
+            (snippet.replace(" -/\n#guard_msgs in\n", " -/\n\n#guard_msgs in\n"),),
+        ):
+            with self.subTest(value=repr(value)[:60]):
+                registry = dict(gate.REVIEWED_NEGATIVE_SOURCE_GUARDS)
+                registry[name] = value
+                with mock.patch.object(
+                    gate, "REVIEWED_NEGATIVE_SOURCE_GUARDS", registry
                 ):
-                    target.write_text(changed)
-                    with self.assertRaises(ValueError):
+                    with self.assertRaisesRegex(ValueError, "malformed"):
                         gate.check_roster(self.root, manifest)
 
     def test_ad_hash_phase_negative_is_required(self):
@@ -194,6 +276,20 @@ class RosterTests(unittest.TestCase):
             gate.PROOF_VALUE_GUARD_PATH
         ]
         self.rejected(self.text + "\n".join(controls))
+    def test_single_snippet_registry_entry_normalized(self):
+        name = next(
+            name for name, value in gate.REVIEWED_NEGATIVE_SOURCE_GUARDS.items()
+            if isinstance(value, str)
+        )
+        self.assertEqual(
+            gate.reviewed_negative_guards(name),
+            (gate.REVIEWED_NEGATIVE_SOURCE_GUARDS[name],),
+        )
+        self.assertEqual(
+            gate.reviewed_negative_guards(gate.SOURCE_VALUE_GUARD_PATH),
+            gate.REVIEWED_NEGATIVE_SOURCE_GUARD_GROUPS[gate.SOURCE_VALUE_GUARD_PATH],
+        )
+        self.assertEqual(gate.reviewed_negative_guards(self.path), ())
 
     def test_fresh_extraction_retry_preserves_prior_evidence(self):
         self.manifest["sourceChecks"] = [

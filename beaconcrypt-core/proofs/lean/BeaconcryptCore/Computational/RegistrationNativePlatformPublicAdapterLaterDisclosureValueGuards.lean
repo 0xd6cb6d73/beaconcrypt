@@ -1,0 +1,53 @@
+-- SPDX-License-Identifier: 0BSD
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureComponentGuards
+import BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosure
+/-! Endpoint declaration-value guards for the archival LR and APP bounds. Both endpoints retain the eight common full-output validation, resource, source, reveal and interpreter references. LR additionally retains its native fairness and LR prefix hop; APP retains its native fresh-byte bound and APP prefix hop, following binding1506. The actual three-term lorLoss/appLoss exclude all six legacy alternatives and each genuinely reaches the full-output authentication loss, so the exclusions are paired with live positive checks. Accepted ComponentGuards separately covers every original component. No hidden-loss root exists. The guard-only heartbeat allowance is the pre-approved G27-4 cap; theorem statements and proof defaults are unchanged. -/
+set_option autoImplicit false
+set_option warningAsError true
+set_option maxHeartbeats 4000000
+namespace BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureValueGuards
+#guard_full_output_values RegistrationNativePlatformPublicAdapterLaterDisclosure.lor_with_resources includes [
+  AdaptiveCtxFullOutputValidation.validationReduction,
+  CtxNonceAeadFullOutputValidation.validationInput,
+  CtxNonceAeadFullOutputValidation.randomValidationContinuation_le,
+  AdaptiveCtxFullOutputResourceBounds.validation_resources,
+  RegistrationNativePlatformPublicAdapterArchivalExecution.game,
+  RegistrationNativePlatformPublicAdapterArchivalCapture.disclose,
+  RegistrationNativePlatformPublicAdapterArchivalIndexedGame.source_distance,
+  RegistrationNativePlatformPublicAdapterLoggedDispatcher.interpreter,
+  RegistrationNativePlatformPublicAdapterLaterDisclosureGatedLor.native_lor,
+  RegistrationNativePlatformPublicAdapterLaterDisclosurePrefix.prefix_hop]
+
+#guard_full_output_values RegistrationNativePlatformPublicAdapterLaterDisclosure.app_weighted_with_resources includes [
+  AdaptiveCtxFullOutputValidation.validationReduction,
+  CtxNonceAeadFullOutputValidation.validationInput,
+  CtxNonceAeadFullOutputValidation.randomValidationContinuation_le,
+  AdaptiveCtxFullOutputResourceBounds.validation_resources,
+  RegistrationNativePlatformPublicAdapterArchivalExecution.game,
+  RegistrationNativePlatformPublicAdapterArchivalCapture.disclose,
+  RegistrationNativePlatformPublicAdapterArchivalIndexedGame.source_distance,
+  RegistrationNativePlatformPublicAdapterLoggedDispatcher.interpreter,
+  RegistrationNativePlatformPublicAdapterLaterDisclosureGatedFresh.native_fresh_bytes,
+  RegistrationNativePlatformPublicAdapterLaterDisclosurePrefix.app_prefix_hop]
+
+#guard_full_output_values RegistrationNativePlatformPublicAdapterLaterDisclosure.lorLoss excludes [
+  AdaptiveCtxPrefixValidation.validationReduction,
+  PqxdhRecordLiftIdeal.integrityLoss,
+  RegistrationNativeRelatedFamily.advantage,
+  RegistrationNativePlatformG3UniformOpaqueSource.initialLoss,
+  PqxdhDeploymentLaterServerGame.game,
+  PqxdhDeploymentLaterHeadlineLor.ce_lor_later]
+#guard_full_output_values RegistrationNativePlatformPublicAdapterLaterDisclosure.lorLoss includes [
+  RegistrationNativeRecordViewFullOutputCrypto.authLoss]
+
+#guard_full_output_values RegistrationNativePlatformPublicAdapterLaterDisclosure.appLoss excludes [
+  AdaptiveCtxPrefixValidation.validationReduction,
+  PqxdhRecordLiftIdeal.integrityLoss,
+  RegistrationNativeRelatedFamily.advantage,
+  RegistrationNativePlatformG3UniformOpaqueSource.initialLoss,
+  PqxdhDeploymentLaterServerGame.game,
+  PqxdhDeploymentLaterHeadlineLor.ce_lor_later]
+#guard_full_output_values RegistrationNativePlatformPublicAdapterLaterDisclosure.appLoss includes [
+  RegistrationNativeRecordViewFullOutputCrypto.authLoss]
+
+end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterLaterDisclosureValueGuards

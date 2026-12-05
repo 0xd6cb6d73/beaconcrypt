@@ -31,6 +31,14 @@ private def assemble {A :Type} (log :List (Event n KemSK R P))
     (result :RegistrationNativePlatformPublicAdapterPhysicalOrdinary.Raw (n:=n) (KemSK:=KemSK) (R:=R) (Platform:=P) A) :Outcome n KemSK R P A :=
   (Prod.map id RegistrationNativePlatformPublicAdapterSourceRuntime.objects <$>result.1,(result.2.1,(result.2.2,log)))
 
+omit primitive [PublicWrapperPlatform.Allocator] [PublicWrapperPlatform.LocalOperations] [PublicWrapperPlatform.ContainerOperations] in
+/-- The source assembly retains the exact physical outcome and the supplied chronological observation list. -/
+theorem assemble_outcome_log {A : Type} (log : List (Event n KemSK R P))
+    (result : RegistrationNativePlatformPublicAdapterPhysicalOrdinary.Raw
+      (n := n) (KemSK := KemSK) (R := R) (Platform := P) A) :
+    (outcome (assemble log result), (assemble log result).2.2.2) =
+      ((Prod.map id RegistrationNativePlatformPublicAdapterSourceRuntime.objects <$> result.1, result.2), log) := rfl
+
 noncomputable def active
     (coins :QueryImpl unifSpec Base) (setup :PqxdhServerAuthExperiment.Setup base KemSK)
     (codec :PqxdhServerAuthExperiment.Codec Reader Response) (keyView :RegistrationNativePlatformSourceSeal.KeyView)
@@ -169,3 +177,9 @@ end BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterBuildLo
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterBuildLoggedPhysical.operation_erase
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterBuildLoggedPhysical.assemble_outcome_log' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativePlatformPublicAdapterBuildLoggedPhysical.assemble_outcome_log

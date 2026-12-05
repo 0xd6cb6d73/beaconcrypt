@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: 0BSD
+import BeaconcryptCore.Computational.RegistrationNativePlatformBeaconFinish
 import BeaconcryptCore.Computational.RegistrationNativeKemBeaconCompiler
 import BeaconcryptCore.Computational.RegistrationNativeKemBudget
 
@@ -298,6 +299,73 @@ theorem finish_zero (setup : PqxdhServerAuthExperiment.Setup base KemSK) (kind :
     | (apply bind_zero kind _ _ (simulate_zero RegistrationRecordPrimitives.Spec kind _ (fun query => record_zero setup kind wire query) _); intro opened)
     | (split <;> try dsimp only)
 
+set_option warningAsError true in
+/-- The complete current Finish controller preserves a zero private creation/reveal bill for every locally supplied zero-bill installation, retaining all copy/authentication/agreement/open/install failure branches. -/
+theorem finishWith_zero (setup : PqxdhServerAuthExperiment.Setup base KemSK) (kind : Kind)
+    (wire : RegistrationNativeWire.Wire)
+    (installation : (index : Nat) → (owner : Owner source) → registration.CompletedBeacon →
+      M n KemSK source Auxiliary (RustM (Option Pqxdh.Bytes)))
+    (quiet : ∀ index owner completed, Bounded kind 0 (installation index owner completed))
+    (index : Nat) (packet : Option registration.ResponsePacket) :
+    Bounded kind 0 (RegistrationNativePlatformBeaconFinish.finishWith setup source installation wire index packet) := by
+  unfold RegistrationNativePlatformBeaconFinish.finishWith RegistrationNativePlatformBeaconFinish.afterAuthenticationWith
+  apply bind_zero kind _ _ (get_zero kind)
+  intro owners
+  repeat first
+    | exact pure_bound kind 0 _
+    | exact quiet _ _ _
+    | (apply bind_zero kind _ _ (modify_zero kind _); intro changed)
+    | (apply bind_zero kind _ _ (abort_zero kind _); intro aborted)
+    | (apply bind_zero kind _ _ (simulate_zero RegistrationAuthenticationExecutor.Spec kind _ (fun query => authentication_zero setup kind query) _); intro authenticated)
+    | (apply bind_zero kind _ _ (simulate_zero RegistrationAgreementExecutor.Spec kind _ (fun query => agreement_zero setup kind _ _ query) _); intro agreed)
+    | (apply bind_zero kind _ _ (simulate_zero RegistrationRecordPrimitives.Spec kind _ (fun query => record_zero setup kind wire query) _); intro opened)
+    | split
+
+set_option warningAsError true in
+/-- The existing concrete source helper exposes its unchanged zero indexed-creation/reveal bill for additive controller reification. -/
+theorem primitive_quiet (setup : PqxdhServerAuthExperiment.Setup base KemSK) (kind : Kind)
+    (owner : Owner source) (oneTime : PqxdhJointGapDh.ScalarBytes)
+    (query : RegistrationAgreementShared.PrimitiveSpec.Domain) :
+    Bounded (n := n) (Auxiliary := Auxiliary) kind 0
+      (RegistrationNativeBeaconFrontend.primitive setup owner oneTime query) := primitive_zero setup kind owner oneTime query
+
+set_option warningAsError true in
+/-- The existing concrete source helper exposes its unchanged zero indexed-creation/reveal bill for additive controller reification. -/
+theorem authentication_quiet (setup : PqxdhServerAuthExperiment.Setup base KemSK) (kind : Kind)
+    (query : RegistrationAuthenticationExecutor.Spec.Domain) :
+    Bounded (n := n) (source := source) (Auxiliary := Auxiliary) kind 0
+      (RegistrationNativeBeaconFrontend.authentication setup source query) := authentication_zero setup kind query
+
+set_option warningAsError true in
+/-- The existing concrete source helper exposes its unchanged zero indexed-creation/reveal bill for additive controller reification. -/
+theorem record_quiet (setup : PqxdhServerAuthExperiment.Setup base KemSK) (kind : Kind)
+    (wire : RegistrationNativeWire.Wire) (query : RegistrationRecordPrimitives.Spec.Domain) :
+    Bounded (n := n) (source := source) (Auxiliary := Auxiliary) kind 0
+      (RegistrationNativeBeaconFrontend.record setup wire query) := record_zero setup kind wire query
+
+set_option warningAsError true in
+/-- The existing concrete source helper exposes its unchanged zero indexed-creation/reveal bill for additive controller reification. -/
+theorem updateEnv_quiet (kind : Kind) (change : EnvState Auxiliary → EnvState Auxiliary) :
+    Bounded (n := n) (KemSK := KemSK) (source := source) kind 0
+      (RegistrationNativeBeaconFrontend.updateEnv change) := env_zero kind change
+
+set_option warningAsError true in
+/-- The existing concrete source helper exposes its unchanged zero indexed-creation/reveal bill for additive controller reification. -/
+theorem modify_quiet (kind : Kind) (change : RegistrationNativeBeaconFrontend.State source → RegistrationNativeBeaconFrontend.State source) :
+    Bounded (n := n) (KemSK := KemSK) (Auxiliary := Auxiliary) kind 0
+      (modify change) := modify_zero kind change
+
+set_option warningAsError true in
+/-- The existing concrete source helper exposes its unchanged zero indexed-creation/reveal bill for additive controller reification. -/
+theorem get_quiet (kind : Kind) :
+    Bounded (n := n) (KemSK := KemSK) (source := source) (Auxiliary := Auxiliary) kind 0 get := get_zero kind
+
+set_option warningAsError true in
+/-- The existing concrete source helper exposes its unchanged zero indexed-creation/reveal bill for additive controller reification. -/
+theorem abort_quiet (kind : Kind) (owner : Owner source) :
+    Bounded (n := n) (KemSK := KemSK) (Auxiliary := Auxiliary) kind 0
+      (RegistrationNativeBeaconFrontend.abort owner) := abort_zero kind owner
+
 end BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint
 
 /-- info: 'BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.simulate_zero' depends on axioms: [propext,
@@ -345,3 +413,51 @@ end BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint
  Quot.sound] -/
 #guard_msgs in
 #print axioms BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.finish_zero
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.finishWith_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.finishWith_zero
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.primitive_quiet' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.primitive_quiet
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.authentication_quiet' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.authentication_quiet
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.record_quiet' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.record_quiet
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.updateEnv_quiet' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.updateEnv_quiet
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.modify_quiet' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.modify_quiet
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.get_quiet' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.get_quiet
+
+/-- info: 'BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.abort_quiet' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound] -/
+#guard_msgs in
+#print axioms BeaconcryptCore.Computational.RegistrationNativeKemBeaconFootprint.abort_quiet
