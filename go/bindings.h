@@ -534,6 +534,8 @@ struct beaconcrypt_RegistrationResponse beaconcrypt_register_beacon(struct beaco
  * Finish beacon registration and return the optional initial plaintext message.
  *
  * Returns an empty buffer when the input is invalid, registration fails, or no initial message was supplied.
+ * A response rejected before the Server signature verifies leaves the registration pending, so the
+ * genuine response can still be processed; a failure after the signature verifies aborts the beacon.
  */
 struct beaconcrypt_Buffer beaconcrypt_process_initial_message(struct beaconcrypt_Beacon *handle,
                                                               const uint8_t *ptr,
