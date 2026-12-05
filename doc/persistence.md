@@ -1,8 +1,10 @@
 # Overview
 
-This document describes the way beaconcrypt exposes state persistence to the server. This breaks forward secrecy, but is required to be useful in a server context. Additionally, the [threat model](threat_model.md) specifies that we already assume that server compromise is game over.
+Beaconcrypt supports per-peer database rows and complete server snapshots. Both let a server resume established sessions after a restart.
 
-Snapshots contain the server identity seeds and all ratchet state in plaintext. They are not encrypted or authenticated by beaconcrypt, so applications must treat them as secret data and obtain integrity, provenance, and rollback protection from the server's trusted storage.
+Persisted state contains identity seeds, ratchet chains and skipped message keys in plaintext. Applications must protect the database, WAL, replicas and backups as secret data. Storage must provide integrity, provenance, freshness, durability and coordination between writers; beaconcrypt's format checks and unkeyed digests do not authenticate stored state or detect a stale backup. Each server lineage must have one authoritative store and must never be made current in independent stores.
+
+Compromise of persisted state exposes its retained keys and their descendants. Keeping old snapshots or backups therefore extends the compromise window, but a current snapshot does not recover earlier message keys that have already been erased. The [threat model](threat_model.md) excludes compromise of the server execution environment.
 
 # Usage
 
@@ -37,7 +39,7 @@ let ciphertext = server.encrypt_message(message, peer_kid)?;
 let server = RowServer::open(another_store, lineage)?;
 ```
 
-The row and cached-row APIs also support `no_std + alloc`. Use `RowServer::create_with_rng`, `CachedRowServer::create_with_rng`, `register_beacon_with_rng`, and `RowSession::accept_registration_with_rng` with a caller-supplied `TryCryptoRng`. The convenience constructors and registration methods without an RNG require the `std` feature and use operating-system entropy. Opening existing rows and processing established-peer messages require no fresh entropy. Restoring a peer rebuilds its core-owned session binding from the trusted identity, row key ID, and checked peer metadata.
+The row and cached-row APIs also support `no_std + alloc`. Use `RowServer::create_with_rng`, `CachedRowServer::create_with_rng`, `register_beacon_with_rng`, and `RowSession::accept_registration_with_rng` with a caller-supplied `TryCryptoRng`. The convenience constructors and registration methods without an RNG require the `std` feature and use operating-system entropy. Opening existing rows and processing established-peer messages require no fresh entropy.
 
 `transaction` invokes the callback exactly once, rolls back on its error, and returns success only after the outer transaction commits durably. Do not retry the callback or return success for a savepoint whose enclosing transaction can still roll back. Use serializable isolation with conflict detection, or equivalent locking and conditional insertion that protects every read, including absent rows. A normal read followed by an unconditional upsert at read-committed isolation is insufficient: two workers could both accept an absent replay marker or overwrite the same peer predecessor. A serialization failure is an error for this attempt; a new message attempt reloads current state. Database errors must not be mapped to missing rows.
 
@@ -50,17 +52,17 @@ The following logical records use opaque byte keys and versioned byte values:
 | Peer | One per assigned peer ID and lineage | Replaced only for that peer's state-changing operation |
 | Consumed registration | One per accepted registration ID and lineage | Inserted once and retained permanently |
 
-Keys and values must be stored byte-for-byte, for example in binary columns. Row values use format version 2 and bind their complete storage key, independent generation, and identity digest. Version-1 rows are rejected without migration. Peer payloads reuse the canonical checked codec, including the exact 64-byte session transcript hash and receive-cache validation. Generations are storage revisions, not protocol sequence numbers: a cached receive can remove a key without advancing the receive counter. These checks do not authenticate untrusted storage or detect restoration of a stale database backup. The application must protect the database, WAL, replicas and backups as secret state and provide the same integrity, provenance, freshness and durability guarantees as snapshot storage. A lineage must never be made authoritative in two independent databases.
+Keys and values must be stored byte-for-byte, for example in binary columns. Row values use format version 2 and bind their complete storage key, generation, and identity digest; version 1 is rejected without migration. Each peer includes its exact 64-byte session transcript hash and a validated receive cache. Generations are storage revisions, not protocol sequence numbers: a cached receive can remove a key without advancing the receive counter.
 
 Registration deliberately uses two transactions. The first commits the consumed registration marker before the pending cryptographic material can be used to build a response. The second reads the allocator, checks the next peer ID is absent, constructs the response, and atomically writes the allocator and new peer. A dropped pending attempt, failed response, transaction conflict, or crash does not remove the first marker. A rejected or interrupted registration therefore needs a fresh beacon registration attempt. Ordinary messages never read the allocator or replay history.
 
-Registration authenticates the request before database access, then checks its durable consumed marker inside the acceptance transaction before performing DH/ML-KEM agreement or requesting fresh entropy. The transaction protects the absent-marker observation through its final insertion and commit. Entropy failure inserts no marker. A concurrent acceptance conflict still suppresses output; an already recorded replay requires no agreement or fresh entropy.
+Registration authenticates the request before database access and rejects recorded replays before agreement or fresh entropy. Entropy failure before acceptance inserts no marker. The acceptance transaction must protect its absent-marker check through commit.
 
-An authentic receive commits consumption before releasing plaintext. A rejected receive writes no row. Send failure after key consumption still saves the advanced chain. On a database error, including a lost commit acknowledgement, the method releases no output and discards its tentative peer state; the next attempt reads the authoritative row. The handle remains usable because it retains no mutable ratchet cache. The convenience methods commit only cryptographic state, so a crash after commit can still lose result delivery. Applications needing a durable result use the composition API below. Do not return success from `RowStore` before an enclosing application transaction commits.
+An authentic receive commits consumption before releasing plaintext. A rejected receive writes no row. Send failure after key consumption still saves the advanced chain. On a database error, including a lost commit acknowledgement, the method releases no output; the handle remains usable and its next attempt reloads authoritative state. The convenience methods commit only cryptographic state, so a crash after commit can still lose result delivery. Applications needing a durable result use the composition API below.
 
-The [SQLite example](../beaconcrypt/examples/sqlite/main.rs) implements the storage interface entirely in application code and can be run with `cargo run -p beaconcrypt --example sqlite -- /path/to/server.sqlite`. Its file-backed integration tests cover restart, transaction rollback, lost commit acknowledgement, concurrent workers, replay, and bounded receive-cache recovery. SQLite is a development-only dependency for this example and tests. Its database-wide writer lock is a backend property; a database with row locking can let unrelated peers commit independently through the same interface.
+The [SQLite example](../beaconcrypt/examples/sqlite/main.rs) implements the storage interface in application code. Run it with `cargo run -p beaconcrypt --example sqlite -- /path/to/server.sqlite`. SQLite uses a database-wide writer lock; a database with row locking can let unrelated peers commit independently through the same interface.
 
-Existing full-snapshot exports cannot be passed to `RowServer::open`, and inert `RatchetSnapshot` values cannot be activated as peers. This API creates new row lineages; snapshot import tooling is not provided. A future migration API would need to fence all old snapshot writers, validate the authoritative snapshot, transfer its identities, allocator, every peer and all consumed registrations, and establish the new store as the sole authority before serving requests. Applications must not reimplement private row encodings to bypass this boundary or keep both stores operational.
+Row storage creates new lineages; snapshot import is unsupported, and `RatchetSnapshot` values cannot be activated as peers. Do not bypass this restriction by reimplementing private row encodings or making the same lineage authoritative in both storage formats.
 
 ## Cached row API
 
@@ -70,7 +72,7 @@ A cache hit supplies the exact previously committed peer bytes to `RowTransactio
 
 Tentative peer state enters the cache only after confirmed outer commit. Conflicts, callback failures, storage errors, and uncertain commits release no output and clear the entire cache; the next attempt reloads authoritative state. Callbacks are never retried internally. `clear_cache` drops local peers without modifying storage, and `cache_capacity` and `cached_peer_count` report cache configuration and occupancy. Registration retains the existing two-phase protocol and does not populate the cache. Independent cached and uncached handles can share an authoritative store provided every writer follows its transaction contract.
 
-The [optimistic SQLite adapter](../beaconcrypt/examples/sqlite/optimistic.rs) demonstrates local read/write buffering and validation under the final database write lock. The [PostgreSQL benchmark adapter](../beaconcrypt/examples/persistence_bench/postgres.rs) demonstrates one commit RPC carrying expected rows and replacements; its locking protocol is specific to that example and must be obeyed by every writer. The PostgreSQL example also offers bounded commit batching across independent owners: each callback executes once, and all successful results wait for the shared outer transaction to commit durably. Conflicting read/write sets are kept in separate batches; stale expectations reject their own request, while SQL errors roll back the entire batch. See the [batching design and validation](https://github.com/0xd6cb6d73/beaconcrypt/blob/e9f5048b8e27144ef3648aa06b09bd063baa38d7/doc/impl/postgresql-commit-batching.md) for configuration and limits. Neither adapter is a library dependency. The cached API's [implementation and validation record](https://github.com/0xd6cb6d73/beaconcrypt/blob/e9f5048b8e27144ef3648aa06b09bd063baa38d7/doc/impl/cached-row-persistence.md) describes failure and recovery coverage.
+The [optimistic SQLite adapter](../beaconcrypt/examples/sqlite/optimistic.rs) demonstrates buffered reads and writes validated under the final database write lock. The [PostgreSQL example](../beaconcrypt/examples/persistence_bench/postgres.rs) validates expectations and commits replacements in one database call. Its locking protocol must be followed by every writer. Neither adapter is a library dependency.
 
 ## Composing application transactions
 
@@ -78,11 +80,11 @@ The [optimistic SQLite adapter](../beaconcrypt/examples/sqlite/optimistic.rs) de
 
 Native session methods return a `RowTransition` with `message` and `changed`. Its optional `RowMessage` exposes only bytes, authenticated peer ID, and sequence through read-only accessors; its owned buffer is wiped on drop. `changed` distinguishes an ordinary rejection from a failed send that consumed a key. A storage/native error, wrong-phase method, or second native attempt makes the session fail permanently; swallowing the error in the callback cannot publish partial work. Application values distinguish absence from a present empty byte string.
 
-These callbacks form part of the trusted persistence boundary. They may encode pending plaintext/ciphertext and save it inside the active transaction, but must not send it, acknowledge delivery, or perform irreversible external work before the outer call succeeds. The library confines its return value and wipes its own pending native buffers on failure; it cannot erase arbitrary copies made by application code. Use wiping buffers for secret callback results where applicable. Callback-scoped access does not make untrusted application code safe.
+Transaction callbacks are trusted application code. They may save pending plaintext or ciphertext inside the transaction, but must not send it, acknowledge delivery, or perform irreversible external work before the outer call succeeds. The library wipes its pending buffers on failure; applications remain responsible for copies they make.
 
 Registration composition uses `RowServer::registration_transaction` with acceptance and completion callbacks. Both receive a session with application-row access. The acceptance callback can return `RowRegistrationDecision::Return(result)` for a cached or terminal application result, or call `accept_registration` and return `Continue(context)` after staging an application-owned incomplete receipt. Only a confirmed first commit permits the library's private pending token to reach the completion transaction. The completion callback can recheck authorization, call `complete_registration`, and atomically store its exact reply and session mapping with the allocator and peer. It may instead commit an application-owned terminal result without completing cryptography. No pending token is exported or persisted.
 
-`RowRegistrationError` identifies the failed phase. A completion-phase error means acceptance was already confirmed committed; an acceptance-phase error may include an uncertain first commit. A crash between phases leaves the accepted marker and any application incomplete receipt. The application must inspect its authoritative receipts after uncertainty, preserve compact tombstones when result payloads expire, and avoid repeating cryptography for an already completed or incomplete request. Request identifiers, fingerprints, authorization, retention, inbox/outbox records, and delivery policy remain entirely application-defined. See [the integration design](https://github.com/0xd6cb6d73/beaconcrypt/blob/e9f5048b8e27144ef3648aa06b09bd063baa38d7/doc/impl/row-delivery-design.md) for the Mythic example and its remote storage requirements.
+`RowRegistrationError` identifies the failed phase. A completion-phase error means acceptance was already confirmed committed; an acceptance-phase error may include an uncertain first commit. A crash between phases leaves the accepted marker and any application incomplete receipt. After uncertainty, inspect authoritative receipts rather than repeating cryptography for an already accepted request. Keep tombstones when result payloads expire. Request identifiers, authorization, retention and delivery policy are application-defined.
 
 ## Database row bindings
 
@@ -105,31 +107,31 @@ Use metadata-bearing methods when authorizing the authenticated peer or tracking
 
 C exposes `beaconcrypt_row_server_create`, `beaconcrypt_row_server_open`, and `beaconcrypt_row_server_free` with a separate opaque `RowServerHandle`. `RowStoreCallbacks` supplies `begin`, `load`, `store`, `commit`, `rollback`, and optional `destroy` callbacks. The load callback returns `0` for absence, `1` after calling its borrowed sink exactly once, or `-1` for a storage error. The other fallible callbacks return a Boolean success flag. Constructors consume the callback context immediately; `destroy` runs exactly once on construction failure or handle destruction. Read operation status with `beaconcrypt_row_server_last_status`; `ROW_STATUS_STORAGE` denotes a database callback failure or uncertain commit. A row-encoding failure uses `STATUS_ENCODING` and occurs before commit; Python reports its code as `encoding`. Other codes retain their snapshot equivalents: missing identity uses `STATUS_MISSING_SNAPSHOT`, invalid row uses `STATUS_INVALID_SNAPSHOT`, and conflict uses `STATUS_STALE_GENERATION`. All calls on one C handle must be serialized, and callbacks must not reenter it or retain borrowed pointers. Release returned buffers with `beaconcrypt_free_buffer`.
 
-Across these row bindings, an omitted registration response payload uses the protocol witness. An explicitly empty payload rejects response construction after registration acceptance: Python uses `b""`, Go uses a non-nil empty slice, and C uses a non-null pointer with zero length. The consumed registration marker remains committed. Rejected messages return `None` in Python, `ErrCrypto` in Go, or empty output with `STATUS_REJECTED` in C. Database failure never releases tentative output, and subsequent calls load current peer state again rather than continuing a failed tentative ratchet.
+Rejected messages return `None` in Python, `ErrCrypto` in Go, or empty output with `STATUS_REJECTED` in C. See [registration payload presence](#registration-payload-presence) for the distinction between an omitted and an empty initial payload.
 
 ### Optional decoded-peer caching
 
-Cached handles retain a bounded number of decoded peers and preserve the same database authority, metadata, and transaction-composition rules. C provides `beaconcrypt_cached_row_server_create` and `beaconcrypt_cached_row_server_open`, returning the existing handle type accepted by every row operation. Their `beaconcrypt_CachedRowStoreCallbacks` contains the unchanged `RowStoreCallbacks` plus an optional expectation callback. The original callback layout and constructors are unchanged. Go provides `NewCachedRowServer(..., store, lineage, cacheCapacity)` and `OpenCachedRowServer(store, lineage, cacheCapacity)` returning a `CachedRowServer` with all `RowServer` methods. Python provides `BeaconCryptCachedRowServer.create(..., store, lineage_bytes, cache_capacity)` and `.open(store, lineage_bytes, cache_capacity)` with inherited row methods. Capacity zero disables caching. Registration does not populate the cache.
+Cached handles use the same row operations and transaction rules. C provides `beaconcrypt_cached_row_server_create` and `beaconcrypt_cached_row_server_open`, returning the existing handle type. `beaconcrypt_CachedRowStoreCallbacks` contains `RowStoreCallbacks` plus an optional expectation callback. Go provides `NewCachedRowServer(..., store, lineage, cacheCapacity)` and `OpenCachedRowServer(store, lineage, cacheCapacity)` returning a `CachedRowServer` with all `RowServer` methods. Python provides `BeaconCryptCachedRowServer.create(..., store, lineage_bytes, cache_capacity)` and `.open(store, lineage_bytes, cache_capacity)` with inherited row methods.
 
 A warm peer must still validate its exact predecessor in the current transaction. The optional expectation hook can either check under the transaction's lock or stage an exact-value condition for atomic validation at commit. C's callback receives an explicit presence flag and returns 1 for accepted/staged, 0 for conflict, or -1 for a storage failure. Go's optional `CachedRowStore` interface adds `Expect(key, expected []byte) error`: nil means expected absence, non-nil empty means a present empty value, and `ErrRowConflict` identifies mismatch. Python's optional `expect(key, expected)` receives bytes or `None`, returns `None` or `True` for accepted/staged and `False` for conflict, and raises for storage failures. Missing expectation support uses the ordinary load callback and compares exact bytes; it still avoids repeated decoding. This extension imposes no database driver or RPC transaction protocol.
 
 If an expectation is checked only at commit, C's existing boolean `commit` callback reports any failure as `ROW_STATUS_STORAGE`, including a definitive conflict; it cannot distinguish conflict from an uncertain commit. A conflict returned directly by `expect` uses the conflict status. Go retains the original commit error as `PersistenceError.Cause` (and through `errors.Is`), and Python retains the original commit exception as `__cause__`. In all cases the operation releases no result and clears its local cache.
 
-Conflicts and all transaction errors, including uncertain commits and application callback failures, clear the local cache. The next operation reloads authoritative state. Cache capacity/count/clear methods are available as Go `CacheCapacity`, `CachedPeerCount`, and `ClearCache`; Python `cache_capacity`, `cached_peer_count`, and `clear_cache`; and C `beaconcrypt_row_server_cache_capacity`, `beaconcrypt_row_server_cached_peer_count`, and `beaconcrypt_row_server_clear_cache`. Clearing affects only local retained secrets and does not modify the database. The no-CGO/WASM backend reports `ErrPersistenceUnsupported` from cached constructors, as it does for uncached row constructors.
+Cache capacity/count/clear methods are available as Go `CacheCapacity`, `CachedPeerCount`, and `ClearCache`; Python `cache_capacity`, `cached_peer_count`, and `clear_cache`; and C `beaconcrypt_row_server_cache_capacity`, `beaconcrypt_row_server_cached_peer_count`, and `beaconcrypt_row_server_clear_cache`. Clearing drops only local cached peers and does not modify the database. The no-CGO/WASM backend reports `ErrPersistenceUnsupported` from cached constructors, as it does for uncached row constructors.
 
 ### Composing application transactions
 
-Use a trusted transaction callback when cryptographic rows must commit with application authorization, metadata, or an exact result. Go exposes `server.Transaction(func(*RowSession) ([]byte, error))`; Python exposes `server.transaction(callback)` where the callback receives a `RowSession` and returns `bytes`; C exposes `beaconcrypt_row_server_transaction` with a callback and copied result sink. These interfaces define no request identifiers, digests, journals, response formats, or database drivers. The application can load its cached result before invoking any native transition, or store its exact new response before returning it. The outer method releases the callback's opaque bytes only after durable commit. An empty result is valid.
+Go exposes `server.Transaction(func(*RowSession) ([]byte, error))`; Python exposes `server.transaction(callback)` where the callback receives a `RowSession` and returns `bytes`; C exposes `beaconcrypt_row_server_transaction` with a callback and copied result sink. Each implements the [application transaction contract](#composing-application-transactions), including release of its result only after durable commit. An empty result is valid.
 
 Session `Load`/`load` and `Store`/`store` address application keys isolated from beaconcrypt's native records. An absent value is Go `nil`, Python `None`, or a null C buffer with `STATUS_REJECTED`; a present empty value is a non-nil empty slice, `b""`, or a non-null zero-length C buffer. Native encrypt/decrypt session methods return `RowTransition` containing an optional `RowMessage` and `Changed`/`changed`. The C equivalent is `beaconcrypt_RowTransitionBuffer`. A transition can change native state without producing a message. Each session allows zero or one attempted native operation, including rejection; a native or storage method error aborts the transaction even if the application catches it.
 
-Callbacks are part of the trusted persistence boundary. Their native message bytes are pending and must not be sent to a network, broker, or another irreversible effect before the outer method succeeds. Foreign code can copy these bytes; the library cannot revoke those copies or guarantee their erasure. The result returned by the outer call is suppressed on failure. Use sessions synchronously on the callback thread or goroutine; do not share them with concurrent work. C session pointers and sinks must not escape the callback; Go and Python wrappers reject calls after callback return. Recursive session calls are rejected, and Go rejects overlapping session calls. Do not reenter the owning server from any callback; its Go mutex remains held, while Python rejects a second mutable borrow.
+Use sessions synchronously on the callback thread or goroutine; do not share them with concurrent work. C session pointers and sinks must not escape the callback; Go and Python wrappers reject calls after callback return. Recursive session calls are rejected, and Go rejects overlapping session calls. Do not reenter the owning server from any callback; its Go mutex remains held, while Python rejects a second mutable borrow.
 
 Registration uses `RegistrationTransaction` in Go, `registration_transaction` in Python, and `beaconcrypt_row_server_registration_transaction` in C. The acceptance callback can return a cached application result, or call `AcceptRegistration`/`accept_registration`, stage an incomplete application record, and choose to continue with opaque context bytes. Go returns `RowRegistrationDecision{Continue: true, Data: context}` or `{Data: result}`; Python returns `RowRegistrationDecision.continue_registration(context)` or `.return_result(result)`; C returns 1 or 0 and invokes its sink exactly once. Completion runs only after the first transaction is durably confirmed. It receives the application context, revalidates application authorization, invokes `CompleteRegistration`/`complete_registration`, and saves its exact response and routing metadata in the second transaction.
 
 A completion failure retains the first transaction's replay marker and application rows. Go's `RowRegistrationError.Phase`, Python's `RowRegistrationError.phase`, and C's phase output distinguish acceptance from completion errors. Completion means acceptance definitely committed; either failed phase can still have an uncertain commit outcome. Inspect authoritative application records to distinguish a completed result from an accepted incomplete operation. The library retains no resumable pending registration token after the call. Callback errors remain the original Go error or Python exception cause; panics in Go callbacks become errors. Generic session misuse has `StatusInvalidSession`/`ROW_STATUS_INVALID_SESSION` or Python code `invalid_session`.
 
-The [Go composition tests](../go/row_session_cgo_test.go) and [Python database composition tests](../tests/test_row_transactions.py) demonstrate exact application-result recovery after lost commit acknowledgement, rollback of application and native writes, and registration phase handling. The [integration design](https://github.com/0xd6cb6d73/beaconcrypt/blob/e9f5048b8e27144ef3648aa06b09bd063baa38d7/doc/impl/row-delivery-design.md) explains how an application can build authorization-aware deduplication and result retention around these generic primitives.
+The [Go composition tests](../go/row_session_cgo_test.go) and [Python database composition tests](../tests/test_row_transactions.py) provide examples of result recovery, rollback and registration phase handling.
 
 ## Explicit send outcomes
 
@@ -155,18 +157,48 @@ Snapshot owners re-encode the complete state, every peer and every marker, on ev
 
 ## Snapshot API
 
-Rust, C, Go, and Python can all use an application-supplied snapshot store. Its load operation returns only the trusted current snapshot, or no snapshot when the store is empty. Its compare-and-swap operation atomically compares the complete expected head and durably stores the replacement before reporting success. An absent expected head means that creation must fail if the store is already occupied. The store must provide integrity, provenance, rollback resistance, durability, and coordination between concurrent owners; snapshot parsing and successor validation do not supply these properties.
+`PersistentServer<S>` stores a complete server checkpoint through an application-supplied `SnapshotStore`. `load` returns the trusted current snapshot, or absence for an empty store. Compare-and-swap (CAS) atomically compares the complete expected `SnapshotHead` and durably saves the replacement; an absent expected head permits creation only in an empty store.
 
-Rust stores implement `load(&self) -> Result<Option<ServerSnapshot>, PersistenceError>` and `compare_and_swap(&mut self, expected: Option<&SnapshotHead>, replacement: &ServerSnapshot) -> Result<bool, PersistenceError>`. `Ok(None)` means an absent snapshot, `Ok(false)` means a comparison conflict, and `Ok(true)` means a confirmed durable commit. Return `Storage` for a failed read or a definite write failure without a commit, and `CommitUnknown` when a write may have committed. These fallible signatures replace the previous `Option`/`bool` Rust interface; custom implementations must migrate. Snapshot bytes and their encoding remain unchanged.
+```rust
+pub trait SnapshotStore {
+    fn load(&self) -> Result<Option<ServerSnapshot>, PersistenceError>;
 
-Malformed, authentication-failed, and replayed registrations that leave state unchanged create no snapshot generation or CAS write. Failed response construction and sends also skip commits when their operational state is unchanged. A send that consumes a key still commits its advanced chain even if output construction fails. Tentative receive plaintext is held in zeroizing storage until a durable commit succeeds and is erased on failure.
+    fn compare_and_swap(
+        &mut self,
+        expected: Option<&SnapshotHead>,
+        replacement: &ServerSnapshot,
+    ) -> Result<bool, PersistenceError>;
+}
 
-Python storage objects implement `load() -> bytes | None` and `compare_and_swap(expected: SnapshotHead | None, replacement: bytes) -> bool`:
+let server = PersistentServer::create(server_kid, Some(&ed25519_seed), Some(&mldsa_seed), store.clone())?;
+
+// Drop the live owner before restoring it from the store.
+drop(server);
+let mut server = PersistentServer::restore(store)?;
+```
+
+`Ok(None)` from `load` means absence; `Ok(false)` from CAS means a comparison or successor-validation conflict; `Ok(true)` means confirmed durable commit. Return `PersistenceError::Storage` for a failed read or a definite write failure, and `CommitUnknown` when a write may have committed. See the [Rust example](../beaconcrypt/examples/rust/main.rs) for a complete save-and-restart flow.
+
+A state-changing operation commits the next generation before releasing its result, including sends that consume a key without producing ciphertext. Restoration commits an activation generation. Operations that leave protocol state unchanged create no generation. In particular, a rejected receive neither loads the store nor invokes CAS; detecting a stale owner can wait until its next state-changing operation, which must still win CAS before releasing output.
+
+Snapshot failure handling distinguishes these cases:
+
+| Outcome | State and recovery |
+| --- | --- |
+| Unchanged protocol rejection | No state change or persistence write |
+| CAS conflict, failed write, or unknown commit | No operation output; the owner is poisoned and must be restored from authoritative storage |
+| Failed snapshot export read | The error is returned; an otherwise healthy owner remains usable |
+| `OutputEncoding` after an accepted receive | The key is already durably consumed; the owner remains usable, but constructing the returned update failed |
+
+Tentative receive plaintext is held in wiping buffers until durable acceptance. Persistence does not guarantee delivery: a crash after commit and before returning a result can lose that result while retaining key consumption. Use application transactions with row storage when cryptographic state and a recoverable result must commit together.
+
+### Snapshot bindings
+
+Python storage objects implement `load() -> bytes | None` and `compare_and_swap(expected: SnapshotHead | None, replacement: bytes) -> bool`; storage failures raise exceptions.
 
 ```python
 from beaconcrypt import BeaconCryptServer
 
-# store implements the trusted storage contract described above.
 server = BeaconCryptServer.create_with_store(server_kid, ed25519_seed, mldsa_seed, store)
 response = server.register_beacon(registration, initial_message)
 # The store has committed the registration before response is returned.
@@ -176,21 +208,21 @@ server = BeaconCryptServer.restore(store)
 # Restoration commits its activation generation before returning.
 ```
 
-Go provides `SnapshotStore`, `NewServerWithStore`, `NewServerWithStoreAndLineage`, and `RestoreServer`. Go store methods return errors as well as their load or CAS result. Python's optional `lineage` argument and Go's lineage constructor correspond to Rust's `create_with_lineage`; applications must provision each lineage to exactly one authoritative store head.
+Go provides `SnapshotStore`, `NewServerWithStore`, `NewServerWithStoreAndLineage`, and `RestoreServer`. Store methods return errors as well as their load or CAS result. Python's optional `lineage` argument and Go's lineage constructor correspond to Rust's `create_with_lineage`.
 
-C provides `beaconcrypt_server_create_with_store`, `beaconcrypt_server_create_with_store_and_lineage`, and `beaconcrypt_server_restore_with_store`. A `beaconcrypt_SnapshotStoreCallbacks` value carries an application context, load and compare-and-swap callbacks, and an optional destructor. The constructor consumes this context immediately: a supplied destructor runs exactly once when the server is freed or construction fails. Without a destructor, the application must keep the context alive for the server's complete lifetime.
+C provides `beaconcrypt_server_create_with_store`, `beaconcrypt_server_create_with_store_and_lineage`, and `beaconcrypt_server_restore_with_store`. `beaconcrypt_SnapshotStoreCallbacks` contains an application context, load and CAS callbacks, and an optional destructor. Constructors consume the context: the destructor runs exactly once on construction failure or server destruction. Without a destructor, the application must keep the context alive for the server's lifetime.
 
-The C load callback synchronously calls its supplied sink exactly once with a nonempty snapshot and returns `true`, or omits the sink and returns `false` for an empty store. The sink copies the bytes during that call. The load callback must not retain the sink or its context. The CAS callback receives a borrowed expected head, or a null pointer for initial creation, and borrowed replacement bytes; it must copy bytes it retains and complete its durable transaction before returning `true`. Callback arguments are valid only for the duration of the callback. Callbacks must not unwind through the C ABI or reenter their owning server. Calls on one C handle, including status inspection and destruction, must be serialized by the application. A store shared by several owners must independently synchronize its transactions.
+The C load callback calls its borrowed sink exactly once with a nonempty snapshot and returns `true`, or omits the sink and returns `false` for absence. The sink copies bytes synchronously. CAS receives a borrowed expected head, or null for creation, and borrowed replacement bytes. It must complete its durable transaction before returning `true`. Copy any bytes retained beyond a callback. Callbacks must not retain sinks, unwind through the C ABI, or reenter their server. Serialize all calls on one C handle, including status inspection and destruction; a shared store must also synchronize its own transactions.
 
-The versioned C interface adds `beaconcrypt_SnapshotStoreCallbacksV2`, containing the original callbacks and an optional `last_error(context)` function. Use `beaconcrypt_server_create_with_store_v2`, `beaconcrypt_server_create_with_store_and_lineage_v2`, or `beaconcrypt_server_restore_with_store_v2` to report storage failures separately. The error callback returns `STATUS_OK`, `STATUS_STORAGE` (13), or `STATUS_COMMIT_UNKNOWN` (15) for the immediately preceding callback, and the store resets that status at the beginning of each load or CAS. The original four-field callback layout and constructor symbols remain compatible; their `false` result retains the legacy absent/conflict interpretation. Go uses the versioned interface automatically and preserves the original store error as `PersistenceError.Cause`. Python retains callback exceptions as the raised error's cause. Since foreign CAS errors or panics can occur after writing, Go and Python classify them conservatively as an unknown commit outcome.
+Use `beaconcrypt_SnapshotStoreCallbacksV2` and the constructors ending in `_v2` to distinguish storage failures from absence or conflict. Its optional `last_error(context)` callback reports `STATUS_OK`, `STATUS_STORAGE` (13), or `STATUS_COMMIT_UNKNOWN` (15) for the preceding load or CAS; reset the status at the beginning of each operation. The original callback layout retains its Boolean absence/conflict convention. Go uses V2 automatically and preserves the original error as `PersistenceError.Cause`; Python retains callback exceptions as `__cause__`. Foreign CAS errors and panics are conservatively treated as unknown commits.
 
-Storage read failures use Go `StatusStorage`, Python code `storage`, and C `STATUS_STORAGE`; uncertain writes use `StatusCommitUnknown`, `commit_unknown`, and `STATUS_COMMIT_UNKNOWN`. Neither failure is reported as a missing snapshot or a comparison conflict. A failed snapshot export read preserves its underlying cause and leaves an otherwise healthy owner usable. A failed or uncertain mutation withholds output and poisons the owner, which must be restored from authoritative storage before further use. While poisoned, the owner's server key identifier reports the last committed value, and peer identity and ratchet-status queries return nothing, because its in-memory peers may include uncommitted state. Python-owned ratchet observations retain zeroizing internal buffers; copies returned into Python remain owned by the caller.
+Storage failures use Go `StatusStorage`, Python code `storage`, and C `STATUS_STORAGE`; uncertain commits use `StatusCommitUnknown`, `commit_unknown`, and `STATUS_COMMIT_UNKNOWN`. Go exposes typed persistence errors and Python raises `PersistenceError`. C operations retain a status readable through `beaconcrypt_server_last_status`; durable constructors return status through an output pointer. Status inspection does not clear it. Ordinary rejected receives return `None` in Python, nil output with `ErrCrypto` in Go, or empty output with `STATUS_REJECTED` in C. Invalid arguments have separate errors, such as Go `ErrEmptyData` or C `STATUS_INVALID_ARGUMENT`. While a snapshot owner is poisoned, its server key identifier reports the last committed value, and peer identity and ratchet-status queries return nothing, because its in-memory peers may include uncommitted state.
 
-All bindings expose the owner's current snapshot head and poisoned state. Python provides `snapshot_head` and `validate_snapshot_successor`, Go provides `ParseSnapshotHead` and `ValidateSnapshotSuccessor`, and C provides `beaconcrypt_snapshot_head` and `beaconcrypt_snapshot_validate_successor`. These helpers use the same native Rust implementation, so applications can compare lineage, generation, and complete-snapshot digest without implementing the envelope codec themselves. Successor validation belongs inside the same transaction that compares the authoritative head and saves the replacement. Exporting a snapshot remains a trusted read and does not replace that transaction; an owner whose stored head has changed receives a stale-generation error.
+All bindings expose the current snapshot head and poisoned state. Python provides `snapshot_head` and `validate_snapshot_successor`, Go provides `ParseSnapshotHead` and `ValidateSnapshotSuccessor`, and C provides `beaconcrypt_snapshot_head` and `beaconcrypt_snapshot_validate_successor`. Head and validation helpers return their status directly. An export checks the authoritative head and reports a stale-generation error if it has changed.
 
-Persistence failures are distinct from ordinary protocol rejection. C server operations retain a `STATUS_*` code readable through `beaconcrypt_server_last_status`; durable constructors return their status through an output pointer. Head and snapshot-validation helpers return their status directly. Status inspection does not clear the operation status. Go exposes typed persistence errors and Python raises `PersistenceError` with a native error code; callback errors are retained as error context. A false or failed CAS suppresses the operation's output and poisons the local owner. Restore from the trusted current store before using it again. `OutputEncoding` is different: an accepted receive has already committed and consumed its key, but projecting the returned update failed; that owner remains usable. A normal rejected receive returns `None` in Python, an empty result with `STATUS_REJECTED` in C, and nil output with `ErrCrypto` in Go; it does not call CAS and leaves the owner's snapshot and generation unchanged. Invalid arguments are separate: for example, empty Go input returns `ErrEmptyData`, and absent C input reports `STATUS_INVALID_ARGUMENT`.
+### Manual checkpoints
 
-The following checkpoint-only APIs remain available for single-owner compatibility. They use an in-memory store and require the application to save exported state itself:
+The checkpoint-only binding APIs use an in-memory store. The application must durably save `export_state` after every state-changing call and before using its ciphertext, plaintext, registration token or response. Save after registration and encryption attempts even when they fail: key consumption or registration acceptance may already have changed state. A normal rejected receive leaves checkpoint bytes unchanged and needs no save. Transport-size rejection can also leave state unchanged, but a combined registration helper may already have committed acceptance before rejecting an oversized response.
 
 ```python
 state = server.export_state()
@@ -201,130 +233,64 @@ del server
 with open("server-state.bin", "rb") as state_file:
     server = BeaconCryptServer.from_state(state_file.read())
 
-# Restoration advances the snapshot generation, so save the activated state.
+# Save the activation generation before using the restored server.
 with open("server-state.bin", "wb") as state_file:
     state_file.write(server.export_state())
 ```
 
-Go uses `Server.ExportState` and `NewServerFromState`. C uses `beaconcrypt_server_export_state` and `beaconcrypt_server_new_from_state`. Complete runnable save-and-restore examples are available for [Python](../examples/python/main.py), [Go](../examples/go/main.go), and [C](../examples/c/main.c).
+This example illustrates API usage; the application must supply durable, rollback-resistant file storage. Import trusts the supplied bytes as current. A standalone checkpoint cannot detect stale rollback or coordinate two independent restorations. Use store-backed constructors for crash-atomic persistence and concurrent owners.
 
-The exported value is a binary version-4 snapshot envelope, not a bare JSON document. It contains a format identifier, a lineage identifier, a monotonic generation, the previous snapshot's digest, a payload length, and the canonical JSON server-state payload. The digest identifies exact snapshot bytes and links generations; because it is unkeyed, it does not authenticate snapshots obtained outside trusted storage.
+Go uses `Server.ExportState` and `NewServerFromState`; C uses `beaconcrypt_server_export_state` and `beaconcrypt_server_new_from_state`. Runnable examples are available for [Python](../examples/python/main.py), [Go](../examples/go/main.go), and [C](../examples/c/main.c).
 
-Store implementations can call `replacement.validate_successor(expected)` to validate the envelope, exact next generation, same lineage and complete parent digest before accepting a replacement. The in-memory binding store uses this check. It must run in the same transaction as comparison with the authoritative current head; it supplies neither payload authentication nor external freshness, durability or linearizability. The application must separately provide storage integrity, freshness, durability, and linearizability; buffer wiping does not protect copies retained by the application or storage system. The deployment boundary describes the separate requirements and the limits of buffer erasure and fallible construction.
+### Snapshot format
 
-The decoded JSON payload has the following shape:
+The export is a binary version-4 envelope containing a format identifier, lineage, generation, previous-snapshot digest, payload length and canonical JSON server state. The unkeyed digest identifies exact bytes and links generations. Store implementations should use `replacement.validate_successor(expected)` inside the CAS transaction to check the envelope, exact next generation, same lineage and complete parent digest. These checks supplement the storage requirements above.
 
-```json
+The JSON payload has the following shape. Ellipses stand for omitted bytes; this is an illustration, not an importable checkpoint.
+
+```text
 {
-    "identity_key": [1,14,[65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65,65]],
-    "mldsa_identity_seed": [66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66],
+    "identity_key": [1, 14, [/* 32-byte Ed25519 seed */ ...]],
+    "mldsa_identity_seed": [/* independent 32-byte ML-DSA-65 seed */ ...],
     "identity_key_kid": 0,
-    "server_kid": 2,
+    "server_kid": 1,
     "known_ids": {
-      "1": {
-        "pk": [1,179,176,97,56,138,132,165,3,79,7,190,144,179,105,2,187,3,165,119,87,142,123,131,59,254,117,167,156,41,125,254,56],
-        "session_transcript_hash": [67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],
-        "ratchet": {
-            "send_key": [6,8,[1,79,112,132,98,47,6,118,212,221,235,120,149,156,87,172,106,157,248,36,135,198,191,207,243,65,83,183,57,110,161,213]],
-            "recv_key": [6,9,[171,11,55,200,145,194,88,3,54,90,129,116,208,31,217,146,194,6,40,38,184,222,233,43,198,132,151,204,51,182,233,11]],
-            "send_ctr": 2,
-            "recv_past": {},
-            "recv_ctr": 1
+        "1": {
+            "pk": [1, /* 32-byte Ed25519 public key */ ...],
+            "session_transcript_hash": [/* 64-byte digest */ ...],
+            "ratchet": {
+                "send_key": [6, 8, [/* 32-byte chain */ ...]],
+                "recv_key": [6, 9, [/* 32-byte chain */ ...]],
+                "send_ctr": 2,
+                "recv_past": {},
+                "recv_ctr": 1
+            }
         }
-      },
-      "2": {
-        "pk": [1,198,247,65,172,172,76,66,155,64,140,90,73,162,40,247,225,134,162,239,15,149,105,64,89,167,171,159,125,28,56,207,166],
-        "session_transcript_hash": [67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67,67],
-        "ratchet": {
-            "send_key": [6,8,[62,234,153,109,200,24,60,67,197,43,127,175,32,40,158,53,61,233,196,100,226,72,64,51,164,91,186,161,85,15,211,144]],
-            "recv_key": [6,9,[102,95,139,78,169,159,72,133,153,83,238,26,138,13,31,122,136,212,63,38,104,40,239,153,128,61,177,149,28,80,14,79]],
-            "send_ctr": 2,
-            "recv_past": {},
-            "recv_ctr": 1
-        }
-      }
     },
-    "consumed_registrations": [
-      [179,176,97,56,138,132,165,3,79,7,190,144,179,105,2,187,3,165,119,87,142,123,131,59,254,117,167,156,41,125,254,56,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10],
-      [198,247,65,172,172,76,66,155,64,140,90,73,162,40,247,225,134,162,239,15,149,105,64,89,167,171,159,125,28,56,207,166,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20]
-    ]
+    "consumed_registrations": [[/* 64-byte registration identifier */ ...]]
 }
 ```
 
-`identity_key` contains the server's 32-byte Ed25519 seed as a strongly typed array. `mldsa_identity_seed` contains the Server's independent 32-byte ML-DSA-65 seed, and each peer requires its exact 64-byte `session_transcript_hash` to reconstruct AD151 as the fixed 87-byte context followed by that digest. Snapshot versions 1, 2 and 3, missing fields, legacy peer ML-key hashes, and incorrect seed or hash lengths are rejected without migration. `identity_key_kid` is the server identity's key ID, `server_kid` is the last allocated remote-ID counter, and `known_ids` contains the known beacons' public keys and ratchet states. In this example the server knows two beacons, with key IDs 1 and 2.
+`identity_key_kid` identifies the server, `server_kid` is the last allocated peer ID, and `known_ids` holds established peers. Each peer retains the exact session transcript hash used to reconstruct [session associated data](protocol.md#session-associated-data). Snapshot version 4 and row version 2 persist this digest independently of the ratchet. Restoration trusts its origin in storage; it does not replay the handshake.
 
-Registration transport uses CBOR version 3. Init carries four public-key fields, three with attached Ed25519 signatures; the response retains the mandatory Server ML-DSA-65 signature. The persisted session hash is BLAKE2b-512 of the exact 2,638-byte concatenation of the four retained Init fields, including attached Ed25519 signatures, the response Server identity key, ephemeral key, KEM ciphertext, and LE64 assigned ID. CBOR framing, response application ciphertext and the response ML-DSA signature are excluded. Snapshot version 4 and row version 2 retain this digest independently of the ratchet state. Restoration trusts its provenance from the authoritative store; the codec does not recreate the original handshake or authenticate arbitrary supplied digests.
+Each ratchet has five fields: `send_key`, `recv_key`, `send_ctr`, `recv_past` and `recv_ctr`. Message send keys are never persisted. `consumed_registrations` is the permanent replay history, including accepted registrations whose response construction failed. Each sorted 64-byte entry concatenates the decoded Beacon identity public key and decoded one-time X25519 public key.
 
-Each serialized ratchet has exactly five fields: `send_key`, `recv_key`, `send_ctr`, `recv_past`, and `recv_ctr`. Send-message keys and their logical capabilities exist only during one encryption call and are never persisted. Objects from the former six-field format, including objects with an empty `send_past`, are rejected.
+Restoration accepts only snapshot version 4. It rejects missing or extra fields, incorrect key/hash lengths or roles, duplicate or noncanonical map keys, invalid counters or cached sequences, and malformed or duplicate registration history. Peer IDs and cached sequences use numeric order. There must be at least as many replay-history entries as committed peers.
 
-`consumed_registrations` is the persistent replay history. Each sorted 64-byte entry is the decoded beacon identity followed by the decoded signed one-time X25519 public key from one accepted `InitKex`. An identifier is retained even when response construction fails. Restoration rejects a missing history, entries of the wrong length, duplicates, or fewer entries than committed peers.
+The receive cache holds up to 50 skipped keys. A full restored cache can still accept the next no-skip future record; a farther record requiring more skipped keys is rejected until an authentic cached receive frees capacity. Authentication failure leaves the restored state unchanged.
 
-The canonical codec serializes peer IDs and cached receive sequences in numeric order and rejects duplicate or noncanonical map keys before inserting them into a `HashMap`. Restoration also checks field names, typed-array roles, counter bounds, cache capacity, and cached sequence alignment. These structural checks do not establish that arbitrary supplied chain bytes came from the canonical HKDF history, which is why restoration must receive the current snapshot from trusted storage.
+## Per-peer state observations
 
-Version-4 snapshots permit up to 50 receive-cache entries. Restoration accepts structurally valid state with all 50 entries occupied, including a target retained by an older failed-receive implementation. An invalid retry against an imported cached target is neutral; an authentic retry consumes it. A full restored cache can still process the next no-skip future target because the target is consumed separately and never occupies a cache slot; a farther target that would require retaining another skipped key is rejected until an authentic cached frame frees capacity. A fresh maximum-gap success can now retain all 50 skipped keys without changing the snapshot format or cache capacity.
-
-Rust applications use `PersistentServer<S>` with an implementation of `SnapshotStore` instead of exporting from a raw `Server`:
+Raw `Server` methods through `ProviderServer` can return a message together with an inert view of the resulting peer ratchet:
 
 ```rust
-pub trait SnapshotStore {
-    fn load(&self) -> Option<ServerSnapshot>;
-
-    fn compare_and_swap(
-        &mut self,
-        expected: Option<&SnapshotHead>,
-        replacement: &ServerSnapshot,
-    ) -> bool;
-}
-
-let mut server = PersistentServer::create(server_kid, Some(&ed25519_seed), Some(&mldsa_seed), store.clone())?;
-
-// Drop the only live owner before restoring it from the store.
-drop(server);
-let mut server = PersistentServer::restore(store)?;
-```
-
-`compare_and_swap` must atomically compare the complete current `SnapshotHead` and durably store the replacement before returning `true`. `load` must return only the current snapshot previously accepted by that store. The store must protect the snapshot and authoritative head against modification and rollback, and one lineage must not be made current in independent stores. `PersistentServer` commits the next generation before returning an accepted receive or any other state-changing result; a failed CAS fences the local server so that a losing branch cannot continue. A normally rejected receive is different: it leaves the in-memory server, snapshot head, generation, and authoritative snapshot unchanged and returns without encoding a successor, loading the store, or invoking CAS. This can delay detection that an owner is stale, but the stale owner releases no plaintext and its next state-changing operation must still win the normal CAS. See the [Rust example](../beaconcrypt/examples/rust/main.rs) for a complete single-process save-and-restart flow and the additional requirements placed on a production store.
-
-The compatibility binding checkpoint APIs use an in-memory store. The application must therefore save `export_state` immediately after every accepted or otherwise state-changing call and before using that call's ciphertext, plaintext, registration token, or response. Save after registration and encryption attempts even when they report failure: a successful commit advances the generation even on `None`, and a failed registration can retain consumed-registration history. Transport-size rejection before commit leaves the head unchanged, but a combined binding registration helper may already have committed `InitKex` acceptance before rejecting its response size. A normal rejected receive is state-neutral and leaves exported checkpoint bytes unchanged, so it does not require another save. Import trusts the supplied bytes as the current state, so a standalone checkpoint file cannot detect stale rollback or prevent two independent restorations. Applications that require crash-atomic persistence, coordination between processes, or rollback detection should use the store-backed constructors in their language binding or Rust's `PersistentServer<S>` interface.
-
-The three persistent receive methods decrypt once and commit the same accepted transition before releasing plaintext or constructing a receive update. `decrypt_and_update` and `decrypt_and_update_json` render their output only after durable acceptance. If that post-commit projection fails, they return `PersistenceError::OutputEncoding`; the target remains durably consumed, the owner remains usable, and the failure is not reported as a rejected frame. A process crash after CAS but before result delivery can likewise lose delivery while retaining consumption. Panics, external callback side effects, and physical erasure remain outside the normal-return state-neutrality contract.
-
-For operations that need the updated state of one beacon, the server still exposes the following interface:
-
-```rust
-/// Encrypt bytes to `kid` and return the ciphertext, key ID, consumed sequence, and an inert serialized view of that peer's ratchet.
 fn encrypt_and_update(&mut self, bytes: &[u8], kid: u64) -> Option<SendState>;
-
-/// Decrypt a message and return the plaintext, sender key ID, consumed sequence, and an inert serialized view of that peer's ratchet.
 fn decrypt_and_update(&mut self, bytes: &[u8]) -> Option<RecvState>;
-```
-
-The returned type looks like this:
-
-```rust
-pub struct StateUpdate<Role: roles::ChainKey> {
-    pub kid: u64,
-    /// The sequence number of the key consumed by this operation.
-    pub seq: u64,
-    pub state: RatchetSnapshot,
-    pub data: Vec<u8>,
-    pub(crate) _role: PhantomData<Role>,
-}
-
-pub type SendState = StateUpdate<roles::ChainSendKey>;
-pub type RecvState = StateUpdate<roles::ChainRecvKey>;
-```
-
-`RatchetSnapshot` is an inert, serialization-only JSON string. It cannot be deserialized or converted into a live ratchet. This prevents the per-peer update API from creating another operational ratchet owner, but it does not make the string public: it still contains secret ratchet state.
-
-The JSON wrappers return the same update as a JSON object:
-
-```rust
 fn encrypt_and_update_json(&mut self, bytes: &[u8], kid: u64) -> Option<String>;
 fn decrypt_and_update_json(&mut self, bytes: &[u8]) -> Option<String>;
 ```
 
-Its output has the following shape:
+`PersistentServer` exposes the same operations with `Result<Option<T>, PersistenceError>` return values and commits before returning an update. `SendState` and `RecvState` contain `kid`, the consumed key's `seq`, an inert `RatchetSnapshot` in `state`, and the message bytes in `data`. The JSON wrappers encode those fields as an object:
 
 ```json
 {
@@ -337,4 +303,4 @@ Its output has the following shape:
 
 `data` is the message payload as standard padded base64 (RFC 4648 with `=` padding), about 1.33 times the payload size. Go decodes it directly into a `[]byte` field, and Python with `base64.b64decode`. Earlier releases encoded it as an array of decimal byte values.
 
-The Python and Go wrappers expose the inert ratchet JSON through `EncryptState.state()` and `EncryptState.State`, respectively. It is useful for observing or indexing one peer's resulting state, but it is not a complete server checkpoint and cannot replace full persistence through `PersistentServer` or the binding checkpoint APIs.
+`RatchetSnapshot` is a serialization-only JSON string containing secret state. It cannot be converted to a live ratchet and is not a complete server checkpoint. Python exposes it through `EncryptState.state()` and Go through `EncryptState.State`. Use full persistence to resume sessions.

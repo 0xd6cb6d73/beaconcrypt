@@ -4,9 +4,7 @@
 
 # Overview
 
-Supplementary documentation and implementation records are kept locally in the gitignored `var/` directory.
-
-Generic C2 PQ-safe cryptographic transport protocol intended to protect against powerful wire attackers, with a rust reference implementation. This repo contains two things:
+Beaconcrypt is a PQ-safe cryptographic protocol intended to protect against powerful wire attackers, with a rust reference implementation. It was specifically designed to be used between beacons and their C2 server. This repo contains two things:
 - a protocol specification, with an associated threat model
 - a reference implementation
 
@@ -37,34 +35,16 @@ bool transport::send(const std::span<const uint8_t> data) {
 In essence, this **only** handles crypto, you still get to do whatever you want on the transport side.
 
 ## Limitations
-
-Registration combines classical keys with ML-KEM-768 and a mandatory pinned Server ML-DSA-65 response signature. The Beacon has no ML-DSA credential. Its version-3 request retains four key-field buffers, including three attached Ed25519 signatures, and occupies 1,490 bytes including CBOR framing. Both the initial protected response and follow-on records use the same 151-byte associated data, containing the retained fixed context and a hash of the exact Init buffers and pre-seal response fields. Initial and message ratchet derivations use distinct HKDF labels; follow-on records use symmetric cryptography with CBOR framing.
-
-Library sizes depend on the selected role, bindings, target, toolchain and standard-library build settings. The RustCrypto migration records reproducible before/after release measurements in [the implementation record](https://github.com/0xd6cb6d73/beaconcrypt/blob/e9f5048b8e27144ef3648aa06b09bd063baa38d7/doc/impl/no-std-rustcrypto.md) and its [size report](https://github.com/0xd6cb6d73/beaconcrypt/blob/e9f5048b8e27144ef3648aa06b09bd063baa38d7/doc/impl/no-std-rustcrypto-sizes.json). Static archive sizes include material that a final application linker may discard.
-
 It is very likely that neither the rust nor C interfaces are thread-safe.
 
-## Formal verification
-
-The proof suite includes an explicit state-neutral receive scenario. A correctly parsed, correctly sized future frame can trigger bounded private candidate derivation, but commitment or AEAD rejection publishes nothing and returns the exact entry state. The finite server-to-beacon ProVerif trace rejects a forged sequence-3 frame twice from the same symbolic state, accepts the honest sequence-3 ciphertext while publishing only skipped sequence 2, rejects replay, and later accepts the delayed cached ciphertext. A separate exact capacity leg advances from sequence 1 to sequence 52, retains skipped sequences 2 through 51, consumes target sequence 52 without caching it, rejects sequence 54 because sequence 53 would occupy a fifty-first cache slot, consumes cached sequence 51, and then accepts sequence 54 while retaining sequence 53. Lean proves that the extracted control driver refines the ideal `Ratchet.recvStep` for positive wire targets directly at its 50-skipped-key bound; sequence zero has a separate state-neutral non-delivery theorem. Lean additionally proves unconditional panic freedom for all 465 non-helper operations in the current core extraction with `test-utils` enabled, exact cached/future publication, rollback and replay for arbitrary callbacks, and complete finite send/receive histories. The declaration-level migration audit tracks the historical F* surface and its checked Lean replacements. Repeating an invalid boundary-distance frame can still force up to 51 private ratchet-KDF steps per attempt—50 skipped-key derivations plus the target—so deployments need external per-peer availability controls that do not mutate the ratchet on rejection.
-
-This result is deliberately conditional. The private-state run concurrently allows attacker-owned beacon registration and confirms the attacker can read that beacon's routed canary, while the independently rooted legitimate receive canaries remain secret. Compromise immediately after rejection exposes exactly the unchanged pre-attempt live chain and no rejection-created cache material. That chain still derives future skipped and target material in the ideal compromise model, permits attacker forgery, and still leaves a trace in which the later honest target ciphertext is delivered successfully; the result is that rejection did not enlarge state or exposure, not that future secrets survive live-chain compromise. CBOR parsing, serialized byte lengths, end-to-end linkage of the standalone record root to registration, concrete cryptographic implementations, and arbitrary receive schedules remain outside the finite ProVerif trace.
-
-# TODOs
-Test the C interface.
-
-See about adding proofs.
-
-Make the server interface thread-safe in rust.
-
 # Reference implementation
-I don't use rust a lot, so the code is probably fairly naive. It provides both a beacon and server implementation with C bindings through `cbindgen`. Ideally more bindings would be built on top of that so it can be used in the mythic server-side.
+It provides both a beacon and server implementation with C bindings through `cbindgen`. Python and go bindings are also provided. The go bindings come in two flavours: CGO, which requires a matching native library build, and WASM through `wazero`.
 
-The reference implementation expects that all beacons are compiled with the server's public key, and that beaconcrypt is initialized with it.
+The reference implementation expects that all beacons are compiled with the server's public keys, and that beaconcrypt is initialized with it.
 
-Transport uses deterministic CBOR with an inclusive 32 MiB limit on complete encoded messages, including framing, authentication tags, and commitments; plaintext snapshots and JSON state are unaffected. The former Cap'n Proto wire format and public generated Rust modules are removed, so peers and queued messages must use the new [wire format](doc/protocol.md#wire-encoding).
+Transport uses deterministic CBOR with an inclusive 32 MiB limit on complete encoded messages, including framing, authentication tags, and commitments.
 
-Rust, C, Go, and Python support database-oriented row persistence through application-supplied transaction callbacks. `RowServer` loads and commits only the selected peer, keeps registration replay markers in separate rows, and returns operation results only after durable commit. Trusted composition callbacks can inspect tentative cryptographic output to store application records in the same transaction; they must keep that output private until the outer call succeeds. The library has no database driver dependency; the [database example](beaconcrypt/examples/sqlite/main.rs) supplies its own adapter. Full-server snapshots remain available through the existing snapshot-store API. Both formats contain plaintext secrets and require trusted, rollback-resistant storage. The bindings also retain checkpoint-only export and restoration for single-owner applications, which require manual saving after state-changing operations. See [server-state persistence](doc/persistence.md) for transaction contracts and the examples for [Rust](beaconcrypt/examples/rust/main.rs), [Python](examples/python/main.py), [C](examples/c/main.c), and [Go](examples/go/main.go).
+Rust, C, Go, and Python support database-oriented row persistence through application-supplied transaction callbacks. The intent is to provide something that is fast enough to handle high-interactivity beacons. `RowServer` loads and commits only the selected peer, keeps registration replay markers in separate rows, and returns operation results only after durable commit. Trusted composition callbacks can inspect tentative cryptographic output to store application records in the same transaction; they must keep that output private until the outer call succeeds. The library has no database driver dependency; the [database example](beaconcrypt/examples/sqlite/main.rs) supplies its own adapter. Full-server snapshots remain available through the existing snapshot-store API. Both formats contain plaintext secrets and require trusted, rollback-resistant storage. The bindings also retain checkpoint-only export and restoration for single-owner applications, which require manual saving after state-changing operations. See [server-state persistence](doc/persistence.md) for transaction contracts and the examples for [Rust](beaconcrypt/examples/rust/main.rs), [Python](examples/python/main.py), [C](examples/c/main.c), and [Go](examples/go/main.go).
 
 ## Building
 You will need a recent version of Rust; checked-in generated parsers require no schema compiler for normal builds.
@@ -147,7 +127,7 @@ cargo test -p beaconcrypt --test rooterberg --locked
 ```
 
 ## Usage
-The reference implementation is a library that can currently be used either from rust, through C FFI, go and python bindings. The C interface is tested directly and through the Go bindings. Note that 0-length messages are explicitly disallowed by the reference implementation, as my feeling is that such messages have no purpose except testing parser edge cases. The library also doesn't handle chnking of any kind and will try to process entire messages at once in memory. It is expected that the caller should handle chunking itself if that is required.
+The reference implementation is a library that can currently be used either from rust, through C FFI, go and python bindings. Note that 0-length messages are explicitly disallowed by the reference implementation, as my feeling is that such messages have no purpose except testing parser edge cases. The library also doesn't handle chunking of any kind, but has a hard 32MiB cap on final messages. It will reject any input that would result in an oversize message outright.
 
 From Rust, usage is mostly just constructing role-specific `Server` and `Beacon` objects. See the [example](beaconcrypt/examples/rust/main.rs) for usage.
 
@@ -168,4 +148,4 @@ This work is dedicated to the public domain.
 
 Imported generated parsers retain their [Apache-2.0 license](beaconcrypt-parse/generated/LICENSE).
 
-The C and go bindings, as well as most tests and the GH action code were generated by an LLM. This includes the KAT generation scripts, the ChaCha20-Poly1305 invisible salamanders implementation and its associated documentation.
+Almost everything was either written or rewritten by an LLM.

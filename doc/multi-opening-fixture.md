@@ -126,7 +126,7 @@ The relevant intermediate integers, written in mathematical hexadecimal rather t
 | `K2` | `559586cbd11fe2d5b02eee85d19355dc28cdf19dd3a20530c9f30dbbad046e4b` |
 | `N` | `000102030405060708090a0b` |
 | `A1` | The 151-byte sequence `00 01 ... 96` |
-| `A2` | `010fd10b0825d387f0f6bea280011e46 || 10 11 ... 96` (151 bytes) |
+| `A2` | `010fd10b0825d387f0f6bea280011e46 \|\| 10 11 ... 96` (151 bytes) |
 | `C` | `00112233445566778899aabbccddeeff` |
 | `T` | `8658cdca66b4af19115ed2cacd108b16` |
 | `P1` | `89ea2a336d42c3373f1a954854c0e09c` |
@@ -175,16 +175,10 @@ uv run python scripts/generate_kat_vectors.py
 (cd go && go run ./scripts/generate_kat_vectors.go)
 ```
 
-The Rust test performs a third verification through libsodium-rs and checks that the two BLAKE2b commitments differ:
+The Rust test verifies both openings through the RustCrypto backend and checks that the two BLAKE2b commitments differ:
 
 ```shell
 cargo test -p beaconcrypt --all-features shared::tests::commitment_separates_real_chacha20poly1305_multi_opening -- --exact
 ```
 
-The expected verification chain is:
-
-1. `derive_multi_opening.py` independently constructs `K2`, `A2`, `T`, `P1`, and `P2` from the fixed starting values and equations above.
-2. PyCryptodome accepts `C || T` under both contexts.
-3. Go's `golang.org/x/crypto/chacha20poly1305` accepts it under both contexts.
-4. libsodium-rs accepts it under both contexts.
-5. The two independently computed beaconcrypt commitments are unequal.
+The derivation script must reproduce the fixture values. PyCryptodome, Go's `golang.org/x/crypto/chacha20poly1305` and RustCrypto must all accept `C || T` under both contexts, yielding the distinct plaintexts above, while the outer commitments remain unequal.
